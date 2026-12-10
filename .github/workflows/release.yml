@@ -61,6 +61,14 @@ jobs:
           cache-dependency-path: frontend/pnpm-lock.yaml
       - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
 
+      # just runs recipes through PowerShell on Windows, which prefers the pnpm.ps1
+      # shim from pnpm/action-setup. That shim calls ../pnpm/pnpm (no extension),
+      # which PowerShell doesn't execute: pnpm silently does nothing and exits 0,
+      # so frontend/dist is never built. Without the .ps1 shims PowerShell falls
+      # back to pnpm.cmd, which works.
+      - name: Drop the broken pnpm PowerShell shims
+        run: rm -fv "$(cygpath -u "$PNPM_HOME")"/*.ps1
+
       - name: Check the signing key
         env:
           HUI_SIGNING_KEY: ${{ secrets.HUI_SIGNING_KEY }}
