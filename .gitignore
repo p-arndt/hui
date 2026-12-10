@@ -1,0 +1,11 @@
+.wails
+bin
+frontend/dist
+frontend/node_modules
+*.syso
+go.work
+go.work.sum
+
+# Release builds
+dist
+hui.exe

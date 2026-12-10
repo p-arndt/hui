@@ -1,0 +1,42 @@
+// Typed wrappers around the Go -> frontend events declared in services/types.go.
+import { Events } from "@wailsio/runtime";
+import type { AuthPrompt, ConnEvent, ShellData, ShellExit, Transfer, TunnelInfo } from "$bindings/hui/services/models";
+
+export const EV = {
+  shellData: "shell:data",
+  shellExit: "shell:exit",
+  conn: "conn:status",
+  authPrompt: "auth:prompt",
+  tunnel: "tunnel:status",
+  transfer: "transfer:progress",
+} as const;
+
+type Unsub = () => void;
+
+export function onShellData(fn: (e: ShellData) => void): Unsub {
+  return Events.On(EV.shellData, (ev: { data: ShellData }) => fn(ev.data));
+}
+export function onShellExit(fn: (e: ShellExit) => void): Unsub {
+  return Events.On(EV.shellExit, (ev: { data: ShellExit }) => fn(ev.data));
+}
+export function onConn(fn: (e: ConnEvent) => void): Unsub {
+  return Events.On(EV.conn, (ev: { data: ConnEvent }) => fn(ev.data));
+}
+export function onAuthPrompt(fn: (e: AuthPrompt) => void): Unsub {
+  return Events.On(EV.authPrompt, (ev: { data: AuthPrompt }) => fn(ev.data));
+}
+
+export function onTunnel(fn: (e: TunnelInfo) => void): Unsub {
+  return Events.On(EV.tunnel, (ev: { data: TunnelInfo }) => fn(ev.data));
+}
+export function onTransfer(fn: (e: Transfer) => void): Unsub {
+  return Events.On(EV.transfer, (ev: { data: Transfer }) => fn(ev.data));
+}
+
+/** Decode a base64 shell:data payload to bytes for xterm.write(Uint8Array). */
+export function b64ToBytes(b64: string): Uint8Array {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}

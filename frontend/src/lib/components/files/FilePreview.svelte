@@ -1,0 +1,124 @@
+<script lang="ts">
+  // The open file: a header with its actions, then the editor, a loading state, or why it
+  // can't be shown here.
+  import { fade } from "svelte/transition";
+  import Copy from "@lucide/svelte/icons/copy";
+  import Download from "@lucide/svelte/icons/download";
+  import SquarePen from "@lucide/svelte/icons/square-pen";
+  import SquareTerminal from "@lucide/svelte/icons/square-terminal";
+  import { Badge } from "$lib/components/ui/badge";
+  import { Button } from "$lib/components/ui/button";
+  import { Kbd } from "$lib/components/ui/kbd";
+  import { Skeleton } from "$lib/components/ui/skeleton";
+  import IconButton from "$lib/components/common/IconButton.svelte";
+  import { settings } from "$lib/state/settings.svelte";
+  import CodeEditor from "./CodeEditor.svelte";
+  import { absTime, humanSize, parentPath, relTime, type TreeNode } from "./format";
+  import { fileIcon } from "./icons";
+
+  let {
+    node,
+    text,
+    error,
+    loading,
+    dirty = $bindable(false),
+    saving,
+    onsave,
+    oncopy,
+    ondownload,
+    onopenremote,
+  }: {
+    node: TreeNode;
+    text: string | null;
+    error: string | null;
+    loading: boolean;
+    dirty?: boolean;
+    saving: boolean;
+    onsave: (text: string) => Promise<void>;
+    oncopy: () => void;
+    ondownload: () => void;
+    onopenremote: () => void;
+  } = $props();
+
+  let editor = $state<ReturnType<typeof CodeEditor> | null>(null);
+
+  /** Saves the editor's text; rejects when saving failed. */
+  export function save(): Promise<void> {
+    return editor?.save() ?? Promise.resolve();
+  }
+
+  const Icon = $derived(fileIcon(node.name));
+
+  const reason = $derived(
+    error === "binary file"
+      ? "This looks like a binary file."
+      : error?.includes("512 KiB")
+        ? "It is larger than 512 KiB — open it in the terminal editor instead."
+        : error,
+  );
+</script>
+
+<div class="flex h-9 shrink-0 items-center gap-2 border-b px-3">
+  <Icon class="size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
+  <span class="truncate text-[13px] font-medium">{node.name}</span>
+  {#if dirty}
+    <span class="size-2 shrink-0 rounded-full bg-signal" title="Unsaved changes"></span>
+  {/if}
+  <span class="measured hidden truncate text-[11px] text-muted-foreground [direction:rtl] lg:inline">
+    <bdo dir="ltr">{parentPath(node.path)}</bdo>
+  </span>
+  <div class="ml-auto flex shrink-0 items-center gap-1">
+    {#if settings.editorVim && text !== null}
+      <Badge class="measured mr-1 text-[10px]" title="Vim mode — :w saves. Turn it off in Settings.">VIM</Badge>
+    {/if}
+    <span class="measured mr-2 hidden text-[11px] text-muted-foreground xl:inline" title={absTime(node.entry.modTime)}>
+      {humanSize(node.entry.size)} · {relTime(node.entry.modTime)}
+    </span>
+    <IconButton label="Copy path" onclick={oncopy}><Copy class="size-3.5" /></IconButton>
+    <IconButton label="Download" onclick={ondownload}><Download class="size-3.5" /></IconButton>
+    <IconButton label="Open in {settings.editor} on the server" onclick={onopenremote}>
+      <SquareTerminal class="size-3.5" />
+    </IconButton>
+    <Button size="sm" class="ml-1" disabled={!dirty || saving} onclick={() => void save()}>
+      <SquarePen class="size-3.5" />
+      {saving ? "Saving…" : "Save"}
+      <Kbd class="ml-1 hidden border-transparent bg-transparent text-[10px] text-current opacity-60 sm:inline-flex">Ctrl+S</Kbd>
+    </Button>
+  </div>
+</div>
+
+<div class="relative min-h-0 flex-1">
+  {#if loading}
+    <div class="space-y-1.5 p-4" aria-hidden="true">
+      {#each [60, 82, 40, 70, 55, 90, 35] as w, i (i)}
+        <Skeleton class="h-3" style="width: {w}%" />
+      {/each}
+    </div>
+  {:else if error}
+    <div class="grid h-full place-items-center p-8 text-center" in:fade={{ duration: 120 }}>
+      <div class="max-w-xs">
+        <Icon class="mx-auto size-8 text-muted-foreground/60" strokeWidth={1.25} />
+        <p class="mt-3 text-sm">Can't open this here</p>
+        <p class="mt-1 text-xs text-muted-foreground">{reason}</p>
+        <div class="mt-4 flex justify-center gap-2">
+          <Button size="sm" variant="secondary" onclick={onopenremote}>
+            <SquareTerminal /> Open in {settings.editor}
+          </Button>
+          <Button size="sm" variant="secondary" onclick={ondownload}><Download /> Download</Button>
+        </div>
+      </div>
+    </div>
+  {:else if text !== null}
+    <div class="absolute inset-0" in:fade={{ duration: 120 }}>
+      <CodeEditor
+        bind:this={editor}
+        value={text}
+        filename={node.name}
+        vimMode={settings.editorVim}
+        fontSize={settings.fontSize}
+        ondirty={(d) => (dirty = d)}
+        {onsave}
+      />
+    </div>
+  {/if}
+</div>

@@ -1,0 +1,77 @@
+<script lang="ts">
+	import KeyRoundIcon from "@lucide/svelte/icons/key-round";
+	import * as Dialog from "$lib/components/ui/dialog";
+	import { Button } from "$lib/components/ui/button";
+	import { Input } from "$lib/components/ui/input";
+	import { Label } from "$lib/components/ui/label";
+	import { ws } from "$lib/state/workspace.svelte";
+
+	const head = $derived(ws.authQueue[0] ?? null);
+	let answers = $state<string[]>([]);
+
+	// A new prompt at the head of the queue gets a fresh answer buffer.
+	$effect(() => {
+		answers = (head?.questions ?? []).map(() => "");
+	});
+
+	function submit(e: SubmitEvent) {
+		e.preventDefault();
+		if (!head) return;
+		void ws.answerAuth([...answers], false);
+	}
+
+	function cancel() {
+		void ws.answerAuth([], true);
+	}
+</script>
+
+<Dialog.Root
+	open={head !== null}
+	onOpenChange={(o) => {
+		if (!o) cancel();
+	}}
+>
+	<Dialog.Content showCloseButton={false} class="sm:max-w-[420px]">
+		{#if head}
+			<form onsubmit={submit} class="grid gap-4">
+				<Dialog.Header>
+					<Dialog.Title class="flex items-center gap-2">
+						<KeyRoundIcon class="size-4 text-muted-foreground" />
+						<span>Sign in to <span class="measured">{head.alias}</span></span>
+					</Dialog.Title>
+					{#if head.name || head.instruction}
+						<Dialog.Description class="grid gap-1">
+							{#if head.name}<span class="text-ink-2">{head.name}</span>{/if}
+							{#if head.instruction}<span>{head.instruction}</span>{/if}
+						</Dialog.Description>
+					{/if}
+				</Dialog.Header>
+
+				{#each head.questions ?? [] as q, i (i)}
+					<div class="grid gap-1.5">
+						<Label for="auth-q-{i}" class="text-xs text-muted-foreground">{q.text}</Label>
+						<Input
+							id="auth-q-{i}"
+							class="measured"
+							type={q.echo ? "text" : "password"}
+							autocomplete="off"
+							spellcheck={false}
+							autofocus={i === 0}
+							bind:value={answers[i]}
+						/>
+					</div>
+				{/each}
+
+				<Dialog.Footer class="items-center sm:justify-between">
+					<p class="text-xs text-muted-foreground">
+						Nothing is stored. One prompt covers every shell, file and tunnel on this host.
+					</p>
+					<div class="flex gap-2">
+						<Button type="button" variant="outline" onclick={cancel}>Cancel</Button>
+						<Button type="submit">Sign in</Button>
+					</div>
+				</Dialog.Footer>
+			</form>
+		{/if}
+	</Dialog.Content>
+</Dialog.Root>

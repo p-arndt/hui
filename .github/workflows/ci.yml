@@ -1,0 +1,55 @@
+name: CI
+
+# Windows only for now, the one platform releases are built for. The shared
+# go-ci workflow can't be used: main.go embeds frontend/dist, so `go vet` and
+# `go build` need the frontend built first.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    # A release commit changes only version files; its tag runs CI again anyway.
+    if: >-
+      github.event_name != 'push' || github.ref_type != 'branch' || !startsWith(github.event.head_commit.message, 'release: v')
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        with:
+          package_json_file: frontend/package.json
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24'
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - run: pnpm -C frontend install --frozen-lockfile
+      - run: pnpm -C frontend check
+      - run: pnpm -C frontend build
+
+      - name: gofmt
+        run: |
+          unformatted="$(gofmt -l services internal tools main.go)"
+          if [ -n "$unformatted" ]; then echo "::error::not gofmt'ed:" $unformatted; exit 1; fi
+      - run: go vet ./...
+      - run: go test ./...
+      - run: go build ./...

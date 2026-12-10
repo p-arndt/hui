@@ -1,0 +1,12 @@
+project: hui
+version:
+  - VERSION
+  - build/config.yml#info.version
+release:
+  branch: main
+  remote: origin
+  tag: 'v{{version}}'
+hooks:
+  after_write:
+    # info.json holds the version four times; stamp writes one field per file.
+    - go run ./tools/wininfo

@@ -1,0 +1,466 @@
+// The one store for the workspace: hosts, connections, tabs, tunnels, transfers and the
+// overlays (palette, settings, dialogs). Components read fields and call methods; only this
+// file talks to the session/host services for workspace-level actions.
+import { toast } from "svelte-sonner";
+import { onAuthPrompt, onConn, onTransfer, onTunnel } from "$lib/events";
+import { settings } from "$lib/state/settings.svelte";
+import {
+  ConnStatus,
+  HostService,
+  SessionService,
+  type AuthPrompt,
+  type Host,
+  type Transfer,
+  type TunnelInfo,
+} from "$bindings/hui/services/index";
+
+export type TabKind = "shell" | "editor" | "files";
+
+export interface Tab {
+  /** Backend shell id for shell/editor tabs; a local id for files tabs. */
+  id: string;
+  kind: TabKind;
+  alias: string;
+  title: string;
+  exited: boolean;
+  /** Shell tabs: the working directory reported by the remote shell (OSC 7), if known. */
+  cwd?: string;
+  /** Editor tabs: the file; files tabs: the directory shown. */
+  path?: string;
+}
+
+export interface HostKeyPrompt {
+  alias: string;
+  hostname: string;
+  fingerprint: string;
+  keyType: string;
+}
+
+export function errMsg(e: unknown): string {
+  if (e instanceof Error) return e.message;
+  if (typeof e === "object" && e && "message" in e) return String((e as { message: unknown }).message);
+  return String(e);
+}
+
+/** POSIX single-quote a path for a remote shell command line. */
+export function shq(s: string): string {
+  return `'${s.replaceAll("'", `'\\''`)}'`;
+}
+
+function basename(p: string): string {
+  const parts = p.split("/").filter(Boolean);
+  return parts[parts.length - 1] ?? p;
+}
+
+let localSeq = 0;
+const localId = () => `local-${++localSeq}`;
+
+class Workspace {
+  hosts = $state<Host[]>([]);
+  hostsLoaded = $state(false);
+  statuses = $state<Record<string, string>>({});
+  /** Last measured round trip per connected host, in ms. */
+  latency = $state<Record<string, number>>({});
+  selected = $state<string | null>(null);
+  tabs = $state<Tab[]>([]);
+  activeTab = $state<string | null>(null);
+
+  tunnels = $state<Record<string, TunnelInfo[]>>({});
+  transfers = $state<Transfer[]>([]);
+
+  authQueue = $state<AuthPrompt[]>([]);
+  hostKey = $state<HostKeyPrompt | null>(null);
+
+  // Overlays, so any component (and the palette) can open them.
+  paletteOpen = $state(false);
+  settingsOpen = $state(false);
+  hostDialogOpen = $state(false);
+  /** Host being edited in the host dialog; null = create a new one. */
+  editing = $state<Host | null>(null);
+  /** Host awaiting delete confirmation. */
+  confirmDelete = $state<string | null>(null);
+  /** Host whose tunnels panel is open. */
+  tunnelsFor = $state<string | null>(null);
+  sidebarOpen = $state(true);
+
+  /** Run after a host key was trusted: the action that was interrupted by it. */
+  private afterTrust: (() => Promise<void>) | null = null;
+
+  readonly active = $derived(this.tabs.find((t) => t.id === this.activeTab) ?? null);
+  /** The host the chrome talks about: the active tab's, otherwise the selected one. */
+  readonly currentAlias = $derived(this.active?.alias ?? this.selected);
+  readonly activeHost = $derived(this.hosts.find((h) => h.alias === this.currentAlias) ?? null);
+  /** Where inside the host: the shell's working directory, or the file or folder shown. */
+  readonly where = $derived(
+    !this.active ? "" : this.active.kind === "shell" ? (this.active.cwd ?? "") : (this.active.path ?? ""),
+  );
+
+  /** Loads hosts and statuses and subscribes to backend events. Returns the cleanup fn. */
+  init(): () => void {
+    void this.reloadHosts();
+    SessionService.Status()
+      .then((s) => (this.statuses = { ...((s ?? {}) as Record<string, string>) }))
+      .catch((e) => toast.error(errMsg(e)));
+
+    const offs = [
+      onConn((e) => {
+        this.statuses = { ...this.statuses, [e.alias]: e.status };
+        if (e.status === ConnStatus.StatusLost) {
+          this.tabs = this.tabs.map((t) =>
+            t.alias === e.alias && t.kind !== "files" ? { ...t, exited: true } : t,
+          );
+          toast.error(`Connection to ${e.alias} lost`, {
+            description: e.error || undefined,
+            action: { label: "Reconnect", onClick: () => void this.reconnect(e.alias) },
+            duration: 10000,
+          });
+        }
+        if (e.status !== ConnStatus.StatusConnected) {
+          const { [e.alias]: _, ...rest } = this.latency;
+          this.latency = rest;
+        }
+        if (this.tunnels[e.alias]) void this.loadTunnels(e.alias);
+      }),
+      onAuthPrompt((p) => (this.authQueue = [...this.authQueue, p])),
+      onTunnel((t) => {
+        const list = this.tunnels[t.alias] ?? [];
+        const i = list.findIndex((x) => x.forward.id === t.forward.id);
+        const next = i < 0 ? [...list, t] : list.map((x, j) => (j === i ? t : x));
+        this.tunnels = { ...this.tunnels, [t.alias]: next };
+        if (t.error) toast.error(`Tunnel on ${t.alias}: ${t.error}`);
+      }),
+      onTransfer((t) => {
+        const i = this.transfers.findIndex((x) => x.id === t.id);
+        this.transfers = i < 0 ? [...this.transfers, t] : this.transfers.map((x, j) => (j === i ? t : x));
+        if (t.finished) {
+          if (t.error) toast.error(`${t.direction === "upload" ? "Upload" : "Download"} of ${t.name} failed`, { description: t.error });
+          setTimeout(() => (this.transfers = this.transfers.filter((x) => x.id !== t.id)), 2500);
+        }
+      }),
+    ];
+
+    // Latency for the status bar: one keepalive round trip per connected host.
+    const timer = setInterval(() => void this.measureLatency(), 5000);
+
+    return () => {
+      offs.forEach((off) => off());
+      clearInterval(timer);
+    };
+  }
+
+  private async measureLatency(): Promise<void> {
+    const connected = Object.entries(this.statuses)
+      .filter(([, s]) => s === ConnStatus.StatusConnected)
+      .map(([a]) => a);
+    for (const alias of connected) {
+      try {
+        const ms = await SessionService.Latency(alias);
+        this.latency = { ...this.latency, [alias]: ms };
+      } catch {
+        /* a failed ping shows up as a lost connection soon enough */
+      }
+    }
+  }
+
+  // ---------- hosts ----------
+
+  async reloadHosts(): Promise<void> {
+    try {
+      this.hosts = (await HostService.List()) ?? [];
+    } catch (e) {
+      toast.error(errMsg(e));
+    } finally {
+      this.hostsLoaded = true;
+    }
+  }
+
+  /** Saves a host and reloads. Errors propagate so the host dialog can show them inline. */
+  async saveHost(h: Host, originalAlias: string): Promise<void> {
+    await HostService.Save(h, originalAlias);
+    if (originalAlias && originalAlias !== h.alias && this.selected === originalAlias) this.selected = h.alias;
+    await this.reloadHosts();
+  }
+
+  async deleteHost(alias: string): Promise<void> {
+    try {
+      await HostService.Delete(alias);
+      if (this.selected === alias) this.selected = null;
+      await this.reloadHosts();
+      toast.success(`Deleted ${alias}`);
+    } catch (e) {
+      toast.error(errMsg(e));
+    }
+  }
+
+  async pin(alias: string, pinned: boolean): Promise<void> {
+    try {
+      await HostService.SetPinned(alias, pinned);
+      await this.reloadHosts();
+    } catch (e) {
+      toast.error(errMsg(e));
+    }
+  }
+
+  async importConfig(): Promise<void> {
+    try {
+      const n = await HostService.ImportSSHConfig();
+      toast.success(`Imported ${n} host${n === 1 ? "" : "s"} from ~/.ssh/config`);
+      await this.reloadHosts();
+    } catch (e) {
+      toast.error(errMsg(e));
+    }
+  }
+
+  editHost(host: Host | null): void {
+    this.editing = host;
+    this.hostDialogOpen = true;
+  }
+
+  select(alias: string | null): void {
+    this.selected = alias;
+  }
+
+  // ---------- connections ----------
+
+  /**
+   * Connects alias if needed. Returns false if the connection did not come up — including when a
+   * host key must be trusted first; then `then` runs after the user trusts it.
+   */
+  async ensureConnected(alias: string, then: () => Promise<void>): Promise<boolean> {
+    if (this.statuses[alias] === ConnStatus.StatusConnected) return true;
+    try {
+      const r = await SessionService.Connect(alias);
+      if (r.kind === "hostkey") {
+        this.hostKey = { alias, hostname: r.hostname, fingerprint: r.fingerprint, keyType: r.keyType };
+        this.afterTrust = then;
+        return false;
+      }
+      return true;
+    } catch (e) {
+      toast.error(`Could not connect to ${alias}`, { description: errMsg(e) });
+      return false;
+    }
+  }
+
+  /** Called by the host key dialog's accept button. */
+  async trustHostKey(): Promise<void> {
+    const hk = this.hostKey;
+    if (!hk) return;
+    this.hostKey = null;
+    const then = this.afterTrust;
+    this.afterTrust = null;
+    try {
+      const r = await SessionService.ConnectTrusting(hk.alias, hk.fingerprint);
+      if (r.kind !== "ok") {
+        toast.error(`Host key for ${hk.alias} was not accepted`);
+        return;
+      }
+    } catch (e) {
+      toast.error(errMsg(e));
+      return;
+    }
+    await then?.();
+  }
+
+  dismissHostKey(): void {
+    this.hostKey = null;
+    this.afterTrust = null;
+  }
+
+  async disconnect(alias: string): Promise<void> {
+    try {
+      await SessionService.Disconnect(alias);
+      this.tabs = this.tabs.map((t) => (t.alias === alias && t.kind !== "files" ? { ...t, exited: true } : t));
+    } catch (e) {
+      toast.error(errMsg(e));
+    }
+  }
+
+  /** Re-dials a lost host and reopens its exited shell tabs in place. */
+  async reconnect(alias: string): Promise<void> {
+    try {
+      const r = await SessionService.Reconnect(alias);
+      if (r.kind === "hostkey") {
+        this.hostKey = { alias, hostname: r.hostname, fingerprint: r.fingerprint, keyType: r.keyType };
+        this.afterTrust = () => this.reopenTabs(alias);
+        return;
+      }
+      await this.reopenTabs(alias);
+      toast.success(`Reconnected to ${alias}`);
+    } catch (e) {
+      toast.error(`Could not reconnect to ${alias}`, { description: errMsg(e) });
+    }
+  }
+
+  private async reopenTabs(alias: string): Promise<void> {
+    for (const tab of this.tabs.filter((t) => t.alias === alias && t.exited && t.kind !== "files")) {
+      try {
+        const id =
+          tab.kind === "editor" && tab.path
+            ? await SessionService.OpenCommand(alias, `${settings.editor} ${shq(tab.path)}`, 120, 32)
+            : await SessionService.OpenShell(alias, 120, 32);
+        if (tab.kind === "shell" && tab.cwd) await SessionService.Write(id, `cd -- ${shq(tab.cwd)}\r`);
+        this.tabs = this.tabs.map((t) => (t.id === tab.id ? { ...t, id, exited: false } : t));
+        if (this.activeTab === tab.id) this.activeTab = id;
+      } catch (e) {
+        toast.error(errMsg(e));
+      }
+    }
+  }
+
+  // ---------- tabs ----------
+
+  private title(alias: string, kind: TabKind, path?: string): string {
+    if (kind === "editor" && path) return basename(path);
+    if (kind === "files") return `${alias} · files`;
+    const n = this.tabs.filter((t) => t.alias === alias && t.kind === "shell").length;
+    return n === 0 ? alias : `${alias} (${n + 1})`;
+  }
+
+  private push(tab: Tab): void {
+    // Open next to the active tab, like a browser.
+    const i = this.tabs.findIndex((t) => t.id === this.activeTab);
+    const next = [...this.tabs];
+    next.splice(i < 0 ? next.length : i + 1, 0, tab);
+    this.tabs = next;
+    this.activeTab = tab.id;
+  }
+
+  /** Opens a new shell on alias (connecting first), optionally starting in dir. */
+  async openShell(alias: string, dir?: string): Promise<void> {
+    if (!(await this.ensureConnected(alias, () => this.openShell(alias, dir)))) return;
+    try {
+      const id = await SessionService.OpenShell(alias, 120, 32);
+      const host = this.hosts.find((h) => h.alias === alias);
+      const start = dir ?? host?.defaultDir;
+      if (start) await SessionService.Write(id, ` cd -- ${shq(start)} && clear\r`);
+      this.push({ id, kind: "shell", alias, title: this.title(alias, "shell"), exited: false, cwd: start || undefined });
+      this.selected = alias;
+    } catch (e) {
+      toast.error(errMsg(e));
+    }
+  }
+
+  /** Opens the file browser for alias in a tab (or focuses an existing one). */
+  async openFiles(alias: string, dir?: string): Promise<void> {
+    const existing = this.tabs.find((t) => t.alias === alias && t.kind === "files");
+    if (existing) {
+      if (dir) this.setPath(existing.id, dir);
+      this.activeTab = existing.id;
+      return;
+    }
+    if (!(await this.ensureConnected(alias, () => this.openFiles(alias, dir)))) return;
+    const start = dir ?? this.hosts.find((h) => h.alias === alias)?.defaultDir ?? "";
+    this.push({ id: localId(), kind: "files", alias, title: this.title(alias, "files"), exited: false, path: start });
+    this.selected = alias;
+  }
+
+  /** Opens path in the configured editor, running on the server, in a tab. */
+  async openEditor(alias: string, path: string): Promise<void> {
+    if (!(await this.ensureConnected(alias, () => this.openEditor(alias, path)))) return;
+    try {
+      const id = await SessionService.OpenCommand(alias, `${settings.editor} ${shq(path)}`, 120, 32);
+      this.push({ id, kind: "editor", alias, title: this.title(alias, "editor", path), exited: false, path });
+    } catch (e) {
+      toast.error(errMsg(e));
+    }
+  }
+
+  activate(id: string | null): void {
+    this.activeTab = id;
+    const t = this.tabs.find((x) => x.id === id);
+    if (t) this.selected = t.alias;
+  }
+
+  cycle(delta: number): void {
+    if (this.tabs.length === 0) return;
+    const i = this.tabs.findIndex((t) => t.id === this.activeTab);
+    const next = (i + delta + this.tabs.length) % this.tabs.length;
+    this.activate(this.tabs[next].id);
+  }
+
+  closeTab(id: string): void {
+    const idx = this.tabs.findIndex((t) => t.id === id);
+    if (idx < 0) return;
+    const tab = this.tabs[idx];
+    if (tab.kind !== "files" && !tab.exited) SessionService.CloseShell(id).catch(() => {});
+    const rest = this.tabs.filter((t) => t.id !== id);
+    this.tabs = rest;
+    if (this.activeTab === id) this.activeTab = rest[Math.min(idx, rest.length - 1)]?.id ?? null;
+  }
+
+  /** Moves a tab to index `to` (drag to reorder). */
+  moveTab(id: string, to: number): void {
+    const from = this.tabs.findIndex((t) => t.id === id);
+    if (from < 0) return;
+    const next = [...this.tabs];
+    const [t] = next.splice(from, 1);
+    next.splice(Math.max(0, Math.min(to, next.length)), 0, t);
+    this.tabs = next;
+  }
+
+  markExited(id: string): void {
+    this.tabs = this.tabs.map((t) => (t.id === id ? { ...t, exited: true } : t));
+  }
+
+  /** Shell tabs report their directory via OSC 7. */
+  setCwd(id: string, cwd: string): void {
+    this.tabs = this.tabs.map((t) => (t.id === id ? { ...t, cwd } : t));
+  }
+
+  /** Files tabs report the directory they show. */
+  setPath(id: string, path: string): void {
+    this.tabs = this.tabs.map((t) => (t.id === id ? { ...t, path } : t));
+  }
+
+  // ---------- auth ----------
+
+  /** Answers the head of the auth queue and removes it. */
+  async answerAuth(answers: string[], cancel: boolean): Promise<void> {
+    const head = this.authQueue[0];
+    if (!head) return;
+    try {
+      await SessionService.AnswerPrompt(head.id, answers, cancel);
+    } catch (e) {
+      toast.error(errMsg(e));
+    } finally {
+      this.authQueue = this.authQueue.filter((p) => p.id !== head.id);
+    }
+  }
+
+  // ---------- tunnels ----------
+
+  async loadTunnels(alias: string): Promise<void> {
+    try {
+      this.tunnels = { ...this.tunnels, [alias]: (await SessionService.Tunnels(alias)) ?? [] };
+    } catch (e) {
+      toast.error(errMsg(e));
+    }
+  }
+
+  async startTunnel(alias: string, id: number): Promise<void> {
+    if (!(await this.ensureConnected(alias, () => this.startTunnel(alias, id)))) return;
+    try {
+      await SessionService.StartTunnel(alias, id);
+    } catch (e) {
+      toast.error(errMsg(e));
+    }
+    await this.loadTunnels(alias);
+  }
+
+  async stopTunnel(alias: string, id: number): Promise<void> {
+    try {
+      await SessionService.StopTunnel(alias, id);
+    } catch (e) {
+      toast.error(errMsg(e));
+    }
+    await this.loadTunnels(alias);
+  }
+
+  /** Number of running tunnels per host, for badges. */
+  runningTunnels(alias: string): number {
+    return (this.tunnels[alias] ?? []).filter((t) => t.running).length;
+  }
+}
+
+export const ws = new Workspace();

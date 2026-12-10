@@ -1,0 +1,136 @@
+// Package services is the boundary between the Go core (hop's pkg/*) and the Svelte frontend.
+// Every exported method on a service is callable from TypeScript via generated bindings.
+package services
+
+import "github.com/wailsapp/wails/v3/pkg/application"
+
+// Host is the frontend's view of a store.Host.
+type Host struct {
+	Alias        string   `json:"alias"`
+	HostName     string   `json:"hostName"`
+	User         string   `json:"user"`
+	Port         int      `json:"port"`
+	IdentityFile string   `json:"identityFile"`
+	Group        string   `json:"group"`
+	Tags         []string `json:"tags"`
+	DefaultDir   string   `json:"defaultDir"`
+	ProxyCommand string   `json:"proxyCommand"`
+	ProxyJump    string   `json:"proxyJump"`
+	Pinned       bool     `json:"pinned"`
+	Visits       int      `json:"visits"`
+	LastConnect  int64    `json:"lastConnect"`
+}
+
+// ConnStatus values: "idle" | "connecting" | "connected" | "lost".
+type ConnStatus string
+
+const (
+	StatusIdle       ConnStatus = "idle"
+	StatusConnecting ConnStatus = "connecting"
+	StatusConnected  ConnStatus = "connected"
+	StatusLost       ConnStatus = "lost"
+)
+
+// ConnectResult is what Connect returns. Kind "ok" means connected; "hostkey" means the
+// host key is unknown and the UI must ask the user, then call ConnectTrusting with Fingerprint.
+type ConnectResult struct {
+	Kind        string `json:"kind"` // "ok" | "hostkey"
+	Hostname    string `json:"hostname"`
+	Fingerprint string `json:"fingerprint"`
+	KeyType     string `json:"keyType"`
+}
+
+// ShellData carries a chunk of shell output. Data is base64 so binary/partial UTF-8 survives JSON.
+type ShellData struct {
+	ID   string `json:"id"`
+	Data string `json:"data"`
+}
+
+// ShellExit fires once when a shell channel ends.
+type ShellExit struct {
+	ID    string `json:"id"`
+	Error string `json:"error"`
+}
+
+// ConnEvent fires on every connection status change of a host.
+type ConnEvent struct {
+	Alias  string     `json:"alias"`
+	Status ConnStatus `json:"status"`
+	Error  string     `json:"error"`
+}
+
+// PromptQuestion is one question of an interactive auth round; Echo false = mask the input.
+type PromptQuestion struct {
+	Text string `json:"text"`
+	Echo bool   `json:"echo"`
+}
+
+// AuthPrompt asks the user for passwords / OTP codes during a handshake.
+// The UI must answer with SessionService.AnswerPrompt(ID, answers, cancel).
+type AuthPrompt struct {
+	ID          string           `json:"id"`
+	Alias       string           `json:"alias"`
+	Name        string           `json:"name"`
+	Instruction string           `json:"instruction"`
+	Questions   []PromptQuestion `json:"questions"`
+}
+
+// FileEntry is one row of an SFTP directory listing.
+type FileEntry struct {
+	Name    string `json:"name"`
+	IsDir   bool   `json:"isDir"`
+	Size    int64  `json:"size"`
+	Mode    string `json:"mode"`
+	ModTime int64  `json:"modTime"`
+}
+
+// Forward is one port forward defined on a host (store.Forward). Kind "local" (-L) or "remote" (-R).
+type Forward struct {
+	ID         int64  `json:"id"`
+	Kind       string `json:"kind"`
+	BindHost   string `json:"bindHost"`
+	BindPort   int    `json:"bindPort"`
+	TargetHost string `json:"targetHost"`
+	TargetPort int    `json:"targetPort"`
+}
+
+// TunnelInfo is a forward plus its live state on the host's current connection.
+type TunnelInfo struct {
+	Alias   string  `json:"alias"`
+	Forward Forward `json:"forward"`
+	Running bool    `json:"running"`
+	// Listen is the actual listen address while running (e.g. "127.0.0.1:5433").
+	Listen string `json:"listen"`
+	Error  string `json:"error"`
+}
+
+// Transfer reports progress of an SFTP upload or download.
+type Transfer struct {
+	ID        string `json:"id"`
+	Alias     string `json:"alias"`
+	Direction string `json:"direction"` // "upload" | "download"
+	Name      string `json:"name"`
+	Done      int64  `json:"done"`
+	Total     int64  `json:"total"`
+	Finished  bool   `json:"finished"`
+	Error     string `json:"error"`
+}
+
+// Event names. Keep in sync with frontend/src/lib/events.ts.
+const (
+	EventShellData  = "shell:data"
+	EventShellExit  = "shell:exit"
+	EventConn       = "conn:status"
+	EventAuthPrompt = "auth:prompt"
+	EventTunnel     = "tunnel:status"
+	EventTransfer   = "transfer:progress"
+)
+
+func init() {
+	application.RegisterEvent[ShellData](EventShellData)
+	application.RegisterEvent[ShellExit](EventShellExit)
+	application.RegisterEvent[ConnEvent](EventConn)
+	application.RegisterEvent[AuthPrompt](EventAuthPrompt)
+	application.RegisterEvent[TunnelInfo](EventTunnel)
+	application.RegisterEvent[Transfer](EventTransfer)
+}

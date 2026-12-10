@@ -1,0 +1,230 @@
+<script lang="ts">
+	import type { Host } from "$bindings/hui/services/models";
+	import { toast } from "svelte-sonner";
+	import { untrack } from "svelte";
+	import { ws, errMsg } from "$lib/state/workspace.svelte";
+	import * as Dialog from "$lib/components/ui/dialog";
+	import { Button } from "$lib/components/ui/button";
+	import { Input } from "$lib/components/ui/input";
+	import * as FieldUI from "$lib/components/ui/field";
+	import Disclosure from "$lib/components/common/Disclosure.svelte";
+	import { cn } from "$lib/utils.js";
+	import LoaderIcon from "@lucide/svelte/icons/loader-circle";
+
+	type Field =
+		| "alias"
+		| "hostName"
+		| "user"
+		| "port"
+		| "identityFile"
+		| "defaultDir"
+		| "group"
+		| "tags"
+		| "proxyJump"
+		| "proxyCommand";
+
+	const EMPTY: Record<Field, string> = {
+		alias: "",
+		hostName: "",
+		user: "",
+		port: "22",
+		identityFile: "",
+		defaultDir: "",
+		group: "",
+		tags: "",
+		proxyJump: "",
+		proxyCommand: "",
+	};
+
+	function fromHost(h: Host | null): Record<Field, string> {
+		if (!h) return { ...EMPTY };
+		return {
+			alias: h.alias ?? "",
+			hostName: h.hostName ?? "",
+			user: h.user ?? "",
+			port: String(h.port || 22),
+			identityFile: h.identityFile ?? "",
+			defaultDir: h.defaultDir ?? "",
+			group: h.group ?? "",
+			tags: (h.tags ?? []).join(", "),
+			proxyJump: h.proxyJump ?? "",
+			proxyCommand: h.proxyCommand ?? "",
+		};
+	}
+
+	let f = $state<Record<Field, string>>({ ...EMPTY });
+	let submitted = $state(false);
+	let submitError = $state("");
+	let busy = $state(false);
+	let advancedOpen = $state(false);
+
+	const editingAlias = $derived(ws.editing?.alias ?? "");
+	const isEdit = $derived(ws.editing !== null);
+
+	// Reset the form every time the dialog opens, and whenever the host to edit changes.
+	$effect(() => {
+		if (!ws.hostDialogOpen) return;
+		const h = ws.editing;
+		untrack(() => {
+			f = fromHost(h);
+			submitted = false;
+			submitError = "";
+			busy = false;
+			advancedOpen = Boolean(h && (h.defaultDir || h.group || h.tags?.length || h.proxyJump || h.proxyCommand));
+		});
+	});
+
+	const errors = $derived.by<Partial<Record<Field, string>>>(() => {
+		const e: Partial<Record<Field, string>> = {};
+		const alias = f.alias.trim();
+		if (!alias) e.alias = "Alias is required";
+		else if (/\s/.test(alias)) e.alias = "Alias must not contain spaces";
+		if (!f.hostName.trim()) e.hostName = "Host name is required";
+		const p = f.port.trim() === "" ? 22 : Number(f.port);
+		if (!Number.isInteger(p) || p < 1 || p > 65535) e.port = "Port must be 1-65535";
+		return e;
+	});
+
+	/** Errors show only after the first submit, then update live as the user types. */
+	const shown = (k: Field) => (submitted ? errors[k] : undefined);
+	const invalid = (k: Field) => (shown(k) ? true : undefined);
+	const hasErrors = $derived(Object.keys(errors).length > 0);
+
+	async function submit(ev?: Event) {
+		ev?.preventDefault();
+		if (busy) return;
+		submitted = true;
+		submitError = "";
+		if (hasErrors) return;
+
+		const alias = f.alias.trim();
+		const h: Host = {
+			alias,
+			hostName: f.hostName.trim(),
+			user: f.user.trim(),
+			port: f.port.trim() === "" ? 22 : Number(f.port),
+			identityFile: f.identityFile.trim(),
+			group: f.group.trim(),
+			tags: f.tags
+				.split(",")
+				.map((t) => t.trim())
+				.filter((t) => t.length > 0),
+			defaultDir: f.defaultDir.trim(),
+			proxyJump: f.proxyJump.trim(),
+			proxyCommand: f.proxyCommand.trim(),
+			pinned: ws.editing?.pinned ?? false,
+			visits: ws.editing?.visits ?? 0,
+			lastConnect: ws.editing?.lastConnect ?? 0,
+		};
+
+		busy = true;
+		try {
+			await ws.saveHost(h, editingAlias);
+			ws.hostDialogOpen = false;
+			toast.success(`Saved ${alias}`);
+		} catch (err) {
+			submitError = errMsg(err);
+		} finally {
+			busy = false;
+		}
+	}
+
+	function onkeydown(e: KeyboardEvent) {
+		if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+			e.preventDefault();
+			void submit();
+		}
+	}
+</script>
+
+{#snippet field(
+	key: Field,
+	label: string,
+	opts: { placeholder?: string; hint?: string; mono?: boolean; wide?: boolean; autofocus?: boolean; numeric?: boolean } = {},
+)}
+	<FieldUI.Field class={cn("gap-1.5", opts.wide && "col-span-2")} data-invalid={invalid(key)}>
+		<FieldUI.Label for="h-{key}" class="text-xs font-normal text-muted-foreground">{label}</FieldUI.Label>
+		<Input
+			id="h-{key}"
+			class={cn(opts.mono !== false && "measured")}
+			bind:value={f[key]}
+			aria-invalid={invalid(key)}
+			placeholder={opts.placeholder}
+			autocapitalize="off"
+			spellcheck={false}
+			autofocus={opts.autofocus}
+			inputmode={opts.numeric ? "numeric" : undefined}
+		/>
+		{#if shown(key)}
+			<FieldUI.Error class="text-[11px]">{shown(key)}</FieldUI.Error>
+		{:else if opts.hint}
+			<FieldUI.Description class="text-[11px]">{opts.hint}</FieldUI.Description>
+		{/if}
+	</FieldUI.Field>
+{/snippet}
+
+{#snippet heading(text: string)}
+	<h3 class="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">{text}</h3>
+{/snippet}
+
+<Dialog.Root bind:open={ws.hostDialogOpen}>
+	<Dialog.Content class="gap-4 p-5 sm:max-w-[560px]">
+		<Dialog.Header>
+			<Dialog.Title>{isEdit ? `Edit ${editingAlias}` : "New host"}</Dialog.Title>
+		</Dialog.Header>
+
+		<!-- Ctrl+Enter saves from any field. -->
+		<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+		<form class="grid gap-5" onsubmit={submit} {onkeydown} novalidate>
+			<section class="grid gap-3">
+				{@render heading("Connection")}
+				<div class="grid grid-cols-2 gap-3">
+					{@render field("alias", "Alias*", { placeholder: "prod-db", autofocus: true })}
+					{@render field("hostName", "Host name*", { placeholder: "db.example.com" })}
+					{@render field("user", "User", { placeholder: "deploy" })}
+					{@render field("port", "Port", { numeric: true })}
+				</div>
+			</section>
+
+			<section class="grid gap-3">
+				{@render heading("Authentication")}
+				{@render field("identityFile", "Identity file", {
+					placeholder: "~/.ssh/id_ed25519",
+					hint: "Empty = SSH agent and default keys.",
+				})}
+			</section>
+
+			<Disclosure bind:open={advancedOpen}>
+				{#snippet label()}Advanced{/snippet}
+				<div class="grid grid-cols-2 gap-3 pt-3">
+					{@render field("defaultDir", "Default directory", { placeholder: "/srv/app", wide: true })}
+					{@render field("group", "Group", { placeholder: "Production", mono: false })}
+					{@render field("tags", "Tags", { placeholder: "web, eu-west", mono: false })}
+					{@render field("proxyJump", "ProxyJump", { placeholder: "bastion", wide: true })}
+					{@render field("proxyCommand", "ProxyCommand", {
+						placeholder: "nc %h %p",
+						hint: "Runs without a shell; %h %p %r %n expand.",
+						wide: true,
+					})}
+				</div>
+			</Disclosure>
+
+			{#if submitError}
+				<p role="alert" class="rounded-md border border-bad/30 bg-bad-soft px-2.5 py-2 text-xs break-words text-bad">
+					{submitError}
+				</p>
+			{/if}
+
+			<div class="flex justify-end gap-2">
+				<Dialog.Close>
+					{#snippet child({ props })}
+						<Button {...props} variant="ghost" size="sm" type="button">Cancel</Button>
+					{/snippet}
+				</Dialog.Close>
+				<Button type="submit" size="sm" disabled={busy}>
+					{#if busy}<LoaderIcon class="animate-spin" />Saving…{:else}Save{/if}
+				</Button>
+			</div>
+		</form>
+	</Dialog.Content>
+</Dialog.Root>
