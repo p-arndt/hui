@@ -73,6 +73,11 @@ type AuthPrompt struct {
 	Name        string           `json:"name"`
 	Instruction string           `json:"instruction"`
 	Questions   []PromptQuestion `json:"questions"`
+	// User, Host and Jump name the hop that is asking (set by the SSH engine, not the server):
+	// behind a ProxyJump the bastion authenticates first, and must not pose as Alias.
+	User string `json:"user"`
+	Host string `json:"host"`
+	Jump bool   `json:"jump"`
 }
 
 // FileEntry is one row of an SFTP directory listing.

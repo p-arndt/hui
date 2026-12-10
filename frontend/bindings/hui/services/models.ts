@@ -16,6 +16,14 @@ export class AuthPrompt {
     "instruction": string;
     "questions": PromptQuestion[];
 
+    /**
+     * User, Host and Jump name the hop that is asking (set by the SSH engine, not the server):
+     * behind a ProxyJump the bastion authenticates first, and must not pose as Alias.
+     */
+    "user": string;
+    "host": string;
+    "jump": boolean;
+
     /** Creates a new AuthPrompt instance. */
     constructor($$source: Partial<AuthPrompt> = {}) {
         if (!("id" in $$source)) {
@@ -32,6 +40,15 @@ export class AuthPrompt {
         }
         if (!("questions" in $$source)) {
             this["questions"] = [];
+        }
+        if (!("user" in $$source)) {
+            this["user"] = "";
+        }
+        if (!("host" in $$source)) {
+            this["host"] = "";
+        }
+        if (!("jump" in $$source)) {
+            this["jump"] = false;
         }
 
         Object.assign(this, $$source);

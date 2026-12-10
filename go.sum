@@ -14,8 +14,8 @@ github.com/kevinburke/ssh_config v1.6.0 h1:J1FBfmuVosPHf5GRdltRLhPJtJpTlMdKTBjRg
 github.com/kevinburke/ssh_config v1.6.0/go.mod h1:q2RIzfka+BXARoNexmF9gkxEX7DmvbW9P4hIVx2Kg4M=
 github.com/kr/fs v0.1.0 h1:Jskdu9ieNAYnjxsi0LbQp1ulIKZV1LAFgK1tWhpZgl8=
 github.com/kr/fs v0.1.0/go.mod h1:FFnZGqtBN9Gxj7eW1uZ42v5BccTP0vu6NEaFoC2HwRg=
-github.com/p-arndt/hop v0.14.1 h1:ocpxaINm/B5RoGV0e46iJ36gPc3CHOTkim0Dlc+2LmA=
-github.com/p-arndt/hop v0.14.1/go.mod h1:2RJiCwT2Wtu7RisgMwTQK9rMAya9qFNsGcw3EjuTsPM=
+github.com/p-arndt/hop v0.14.2 h1:kiovMiCvjqhF+8U+tN98IN5D21Ky/hNWZ73c7Mqo1/0=
+github.com/p-arndt/hop v0.14.2/go.mod h1:2RJiCwT2Wtu7RisgMwTQK9rMAya9qFNsGcw3EjuTsPM=
 github.com/p-arndt/selfupdate v0.2.0 h1:m5rC+FD/9uvB7LTjVhst5FdaHRsfLNtJ7zyTT466GSQ=
 github.com/p-arndt/selfupdate v0.2.0/go.mod h1:BVxg6O8zqmneJptlLf0JA4FGveRE4PwNCkjLg9bS4Ik=
 github.com/pkg/sftp v1.13.13 h1:lfbNTnT3zEilT8XxmwBBb5sdqJJBTunll5OVNCZPwrs=

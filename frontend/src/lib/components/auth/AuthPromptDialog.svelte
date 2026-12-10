@@ -37,8 +37,18 @@
 				<Dialog.Header>
 					<Dialog.Title class="flex items-center gap-2">
 						<KeyRoundIcon class="size-4 text-muted-foreground" />
-						<span>Sign in to <span class="measured">{head.alias}</span></span>
+						<span>Sign in to <span class="measured">{head.jump ? `${head.user}@${head.host}` : head.alias}</span></span>
 					</Dialog.Title>
+					<!-- Behind a ProxyJump the bastion asks first; it must not look like the target. -->
+					{#if head.host}
+						<p class="text-xs text-muted-foreground">
+							{#if head.jump}
+								Jump host on the way to <span class="measured">{head.alias}</span>
+							{:else}
+								<span class="measured">{head.user}@{head.host}</span>
+							{/if}
+						</p>
+					{/if}
 					{#if head.name || head.instruction}
 						<Dialog.Description class="grid gap-1">
 							{#if head.name}<span class="text-ink-2">{head.name}</span>{/if}

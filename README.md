@@ -19,7 +19,7 @@ the same SSH engine and the same keyboard grammar, with a graphical interface on
 [![Go](https://img.shields.io/badge/go-1.26-00ADD8?logo=go&logoColor=white)](go.mod)
 [![Wails](https://img.shields.io/badge/wails-v3-df0000)](https://v3.wails.io)
 [![Svelte](https://img.shields.io/badge/svelte-5-ff3e00?logo=svelte&logoColor=white)](frontend/package.json)
-[![hop](https://img.shields.io/badge/core-hop%20v0.14.1-ff8a3d)](https://github.com/p-arndt/hop/releases/tag/v0.14.1)
+[![hop](https://img.shields.io/badge/core-hop%20v0.14.2-ff8a3d)](https://github.com/p-arndt/hop/releases/tag/v0.14.2)
 [![Platforms](https://img.shields.io/badge/platforms-windows%20%7C%20macOS%20%7C%20linux-informational)](#-install)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 

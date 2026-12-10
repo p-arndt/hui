@@ -216,6 +216,9 @@ func (s *SessionService) ask(alias string, entry *conn, c sshx.Challenge) ([]str
 		Name:        c.Name,
 		Instruction: c.Instruction,
 		Questions:   qs,
+		User:        c.User,
+		Host:        c.Host,
+		Jump:        c.Jump,
 	})
 
 	var ans promptAnswer
