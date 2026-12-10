@@ -1,10 +1,12 @@
 <script lang="ts">
+	// The host sidebar: filter, pinned and grouped hosts in one-line rows. In the "activity"
+	// style the open tabs sit on top of the list (OpenTabs).
 	import type { Host } from "$bindings/hui/services/models";
 	import { flip } from "svelte/animate";
-	import { slide } from "svelte/transition";
 	import { tick } from "svelte";
 	import { cn } from "$lib/utils";
 	import { ws } from "$lib/state/workspace.svelte";
+	import { asStatus } from "$lib/status";
 	import { Badge } from "$lib/components/ui/badge";
 	import { Button } from "$lib/components/ui/button";
 	import { Input } from "$lib/components/ui/input";
@@ -12,7 +14,7 @@
 	import * as DropdownMenu from "$lib/components/ui/dropdown-menu";
 	import Disclosure from "$lib/components/common/Disclosure.svelte";
 	import IconButton from "$lib/components/common/IconButton.svelte";
-	import { STATUS_BADGE, STATUS_TEXT, asStatus } from "$lib/status";
+	import StatusDot from "$lib/components/common/StatusDot.svelte";
 	import { matchHost, runs, targetOf, type Match } from "./match";
 	import DownloadIcon from "@lucide/svelte/icons/download";
 	import PlusIcon from "@lucide/svelte/icons/plus";
@@ -21,9 +23,6 @@
 	import PinIcon from "@lucide/svelte/icons/pin";
 	import PinOffIcon from "@lucide/svelte/icons/pin-off";
 	import EllipsisIcon from "@lucide/svelte/icons/ellipsis";
-	import ServerIcon from "@lucide/svelte/icons/server";
-	import { focusContent, vimMotion } from "$lib/keys.svelte";
-	import { settings } from "$lib/state/settings.svelte";
 	import SquareTerminalIcon from "@lucide/svelte/icons/square-terminal";
 	import FolderTreeIcon from "@lucide/svelte/icons/folder-tree";
 	import ArrowLeftRightIcon from "@lucide/svelte/icons/arrow-left-right";
@@ -31,8 +30,14 @@
 	import UnplugIcon from "@lucide/svelte/icons/unplug";
 	import RotateCwIcon from "@lucide/svelte/icons/rotate-cw";
 	import TrashIcon from "@lucide/svelte/icons/trash";
+	import { focusContent, vimMotion } from "$lib/keys.svelte";
+	import { settings } from "$lib/state/settings.svelte";
+	import OpenTabs from "./OpenTabs.svelte";
 
 	const COLLAPSE_KEY = "hui.sidebar.collapsed";
+
+	/** Row height of a host row in px (h-8), for the half-page vim motions. */
+	const ROW_PX = 32;
 
 	function loadCollapsed(): string[] {
 		try {
@@ -46,6 +51,7 @@
 	let query = $state("");
 	let collapsed = $state<string[]>(loadCollapsed());
 	let inputEl = $state<HTMLInputElement | null>(null);
+	let scrollEl = $state<HTMLDivElement | null>(null);
 	let listEl = $state<HTMLDivElement | null>(null);
 	let menu = $state<{ host: Host; x: number; y: number } | null>(null);
 	let menuOpen = $state(false);
@@ -115,17 +121,10 @@
 		sections.flatMap((s) => (isCollapsed(s.key) ? [] : s.items.map((i) => i.host))),
 	);
 
-	const selectedHost = $derived(ws.hosts.find((h) => h.alias === ws.selected) ?? null);
-
-	const statusOf = (alias: string) => asStatus(ws.statuses[alias]);
-
-	/** Second line: user@host, without repeating the host when the alias already says it. */
-	function subtitleOf(h: Host): string {
-		const user = h.user ? `${h.user}@` : "";
-		const host = h.hostName && h.hostName !== h.alias ? h.hostName : "";
-		const port = h.port && h.port !== 22 ? `:${h.port}` : "";
-		if (!host) return user ? `${user.slice(0, -1)}${port}` : port.slice(1) || "ssh";
-		return `${user}${host}${port}`;
+	/** The dim text right of the alias: just the host name, unless the alias already is it.
+	 *  The full user@host:port is the row's tooltip. */
+	function addressOf(h: Host): string {
+		return h.hostName && h.hostName !== h.alias ? h.hostName : "";
 	}
 
 	function scrollToAlias(alias: string) {
@@ -202,7 +201,7 @@
 			if (m) {
 				e.preventDefault();
 				const rows = visible;
-				const page = Math.max(1, Math.floor((listEl?.clientHeight ?? 400) / 44 / 2));
+				const page = Math.max(1, Math.floor((scrollEl?.clientHeight ?? 400) / ROW_PX / 2));
 				if (m === "down") move(1);
 				else if (m === "up") move(-1);
 				else if (m === "halfDown") for (let n = 0; n < page; n++) move(1);
@@ -244,54 +243,58 @@
 
 <!-- Keys for the whole sidebar (filter and list) are handled here. -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-	<div class="flex h-full min-h-0 flex-col text-sm" {onkeydown}>
-		<!-- Header -->
-		<div class="flex h-9 shrink-0 items-center gap-2 px-3">
-			<span class="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">Hosts</span>
-			<Badge class="measured h-4 text-[10px]">{ws.hosts.length}</Badge>
-			<div class="ml-auto flex items-center gap-0.5">
-				<IconButton label="Import ~/.ssh/config" size="icon-xs" onclick={() => void ws.importConfig()}>
-					<DownloadIcon />
-				</IconButton>
-				<IconButton label="New host" size="icon-xs" onclick={() => ws.editHost(null)}>
-					<PlusIcon />
-				</IconButton>
-			</div>
+<div class="flex h-full min-h-0 flex-col text-sm" {onkeydown}>
+	<!-- Header -->
+	<div class="flex h-9 shrink-0 items-center gap-2 px-3">
+		<span class="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">Hosts</span>
+		<Badge class="measured h-4 text-[10px]">{ws.hosts.length}</Badge>
+		<div class="ml-auto flex items-center gap-0.5">
+			<IconButton label="Import ~/.ssh/config" size="icon-xs" onclick={() => void ws.importConfig()}>
+				<DownloadIcon />
+			</IconButton>
+			<IconButton label="New host" size="icon-xs" onclick={() => ws.editHost(null)}>
+				<PlusIcon />
+			</IconButton>
 		</div>
+	</div>
 
-		<!-- Filter -->
-		<div class="shrink-0 px-2 pb-2">
-			<div class="relative">
-				<SearchIcon
-					class="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
-				/>
-				<Input
-					bind:ref={inputEl}
-					bind:value={query}
-					data-host-search
-					placeholder="Filter…"
-					autocomplete="off"
-					spellcheck={false}
-					aria-label="Filter hosts"
-					class="bg-raised/60 pr-7 pl-8 text-[13px]"
-				/>
-				{#if query}
-					<Button
-						variant="ghost"
-						size="icon-xs"
-						tabindex={-1}
-						aria-label="Clear filter"
-						class="absolute top-1/2 right-1.5 size-5 -translate-y-1/2"
-						onclick={() => {
-							query = "";
-							inputEl?.focus();
-						}}
-					>
-						<XIcon class="size-3" />
-					</Button>
-				{/if}
-			</div>
+	<!-- Filter: filters the host list only; the open tabs always stay visible. -->
+	<div class="shrink-0 px-2 pb-2">
+		<div class="relative">
+			<SearchIcon
+				class="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
+			/>
+			<Input
+				bind:ref={inputEl}
+				bind:value={query}
+				data-host-search
+				placeholder="Filter…"
+				autocomplete="off"
+				spellcheck={false}
+				aria-label="Filter hosts"
+				class="bg-raised/60 pr-7 pl-8 text-[13px]"
+			/>
+			{#if query}
+				<Button
+					variant="ghost"
+					size="icon-xs"
+					tabindex={-1}
+					aria-label="Clear filter"
+					class="absolute top-1/2 right-1.5 size-5 -translate-y-1/2"
+					onclick={() => {
+						query = "";
+						inputEl?.focus();
+					}}
+				>
+					<XIcon class="size-3" />
+				</Button>
+			{/if}
 		</div>
+	</div>
+
+	<!-- One scroll area: open tabs on top, the host list below. -->
+	<div bind:this={scrollEl} class="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
+		{#if settings.sidebarStyle === "activity"}<OpenTabs />{/if}
 
 		<!-- List. Inline outline: none, because the selected row shows focus and the global
 		     :focus-visible ring is unlayered, so no utility class can remove it. -->
@@ -302,7 +305,6 @@
 			data-host-list
 			tabindex="0"
 			style="outline: none"
-			class="min-h-0 flex-1 overflow-y-auto px-2 pb-2"
 			onfocusin={() => {
 				listFocused = true;
 				if (!ws.selected && visible.length) ws.select(visible[0].alias);
@@ -345,7 +347,7 @@
 					<Disclosure
 						class="mb-1"
 						tabindex={-1}
-						triggerClass="h-7 gap-1 rounded-md px-1.5"
+						triggerClass="h-6 gap-1 rounded-md px-2"
 						bind:open={() => !isCollapsed(s.key), () => toggle(s.key)}
 					>
 						{#snippet label()}
@@ -354,201 +356,137 @@
 							<span class="measured ml-auto text-[10px] font-normal normal-case">{s.items.length}</span>
 						{/snippet}
 						<div class="flex flex-col gap-px">
-								{#each s.items as { host: h, hit } (h.alias)}
-									{@const status = statusOf(h.alias)}
-									{@const selected = ws.selected === h.alias}
-									{@const tunnels = ws.runningTunnels(h.alias)}
-									<!-- Options take no focus; the listbox handles the keys (arrows, j/k, Enter). -->
-									<!-- svelte-ignore a11y_click_events_have_key_events -->
-									<div
-										animate:flip={{ duration: 200 }}
-										role="option"
-										aria-selected={selected}
-										tabindex="-1"
-										data-alias={h.alias}
-										title={targetOf(h)}
-										class={cn(
-											"group relative flex h-11 cursor-default items-center gap-2.5 rounded-lg pr-1.5 pl-2 text-ink-2 transition-colors duration-(--dur-micro) hover:bg-hover/80 hover:text-foreground",
-											selected && "bg-signal-soft text-foreground hover:bg-signal-soft",
-											selected && listFocused && "ring-1 ring-signal ring-inset",
-										)}
-										onclick={() => {
-											ws.select(h.alias);
-											listEl?.focus();
-										}}
-										ondblclick={() => void ws.openShell(h.alias)}
-										oncontextmenu={(e) => {
-											e.preventDefault();
-											ws.select(h.alias);
-											openMenu(h, e.clientX, e.clientY);
-										}}
-									>
-										<!-- Tile with the status dot on its corner, like an avatar. -->
+							{#each s.items as { host: h, hit } (h.alias)}
+								{@const selected = ws.selected === h.alias}
+								{@const tunnels = ws.runningTunnels(h.alias)}
+								{@const connected = asStatus(ws.statuses[h.alias]) === "connected"}
+								{@const address = addressOf(h)}
+								<!-- Options take no focus; the listbox handles the keys (arrows, j/k, Enter). -->
+								<!-- svelte-ignore a11y_click_events_have_key_events -->
+								<div
+									animate:flip={{ duration: 200 }}
+									role="option"
+									aria-selected={selected}
+									tabindex="-1"
+									data-alias={h.alias}
+									title={targetOf(h)}
+									class={cn(
+										"group relative flex h-8 cursor-default items-center gap-2 rounded-md pr-1 pl-2 transition-colors duration-(--dur-micro) hover:bg-hover/80",
+										// Same marker as the open tabs: a bar, filled while the list has the keyboard.
+										selected && (listFocused ? "bg-signal-soft hover:bg-signal-soft" : "bg-hover/50"),
+									)}
+									onclick={() => {
+										ws.select(h.alias);
+										listEl?.focus();
+									}}
+									ondblclick={() => void ws.openShell(h.alias)}
+									oncontextmenu={(e) => {
+										e.preventDefault();
+										ws.select(h.alias);
+										openMenu(h, e.clientX, e.clientY);
+									}}
+								>
+									{#if selected}
 										<span
-											class={cn(
-												"relative grid size-7 shrink-0 place-items-center rounded-md border transition-colors duration-(--dur-micro)",
-												status === "connected"
-													? "border-ok/30 bg-ok-soft text-ok"
-													: selected
-														? "border-signal/30 bg-background/60 text-signal-text"
-														: "border-rule-2/70 bg-raised/70 text-muted-foreground",
-											)}
-										>
-											<ServerIcon class="size-3.5" strokeWidth={1.75} />
-											<span
-												class={cn(
-													"absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full bg-current ring-2 ring-chrome",
-													STATUS_TEXT[status],
-												)}
-												title={status}
-											></span>
-										</span>
-										<span class="flex min-w-0 flex-1 flex-col leading-tight">
-											<span class="truncate text-[13px] font-medium text-foreground [font-variant-numeric:tabular-nums]">
-												{#each runs(h.alias, hit) as r, ri (ri)}{#if r.hit}<span class="text-signal-text">{r.text}</span>{:else}{r.text}{/if}{/each}
-											</span>
-											<span class="measured mt-0.5 truncate text-[11px] text-muted-foreground">{subtitleOf(h)}</span>
-										</span>
-										{#if tunnels > 0}
-											<Badge variant="cool" class="measured h-4 px-1 text-[10px]" title="{tunnels} running tunnel{tunnels === 1 ? '' : 's'}">⇄{tunnels}</Badge>
-										{/if}
-										{#if h.pinned}
-											<PinIcon class="size-3 shrink-0 text-muted-foreground group-hover:hidden" />
-										{/if}
-										<Button
-											variant="ghost"
-											size="icon-xs"
-											tabindex={-1}
-											aria-label="Actions for {h.alias}"
-											class="hidden group-hover:inline-flex focus-visible:inline-flex [&_svg]:size-3.5"
-											onclick={(e) => {
-												e.stopPropagation();
-												ws.select(h.alias);
-												openMenuAt(h, e.currentTarget);
-											}}
-											ondblclick={(e) => e.stopPropagation()}
-										>
-											<EllipsisIcon />
-										</Button>
-									</div>
-								{/each}
+											class={cn("absolute inset-y-1.5 left-0 w-0.5 rounded-full", listFocused ? "bg-signal" : "bg-muted-foreground/40")}
+											aria-hidden="true"
+										></span>
+									{/if}
+									<StatusDot status={ws.statuses[h.alias]} />
+									<!-- Connected hosts read brighter, so the list shows where you are logged in. -->
+									<span
+										class={cn(
+											"min-w-0 flex-1 truncate text-[13px] [font-variant-numeric:tabular-nums]",
+											connected || selected ? "font-medium text-foreground" : "text-ink-2 group-hover:text-foreground",
+										)}
+									>
+										{#each runs(h.alias, hit) as r, ri (ri)}{#if r.hit}<span class="text-signal-text">{r.text}</span>{:else}{r.text}{/if}{/each}
+									</span>
+									{#if tunnels > 0}
+										<span class="measured shrink-0 text-[10px] text-cool" title="{tunnels} running tunnel{tunnels === 1 ? '' : 's'}">⇄{tunnels}</span>
+									{/if}
+									{#if address}
+										<span class="measured max-w-[45%] shrink truncate text-[11px] text-muted-foreground group-hover:hidden">{address}</span>
+									{/if}
+									<Button
+										variant="ghost"
+										size="icon-xs"
+										tabindex={-1}
+										aria-label="Actions for {h.alias}"
+										class="hidden group-hover:inline-flex focus-visible:inline-flex [&_svg]:size-3.5"
+										onclick={(e) => {
+											e.stopPropagation();
+											ws.select(h.alias);
+											openMenuAt(h, e.currentTarget);
+										}}
+										ondblclick={(e) => e.stopPropagation()}
+									>
+										<EllipsisIcon />
+									</Button>
+								</div>
+							{/each}
 						</div>
 					</Disclosure>
 				{/each}
 			{/if}
 		</div>
-
-		<!-- Details -->
-		{#if selectedHost}
-			{@const s = selectedHost}
-			{@const st = statusOf(s.alias)}
-			<div
-				transition:slide={{ duration: 200 }}
-				class="m-2 shrink-0 grid gap-3 rounded-lg border border-rule-2/60 bg-raised/50 p-3 text-xs"
-			>
-				<div class="flex items-center justify-between gap-2">
-					<span class="min-w-0 truncate text-sm font-medium text-foreground">{s.alias}</span>
-					<Badge variant={STATUS_BADGE[st]}>{st}</Badge>
-				</div>
-				<dl class="grid grid-cols-[4.5rem_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1.5">
-					<dt class="text-muted-foreground">Address</dt>
-					<dd class="measured truncate text-foreground">{targetOf(s)}</dd>
-					<dt class="text-muted-foreground">Key</dt>
-					<dd class={cn("measured truncate", !s.identityFile && "text-muted-foreground italic")}>
-						{s.identityFile || "agent"}
-					</dd>
-					{#if s.proxyJump}
-						<dt class="text-muted-foreground">Jump</dt>
-						<dd class="measured truncate">{s.proxyJump}</dd>
-					{/if}
-					{#if s.proxyCommand}
-						<dt class="text-muted-foreground">Proxy</dt>
-						<dd class="measured truncate">{s.proxyCommand}</dd>
-					{/if}
-					{#if s.defaultDir}
-						<dt class="text-muted-foreground">Directory</dt>
-						<dd class="measured truncate">{s.defaultDir}</dd>
-					{/if}
-				</dl>
-				{#if s.tags?.length}
-					<div class="flex flex-wrap gap-1">
-						{#each s.tags as t (t)}
-							<Badge class="measured">{t}</Badge>
-						{/each}
-					</div>
-				{/if}
-				<div class="grid grid-cols-[1fr_1fr_auto] gap-1.5">
-					<Button size="sm" onclick={() => void ws.openShell(s.alias)}>
-						<SquareTerminalIcon />
-						Shell
-					</Button>
-					<Button size="sm" variant="secondary" onclick={() => void ws.openFiles(s.alias)}>
-						<FolderTreeIcon />
-						Files
-					</Button>
-					<IconButton label="Tunnels" side="top" onclick={() => (ws.tunnelsFor = s.alias)}>
-						<ArrowLeftRightIcon />
-					</IconButton>
-				</div>
-			</div>
-		{/if}
 	</div>
+</div>
 
-	<!-- One menu for every row: positioned at the pointer through an invisible trigger. -->
-	<DropdownMenu.Root bind:open={menuOpen}>
-		<DropdownMenu.Trigger>
-			{#snippet child({ props })}
-				<span
-					{...props}
-					aria-hidden="true"
-					tabindex="-1"
-					class="pointer-events-none fixed size-px"
-					style:left="{menu?.x ?? 0}px"
-					style:top="{menu?.y ?? 0}px"
-				></span>
-			{/snippet}
-		</DropdownMenu.Trigger>
-		<DropdownMenu.Content class="w-52" align="start">
-			{#if menu}
-				{@const h = menu.host}
-				{@const st = statusOf(h.alias)}
-				<DropdownMenu.Item onSelect={() => void ws.openShell(h.alias)}>
-					<SquareTerminalIcon />
-					New shell
-				</DropdownMenu.Item>
-				<DropdownMenu.Item onSelect={() => void ws.openFiles(h.alias)}>
-					<FolderTreeIcon />
-					Open files
-				</DropdownMenu.Item>
-				<DropdownMenu.Item onSelect={() => (ws.tunnelsFor = h.alias)}>
-					<ArrowLeftRightIcon />
-					Tunnels…
-				</DropdownMenu.Item>
-				<DropdownMenu.Separator />
-				<DropdownMenu.Item onSelect={() => ws.editHost(h)}>
-					<PencilIcon />
-					Edit…
-				</DropdownMenu.Item>
-				<DropdownMenu.Item onSelect={() => void ws.pin(h.alias, !h.pinned)}>
-					{#if h.pinned}<PinOffIcon />Unpin{:else}<PinIcon />Pin{/if}
-				</DropdownMenu.Item>
-				{#if st === "connected"}
-					<DropdownMenu.Item onSelect={() => void ws.disconnect(h.alias)}>
-						<UnplugIcon />
-						Disconnect
-					</DropdownMenu.Item>
-				{/if}
-				{#if st === "lost"}
-					<DropdownMenu.Item onSelect={() => void ws.reconnect(h.alias)}>
-						<RotateCwIcon />
-						Reconnect
-					</DropdownMenu.Item>
-				{/if}
-				<DropdownMenu.Separator />
-				<DropdownMenu.Item variant="destructive" onSelect={() => (ws.confirmDelete = h.alias)}>
-					<TrashIcon />
-					Delete…
+<!-- One menu for every row: positioned at the pointer through an invisible trigger. -->
+<DropdownMenu.Root bind:open={menuOpen}>
+	<DropdownMenu.Trigger>
+		{#snippet child({ props })}
+			<span
+				{...props}
+				aria-hidden="true"
+				tabindex="-1"
+				class="pointer-events-none fixed size-px"
+				style:left="{menu?.x ?? 0}px"
+				style:top="{menu?.y ?? 0}px"
+			></span>
+		{/snippet}
+	</DropdownMenu.Trigger>
+	<DropdownMenu.Content class="w-52" align="start">
+		{#if menu}
+			{@const h = menu.host}
+			<DropdownMenu.Item onSelect={() => void ws.openShell(h.alias)}>
+				<SquareTerminalIcon />
+				New shell
+			</DropdownMenu.Item>
+			<DropdownMenu.Item onSelect={() => void ws.openFiles(h.alias)}>
+				<FolderTreeIcon />
+				Open files
+			</DropdownMenu.Item>
+			<DropdownMenu.Item onSelect={() => (ws.tunnelsFor = h.alias)}>
+				<ArrowLeftRightIcon />
+				Tunnels…
+			</DropdownMenu.Item>
+			<DropdownMenu.Separator />
+			<DropdownMenu.Item onSelect={() => ws.editHost(h)}>
+				<PencilIcon />
+				Edit…
+			</DropdownMenu.Item>
+			<DropdownMenu.Item onSelect={() => void ws.pin(h.alias, !h.pinned)}>
+				{#if h.pinned}<PinOffIcon />Unpin{:else}<PinIcon />Pin{/if}
+			</DropdownMenu.Item>
+			{#if asStatus(ws.statuses[h.alias]) === "connected"}
+				<DropdownMenu.Item onSelect={() => void ws.disconnect(h.alias)}>
+					<UnplugIcon />
+					Disconnect
 				</DropdownMenu.Item>
 			{/if}
-		</DropdownMenu.Content>
-	</DropdownMenu.Root>
+			{#if asStatus(ws.statuses[h.alias]) === "lost"}
+				<DropdownMenu.Item onSelect={() => void ws.reconnect(h.alias)}>
+					<RotateCwIcon />
+					Reconnect
+				</DropdownMenu.Item>
+			{/if}
+			<DropdownMenu.Separator />
+			<DropdownMenu.Item variant="destructive" onSelect={() => (ws.confirmDelete = h.alias)}>
+				<TrashIcon />
+				Delete…
+			</DropdownMenu.Item>
+		{/if}
+	</DropdownMenu.Content>
+</DropdownMenu.Root>

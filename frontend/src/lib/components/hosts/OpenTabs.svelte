@@ -1,0 +1,107 @@
+<script lang="ts">
+	// The "Open" block on top of the host list (sidebar style "activity"): every open tab, under
+	// its host. With split panes this is the one place that shows all of them at once.
+	import { cn } from "$lib/utils";
+	import { ws, type Tab, type TabKind } from "$lib/state/workspace.svelte";
+	import { focusContent } from "$lib/keys.svelte";
+	import { Button } from "$lib/components/ui/button";
+	import IconButton from "$lib/components/common/IconButton.svelte";
+	import StatusDot from "$lib/components/common/StatusDot.svelte";
+	import SquareTerminalIcon from "@lucide/svelte/icons/square-terminal";
+	import FileCodeIcon from "@lucide/svelte/icons/file-code-2";
+	import FolderTreeIcon from "@lucide/svelte/icons/folder-tree";
+	import XIcon from "@lucide/svelte/icons/x";
+
+	const TAB_ICON = {
+		shell: SquareTerminalIcon,
+		editor: FileCodeIcon,
+		files: FolderTreeIcon,
+	} satisfies Record<TabKind, typeof SquareTerminalIcon>;
+
+	/** Open tabs grouped by host, hosts in the order their first tab appears. */
+	const openGroups = $derived.by(() => {
+		const byAlias = new Map<string, Tab[]>();
+		for (const t of ws.tabs) {
+			const list = byAlias.get(t.alias);
+			if (list) list.push(t);
+			else byAlias.set(t.alias, [t]);
+		}
+		return [...byAlias].map(([alias, tabs]) => ({ alias, tabs }));
+	});
+
+	/** Tabs on screen right now: the active one of every split group. */
+	const shown = $derived(new Set(Object.values(ws.groups).map((g) => g.activeId)));
+</script>
+
+{#if ws.tabs.length}
+	<section class="mb-3" aria-label="Open tabs">
+		<div class="flex h-6 items-center gap-1.5 px-2 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
+			<span>Open</span>
+			<span class="measured ml-auto text-[10px] font-normal normal-case">{ws.tabs.length}</span>
+		</div>
+		{#each openGroups as g (g.alias)}
+			<div class="flex h-7 items-center gap-2 px-2">
+				<StatusDot status={ws.statuses[g.alias]} />
+				<span class="min-w-0 flex-1 truncate text-[13px] font-medium text-foreground">{g.alias}</span>
+			</div>
+			<div class="flex flex-col gap-px">
+				{#each g.tabs as t (t.id)}
+					{@const focused = ws.activeTab === t.id}
+					{@const visible = shown.has(t.id)}
+					{@const Icon = TAB_ICON[t.kind]}
+					<div class="group relative pl-4">
+						{#if visible}
+							<!-- Bright bar: the tab with the keyboard; dim bar: on screen in another split. -->
+							<span
+								class={cn("absolute inset-y-1 left-4 w-0.5 rounded-full", focused ? "bg-signal" : "bg-muted-foreground/40")}
+								aria-hidden="true"
+							></span>
+						{/if}
+						<Button
+							variant="ghost"
+							size="sm"
+							tabindex={-1}
+							title={t.title}
+							class={cn(
+								"h-7 w-full justify-start gap-2 rounded-md pr-7 pl-6 text-[13px] font-normal text-ink-2 transition-colors duration-(--dur-micro) hover:text-foreground",
+								focused && "bg-signal-soft text-foreground hover:bg-signal-soft",
+								t.exited && "text-muted-foreground italic",
+							)}
+							onclick={() => {
+								ws.activate(t.id);
+								focusContent();
+							}}
+							onmousedown={(e) => {
+								// Middle button: no autoscroll, close instead (see onauxclick).
+								if (e.button === 1) e.preventDefault();
+							}}
+							onauxclick={(e) => {
+								if (e.button !== 1) return;
+								e.preventDefault();
+								ws.closeTab(t.id);
+							}}
+						>
+							<Icon class="size-3.5 shrink-0" />
+							<span class="min-w-0 flex-1 truncate text-left">{t.title}</span>
+							{#if t.exited}
+								<span class="shrink-0 text-[10px] not-italic group-hover:hidden">exited</span>
+							{/if}
+						</Button>
+						<IconButton
+							label="Close tab"
+							size="icon-xs"
+							tabindex={-1}
+							class="absolute top-1/2 right-1 size-5 -translate-y-1/2 opacity-0 transition-opacity duration-(--dur-micro) group-hover:opacity-100 focus-visible:opacity-100"
+							onclick={(e) => {
+								e.stopPropagation();
+								ws.closeTab(t.id);
+							}}
+						>
+							<XIcon class="size-3" />
+						</IconButton>
+					</div>
+				{/each}
+			</div>
+		{/each}
+	</section>
+{/if}

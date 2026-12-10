@@ -12,6 +12,10 @@ export const LEADER_LABEL: Record<LeaderKey, string> = {
   off: "Off",
 };
 
+/** activity: open tabs on top of the host list; compact: the host list only. */
+export type SidebarStyle = "activity" | "compact";
+export const SIDEBAR_STYLES: SidebarStyle[] = ["activity", "compact"];
+
 export interface Settings {
   /** Terminal font size in px. */
   fontSize: number;
@@ -29,6 +33,8 @@ export interface Settings {
   editorVim: boolean;
   /** The leader chord; "off" leaves only the Ctrl+Shift shortcuts. */
   leaderKey: LeaderKey;
+  /** Whether the sidebar lists the open tabs above the hosts. */
+  sidebarStyle: SidebarStyle;
 }
 
 export const settingsDefaults: Settings = {
@@ -41,6 +47,7 @@ export const settingsDefaults: Settings = {
   vimKeys: true,
   editorVim: true,
   leaderKey: "ctrl+o",
+  sidebarStyle: "activity",
 };
 
 function load(): Settings {
@@ -54,6 +61,7 @@ function load(): Settings {
     s.vimKeys = s.vimKeys !== false;
     s.editorVim = s.editorVim !== false;
     if (!(s.leaderKey in LEADER_LABEL)) s.leaderKey = "ctrl+o";
+    if (!SIDEBAR_STYLES.includes(s.sidebarStyle)) s.sidebarStyle = settingsDefaults.sidebarStyle;
     if (typeof s.editor !== "string" || !s.editor.trim()) s.editor = settingsDefaults.editor;
     return s;
   } catch {
@@ -71,6 +79,7 @@ class SettingsState implements Settings {
   vimKeys = $state(settingsDefaults.vimKeys);
   editorVim = $state(settingsDefaults.editorVim);
   leaderKey = $state<LeaderKey>(settingsDefaults.leaderKey);
+  sidebarStyle = $state<SidebarStyle>(settingsDefaults.sidebarStyle);
 
   constructor() {
     Object.assign(this, load());
@@ -88,6 +97,7 @@ class SettingsState implements Settings {
       vimKeys: this.vimKeys,
       editorVim: this.editorVim,
       leaderKey: this.leaderKey,
+      sidebarStyle: this.sidebarStyle,
     };
     localStorage.setItem(KEY, JSON.stringify(saved));
   }
