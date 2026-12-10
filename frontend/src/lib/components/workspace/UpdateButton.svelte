@@ -38,9 +38,12 @@
 	</Button>
 {/if}
 
+<!-- One layer above other dialogs: it also opens from the settings, whose portal mounts later
+     and would otherwise cover it at the same z-index. -->
 <Dialog.Root bind:open={updater.open}>
 	<Dialog.Content
-		class="sm:max-w-[440px]"
+		class="z-[60] sm:max-w-[440px]"
+		overlayClass="z-[60]"
 		showCloseButton={!updater.busy}
 		onInteractOutside={blockWhileBusy}
 		onEscapeKeydown={blockWhileBusy}
