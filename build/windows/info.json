@@ -1,17 +1,17 @@
 {
 	"fixed": {
-		"file_version": "0.1.1",
-		"product_version": "0.1.1"
+		"file_version": "0.2.0",
+		"product_version": "0.2.0"
 	},
 	"info": {
 		"0409": {
 			"Comments": "hop, with a window. https://github.com/p-arndt/hui",
 			"CompanyName": "p-arndt",
 			"FileDescription": "SSH desktop client: shells, files and tunnels, built on hop",
-			"FileVersion": "0.1.1",
+			"FileVersion": "0.2.0",
 			"LegalCopyright": "(c) 2026 p-arndt",
 			"ProductName": "hui",
-			"ProductVersion": "0.1.1"
+			"ProductVersion": "0.2.0"
 		}
 	}
 }
