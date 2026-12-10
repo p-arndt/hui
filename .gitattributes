@@ -1,0 +1,5 @@
+# LF everywhere, also on Windows checkouts: gofmt and the generated bindings expect it.
+* text=auto eol=lf
+*.ico binary
+*.png binary
+*.syso binary
