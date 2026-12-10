@@ -175,8 +175,14 @@
 
   $effect(() => {
     if (active && term) {
+      const t = term;
       refit?.();
-      term.focus();
+      // In a split the body can still be hidden in this flush (its group not measured yet),
+      // and focusing a hidden textarea does nothing.
+      requestAnimationFrame(() => {
+        refit?.();
+        t.focus();
+      });
     }
   });
 </script>

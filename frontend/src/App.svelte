@@ -8,23 +8,18 @@
 	import ConfirmDialog from "$lib/components/common/ConfirmDialog.svelte";
 	import HostList from "$lib/components/hosts/HostList.svelte";
 	import HostDialog from "$lib/components/hosts/HostDialog.svelte";
-	import Terminal from "$lib/components/terminal/Terminal.svelte";
-	import FileBrowser from "$lib/components/files/FileBrowser.svelte";
 	import CommandPalette from "$lib/components/palette/CommandPalette.svelte";
 	import SettingsDialog from "$lib/components/settings/SettingsDialog.svelte";
 	import TunnelsDialog from "$lib/components/tunnels/TunnelsDialog.svelte";
 	import AuthPromptDialog from "$lib/components/auth/AuthPromptDialog.svelte";
 	import HostKeyDialog from "$lib/components/auth/HostKeyDialog.svelte";
 	import TopBar from "$lib/components/workspace/TopBar.svelte";
-	import TabBar from "$lib/components/workspace/TabBar.svelte";
+	import GroupArea from "$lib/components/workspace/GroupArea.svelte";
 	import StatusBar from "$lib/components/workspace/StatusBar.svelte";
 	import EmptyState from "$lib/components/workspace/EmptyState.svelte";
 	import { appearance } from "$lib/state/appearance.svelte";
 	import { settings } from "$lib/state/settings.svelte";
 	import { ws } from "$lib/state/workspace.svelte";
-	import { fly, fade } from "svelte/transition";
-	import { flip } from "svelte/animate";
-	import { prefersReducedMotion } from "svelte/motion";
 	import { keys } from "$lib/keys.svelte";
 	import { updater } from "$lib/state/updater.svelte";
 	import LeaderMenu from "$lib/components/workspace/LeaderMenu.svelte";
@@ -61,9 +56,29 @@
 		else toast.info("Select a host first");
 	}
 
+	/** Alt+digit: the focused group's tabs, 9 is the last one. */
 	function jumpTo(n: number) {
-		const tab = n === 9 ? ws.tabs.at(-1) : ws.tabs[n - 1];
+		const list = ws.groupTabs(ws.focusedId);
+		const tab = n === 9 ? list.at(-1) : list[n - 1];
 		if (tab) ws.activate(tab.id);
+	}
+
+	/**
+	 * Split and group-focus keys. Capture phase, because the terminal forwards Ctrl+\ and
+	 * Ctrl+Alt+arrows to the shell in its own handler and would stop them at the bubble phase.
+	 */
+	function onLayoutKey(e: KeyboardEvent) {
+		if (keys.leader || !e.ctrlKey || e.metaKey) return;
+		if (e.code === "Backslash" || e.code === "IntlBackslash") {
+			if (e.altKey) return;
+			e.preventDefault();
+			e.stopPropagation();
+			ws.splitFocused(e.shiftKey ? "bottom" : "right");
+		} else if (e.altKey && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+			e.preventDefault();
+			e.stopPropagation();
+			ws.cycleGroup(e.key === "ArrowRight" ? 1 : -1);
+		}
 	}
 
 	/**
@@ -73,7 +88,11 @@
 	// The leader and double-Esc must see keys before xterm does: capture phase on window.
 	onMount(() => {
 		window.addEventListener("keydown", keys.handle, { capture: true });
-		return () => window.removeEventListener("keydown", keys.handle, { capture: true });
+		window.addEventListener("keydown", onLayoutKey, { capture: true });
+		return () => {
+			window.removeEventListener("keydown", keys.handle, { capture: true });
+			window.removeEventListener("keydown", onLayoutKey, { capture: true });
+		};
 	});
 
 	// WebView2 would show the browser's own menu (Back, Reload, Inspect) on any right-click that
@@ -122,7 +141,6 @@
 		}
 	}
 
-	const reduce = $derived(prefersReducedMotion.current);
 </script>
 
 <svelte:window onkeydown={onKey} oncontextmenu={blockNativeMenu} />
@@ -178,25 +196,8 @@
 					class="glass-card flex min-w-0 flex-col rounded-xl border bg-background shadow-panel"
 				>
 					{#if ws.tabs.length}
-						<TabBar />
-						<div class="relative min-h-0 flex-1">
-							<!-- Inactive tabs stay mounted so terminals keep their scrollback and file views keep their place. -->
-							{#each ws.tabs as tab (tab.id)}
-								<div
-									data-tab-active={ws.activeTab === tab.id ? "" : undefined}
-									class="absolute inset-0 {ws.activeTab === tab.id ? '' : 'hidden'}"
-									in:fly={{ y: 4, duration: reduce ? 0 : 180 }}
-									out:fade={{ duration: reduce ? 0 : 100 }}
-									animate:flip={{ duration: reduce ? 0 : 200 }}
-								>
-									{#if tab.kind === "files"}
-										<FileBrowser {tab} active={ws.activeTab === tab.id} />
-									{:else}
-										<Terminal {tab} active={ws.activeTab === tab.id} />
-									{/if}
-								</div>
-							{/each}
-						</div>
+						<!-- Each group has its own bar; bodies stay mounted in one layer, so moving a tab keeps its scrollback. -->
+						<GroupArea />
 					{:else}
 						<EmptyState />
 					{/if}

@@ -197,7 +197,7 @@ class Keys {
   private dispatch(e: KeyboardEvent): void {
     if (e.key === "Escape") return;
     if (/^[1-9]$/.test(e.key)) {
-      const t = ws.tabs[Number(e.key) - 1];
+      const t = ws.groupTabs(ws.focusedId)[Number(e.key) - 1];
       if (t) ws.activate(t.id);
       focusContent();
       return;

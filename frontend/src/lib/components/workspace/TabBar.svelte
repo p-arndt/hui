@@ -16,20 +16,27 @@
 	import { ws, type Tab } from "$lib/state/workspace.svelte";
 	import IconButton from "$lib/components/common/IconButton.svelte";
 	import StatusDot from "$lib/components/common/StatusDot.svelte";
+	import { drag } from "./layout.svelte";
+
+	/** One group's bar: its own tabs, its own active tab; the + and chevron act on the focused host. */
+	let { groupId }: { groupId: string } = $props();
 
 	let strip = $state<HTMLDivElement | null>(null);
-	let dragId = $state<string | null>(null);
-	let dropIndex = $state<number | null>(null);
 	/** Sliding underline under the active tab, in strip coordinates. */
 	let indicator = $state({ x: 0, w: 0, on: false });
 
+	const tabs = $derived(ws.groupTabs(groupId));
+	const activeId = $derived(ws.groups[groupId]?.activeId ?? null);
+	const focused = $derived(ws.focusedId === groupId);
 	const current = $derived(ws.currentAlias);
 	const reduce = $derived(prefersReducedMotion.current);
+	/** Insertion point shown while a dragged tab hovers this bar. */
+	const dropIndex = $derived(drag.bar?.groupId === groupId ? drag.bar.index : null);
 
 	// Keep the underline and the active tab in sync with the layout.
 	$effect(() => {
-		void ws.tabs;
-		const id = ws.activeTab;
+		void tabs;
+		const id = activeId;
 		void tick().then(() => {
 			if (!strip || !id) {
 				indicator = { ...indicator, on: false };
@@ -49,31 +56,54 @@
 	}
 
 	function onDragStart(e: DragEvent, tab: Tab) {
-		dragId = tab.id;
+		drag.tabId = tab.id;
 		e.dataTransfer?.setData("text/plain", tab.title);
 		if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";
 	}
 
-	function onDragOver(e: DragEvent, index: number) {
-		if (!dragId) return;
-		e.preventDefault();
-		const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-		dropIndex = e.clientX < rect.left + rect.width / 2 ? index : index + 1;
+	function setBar(index: number) {
+		drag.zone = null;
+		if (drag.bar?.groupId === groupId && drag.bar.index === index) return;
+		drag.bar = { groupId, index };
 	}
 
-	function onDrop(e: DragEvent) {
+	function onTabDragOver(e: DragEvent, index: number) {
+		if (!drag.tabId) return;
 		e.preventDefault();
-		if (dragId && dropIndex !== null) {
-			const from = ws.tabs.findIndex((t) => t.id === dragId);
-			ws.moveTab(dragId, dropIndex > from ? dropIndex - 1 : dropIndex);
-		}
-		dragId = null;
-		dropIndex = null;
+		// The bar owns this drag; the group area under it must not also take it.
+		e.stopPropagation();
+		const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+		setBar(e.clientX < rect.left + rect.width / 2 ? index : index + 1);
+	}
+
+	function onStripDragOver(e: DragEvent) {
+		if (!drag.tabId) return;
+		e.preventDefault();
+		e.stopPropagation();
+		// Over the empty part of the strip: append.
+		if (e.target === strip) setBar(tabs.length);
+	}
+
+	function onStripDragLeave(e: DragEvent) {
+		if (strip?.contains(e.relatedTarget as Node | null)) return;
+		if (drag.bar?.groupId === groupId) drag.bar = null;
+	}
+
+	function onStripDrop(e: DragEvent) {
+		e.preventDefault();
+		e.stopPropagation();
+		const tabId = drag.tabId;
+		const index = drag.bar?.groupId === groupId ? drag.bar.index : tabs.length;
+		drag.tabId = null;
+		drag.bar = null;
+		drag.zone = null;
+		if (tabId) ws.moveTabTo(tabId, groupId, index);
 	}
 
 	function endDrag() {
-		dragId = null;
-		dropIndex = null;
+		drag.tabId = null;
+		drag.bar = null;
+		drag.zone = null;
 	}
 
 	function onAuxClick(e: MouseEvent, tab: Tab) {
@@ -88,11 +118,12 @@
 		tabindex="-1"
 		class="relative flex h-full min-w-0 flex-initial items-center gap-0.5 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
 		onwheel={onWheel}
-		ondragover={(e) => dragId && e.preventDefault()}
-		ondrop={onDrop}
+		ondragover={onStripDragOver}
+		ondragleave={onStripDragLeave}
+		ondrop={onStripDrop}
 	>
-		{#each ws.tabs as tab, index (tab.id)}
-			{@const active = tab.id === ws.activeTab}
+		{#each tabs as tab, index (tab.id)}
+			{@const active = tab.id === activeId}
 			<div
 				data-tab-id={tab.id}
 				role="presentation"
@@ -102,17 +133,20 @@
 				animate:flip={{ duration: reduce ? 0 : 200 }}
 				ondragstart={(e) => onDragStart(e, tab)}
 				ondragend={endDrag}
-				ondragover={(e) => onDragOver(e, index)}
+				ondragover={(e) => onTabDragOver(e, index)}
 				onauxclick={(e) => onAuxClick(e, tab)}
 				class={cn(
 					"group relative flex h-7 max-w-64 shrink-0 items-center gap-1.5 rounded-lg pr-0.5 pl-2.5 text-[13px] transition-[background-color,color] duration-(--dur-micro) [--wails-draggable:no-drag]",
-					active ? "bg-background text-foreground" : "text-muted-foreground hover:bg-hover/60 hover:text-foreground",
-					dragId === tab.id && "opacity-50",
+					// Unfocused groups keep their active tab visible, just quieter, and no underline.
+					active && focused && "bg-background text-foreground",
+					active && !focused && "bg-hover/70 text-foreground/70",
+					!active && "text-muted-foreground hover:bg-hover/60 hover:text-foreground",
+					drag.tabId === tab.id && "opacity-50",
 				)}
 			>
-				{#if dropIndex === index && dragId !== tab.id}
+				{#if dropIndex === index && drag.tabId !== tab.id}
 					<span class="absolute inset-y-1 -left-0.5 w-0.5 rounded-full bg-signal"></span>
-				{:else if dropIndex === index + 1 && index === ws.tabs.length - 1}
+				{:else if dropIndex === index + 1 && index === tabs.length - 1}
 					<span class="absolute inset-y-1 -right-0.5 w-0.5 rounded-full bg-signal"></span>
 				{/if}
 
@@ -164,7 +198,7 @@
 			</div>
 		{/each}
 
-		{#if indicator.on}
+		{#if indicator.on && focused}
 			<span
 				class="pointer-events-none absolute bottom-0 left-0 h-0.5 rounded-full bg-signal transition-transform duration-200 ease-out"
 				style="width: {indicator.w}px; transform: translateX({indicator.x}px)"

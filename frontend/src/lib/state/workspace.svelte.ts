@@ -29,6 +29,20 @@ export interface Tab {
   path?: string;
 }
 
+/** An editor group: its tab ids in bar order, and the one its bar shows active. */
+export interface Group {
+  id: string;
+  tabIds: string[];
+  activeId: string | null;
+}
+
+export type Side = "left" | "right" | "top" | "bottom";
+
+/** Leaves are groups (id = group id); splits divide their area among children, row = side by side. */
+export type LayoutNode =
+  | { kind: "group"; id: string }
+  | { kind: "split"; id: string; dir: "row" | "column"; children: LayoutNode[] };
+
 export interface HostKeyPrompt {
   alias: string;
   hostname: string;
@@ -55,6 +69,47 @@ function basename(p: string): string {
 let localSeq = 0;
 const localId = () => `local-${++localSeq}`;
 
+let layoutSeq = 0;
+const layoutId = (prefix: string) => `${prefix}-${++layoutSeq}`;
+const FIRST_GROUP = layoutId("group");
+
+function leafIds(n: LayoutNode): string[] {
+  return n.kind === "group" ? [n.id] : n.children.flatMap(leafIds);
+}
+
+/** Drops groups that fail `keep`, collapses splits left with one child and flattens same-direction nesting. */
+function pruneNode(n: LayoutNode, keep: (id: string) => boolean): LayoutNode | null {
+  if (n.kind === "group") return keep(n.id) ? n : null;
+  const kids = n.children.map((c) => pruneNode(c, keep)).filter((c): c is LayoutNode => c !== null);
+  const flat = kids.flatMap((c) => (c.kind === "split" && c.dir === n.dir ? c.children : [c]));
+  if (flat.length === 0) return null;
+  if (flat.length === 1) return flat[0];
+  return { ...n, children: flat };
+}
+
+/** Puts `added` next to the leaf `target` on `side`, in a new split or among siblings of the same direction. */
+function insertBeside(n: LayoutNode, target: string, added: string, side: Side): LayoutNode {
+  const dir = side === "left" || side === "right" ? "row" : "column";
+  const before = side === "left" || side === "top";
+  if (n.kind === "group") {
+    if (n.id !== target) return n;
+    const leaf: LayoutNode = { kind: "group", id: added };
+    return { kind: "split", id: layoutId("split"), dir, children: before ? [leaf, n] : [n, leaf] };
+  }
+  const at = n.children.findIndex((c) => c.kind === "group" && c.id === target);
+  if (n.dir === dir && at >= 0) {
+    const children = [...n.children];
+    children.splice(before ? at : at + 1, 0, { kind: "group", id: added });
+    return { ...n, children };
+  }
+  return { ...n, children: n.children.map((c) => insertBeside(c, target, added, side)) };
+}
+
+/** The tab that takes over the bar when the one at `index` leaves: its neighbour. */
+function nextActive(ids: string[], index: number): string | null {
+  return ids[Math.min(index, ids.length - 1)] ?? null;
+}
+
 class Workspace {
   hosts = $state<Host[]>([]);
   hostsLoaded = $state(false);
@@ -62,8 +117,12 @@ class Workspace {
   /** Last measured round trip per connected host, in ms. */
   latency = $state<Record<string, number>>({});
   selected = $state<string | null>(null);
+  /** All tabs, in open order. Groups below only reference their ids. */
   tabs = $state<Tab[]>([]);
-  activeTab = $state<string | null>(null);
+  groups = $state<Record<string, Group>>({ [FIRST_GROUP]: { id: FIRST_GROUP, tabIds: [], activeId: null } });
+  layout = $state<LayoutNode>({ kind: "group", id: FIRST_GROUP });
+  /** The group keystrokes and new tabs go to. Its active tab is ws.activeTab. */
+  focusedId = $state(FIRST_GROUP);
 
   tunnels = $state<Record<string, TunnelInfo[]>>({});
   transfers = $state<Transfer[]>([]);
@@ -85,6 +144,11 @@ class Workspace {
 
   /** Run after a host key was trusted: the action that was interrupted by it. */
   private afterTrust: (() => Promise<void>) | null = null;
+
+  /** The focused group's active tab. Everything outside the groups reads this one. */
+  get activeTab(): string | null {
+    return this.groups[this.focusedId]?.activeId ?? null;
+  }
 
   readonly active = $derived(this.tabs.find((t) => t.id === this.activeTab) ?? null);
   /** The host the chrome talks about: the active tab's, otherwise the selected one. */
@@ -301,7 +365,10 @@ class Workspace {
             : await SessionService.OpenShell(alias, 120, 32);
         if (tab.kind === "shell" && tab.cwd) await SessionService.Write(id, `cd -- ${shq(tab.cwd)}\r`);
         this.tabs = this.tabs.map((t) => (t.id === tab.id ? { ...t, id, exited: false } : t));
-        if (this.activeTab === tab.id) this.activeTab = id;
+        for (const g of Object.values(this.groups)) {
+          g.tabIds = g.tabIds.map((x) => (x === tab.id ? id : x));
+          if (g.activeId === tab.id) g.activeId = id;
+        }
       } catch (e) {
         toast.error(errMsg(e));
       }
@@ -317,13 +384,17 @@ class Workspace {
     return n === 0 ? alias : `${alias} (${n + 1})`;
   }
 
+  /** Adds a tab to the focused group, next to its active tab, like a browser. */
   private push(tab: Tab): void {
-    // Open next to the active tab, like a browser.
-    const i = this.tabs.findIndex((t) => t.id === this.activeTab);
-    const next = [...this.tabs];
-    next.splice(i < 0 ? next.length : i + 1, 0, tab);
-    this.tabs = next;
-    this.activeTab = tab.id;
+    const g = this.groups[this.focusedId];
+    const prev = g.activeId;
+    const at = g.tabIds.indexOf(prev ?? "");
+    g.tabIds.splice(at < 0 ? g.tabIds.length : at + 1, 0, tab.id);
+    g.activeId = tab.id;
+    const flat = [...this.tabs];
+    const fi = flat.findIndex((t) => t.id === prev);
+    flat.splice(fi < 0 ? flat.length : fi + 1, 0, tab);
+    this.tabs = flat;
   }
 
   /** Opens a new shell on alias (connecting first), optionally starting in dir. */
@@ -346,7 +417,7 @@ class Workspace {
     const existing = this.tabs.find((t) => t.alias === alias && t.kind === "files");
     if (existing) {
       if (dir) this.setPath(existing.id, dir);
-      this.activeTab = existing.id;
+      this.activate(existing.id);
       return;
     }
     if (!(await this.ensureConnected(alias, () => this.openFiles(alias, dir)))) return;
@@ -366,37 +437,132 @@ class Workspace {
     }
   }
 
+  /** Shows a tab in its group and focuses that group. */
   activate(id: string | null): void {
-    this.activeTab = id;
+    const gid = id ? this.groupOf(id) : this.focusedId;
+    if (!gid) return;
+    this.groups[gid].activeId = id;
+    this.focusGroup(gid);
     const t = this.tabs.find((x) => x.id === id);
     if (t) this.selected = t.alias;
   }
 
+  /** Cycles the focused group's tabs. */
   cycle(delta: number): void {
-    if (this.tabs.length === 0) return;
-    const i = this.tabs.findIndex((t) => t.id === this.activeTab);
-    const next = (i + delta + this.tabs.length) % this.tabs.length;
-    this.activate(this.tabs[next].id);
+    const ids = this.groups[this.focusedId]?.tabIds ?? [];
+    if (ids.length === 0) return;
+    const i = ids.indexOf(this.activeTab ?? "");
+    this.activate(ids[(i + delta + ids.length) % ids.length]);
   }
 
   closeTab(id: string): void {
-    const idx = this.tabs.findIndex((t) => t.id === id);
-    if (idx < 0) return;
-    const tab = this.tabs[idx];
+    const tab = this.tabs.find((t) => t.id === id);
+    if (!tab) return;
     if (tab.kind !== "files" && !tab.exited) SessionService.CloseShell(id).catch(() => {});
-    const rest = this.tabs.filter((t) => t.id !== id);
-    this.tabs = rest;
-    if (this.activeTab === id) this.activeTab = rest[Math.min(idx, rest.length - 1)]?.id ?? null;
+    const gid = this.groupOf(id);
+    if (gid) {
+      const g = this.groups[gid];
+      const idx = g.tabIds.indexOf(id);
+      g.tabIds.splice(idx, 1);
+      if (g.activeId === id) g.activeId = nextActive(g.tabIds, idx);
+    }
+    this.tabs = this.tabs.filter((t) => t.id !== id);
+    this.tidy();
   }
 
-  /** Moves a tab to index `to` (drag to reorder). */
-  moveTab(id: string, to: number): void {
-    const from = this.tabs.findIndex((t) => t.id === id);
-    if (from < 0) return;
-    const next = [...this.tabs];
-    const [t] = next.splice(from, 1);
-    next.splice(Math.max(0, Math.min(to, next.length)), 0, t);
-    this.tabs = next;
+  // ---------- groups ----------
+
+  /** The group holding a tab. */
+  groupOf(tabId: string): string | undefined {
+    return Object.values(this.groups).find((g) => g.tabIds.includes(tabId))?.id;
+  }
+
+  /** The tabs of one group, in the group's bar order. */
+  groupTabs(groupId: string): Tab[] {
+    const ids = this.groups[groupId]?.tabIds ?? [];
+    return ids.map((id) => this.tabs.find((t) => t.id === id)).filter((t): t is Tab => !!t);
+  }
+
+  /** Makes a group the focused one; its active tab becomes ws.activeTab. */
+  focusGroup(groupId: string): void {
+    if (!this.groups[groupId] || this.focusedId === groupId) return;
+    this.focusedId = groupId;
+    const t = this.tabs.find((x) => x.id === this.groups[groupId].activeId);
+    if (t) this.selected = t.alias;
+  }
+
+  /** Focuses the next or previous group in layout order (Ctrl+Alt+Left/Right). */
+  cycleGroup(delta: number): void {
+    const ids = leafIds(this.layout);
+    if (ids.length < 2) return;
+    const i = ids.indexOf(this.focusedId);
+    this.focusGroup(ids[(i + delta + ids.length) % ids.length]);
+  }
+
+  /** Ctrl+\ and Ctrl+Shift+\: the focused group's active tab moves into a new group beside it. */
+  splitFocused(dir: "right" | "bottom"): void {
+    const g = this.groups[this.focusedId];
+    if (!g?.activeId || g.tabIds.length < 2) return;
+    this.dropTab(g.activeId, g.id, dir);
+  }
+
+  /** Moves a tab into a group at `index` (a tab bar drop, or the centre of a group). */
+  moveTabTo(tabId: string, groupId: string, index: number): void {
+    const from = this.groupOf(tabId);
+    const to = this.groups[groupId];
+    if (!from || !to) return;
+    const src = this.groups[from];
+    const i = src.tabIds.indexOf(tabId);
+    src.tabIds.splice(i, 1);
+    // Within one bar the index was counted with the tab still in place.
+    if (from === groupId && i < index) index -= 1;
+    to.tabIds.splice(Math.max(0, Math.min(index, to.tabIds.length)), 0, tabId);
+    if (from !== groupId && src.activeId === tabId) src.activeId = nextActive(src.tabIds, i);
+    to.activeId = tabId;
+    this.focusGroup(groupId);
+    const t = this.tabs.find((x) => x.id === tabId);
+    if (t) this.selected = t.alias;
+    this.tidy();
+  }
+
+  /** A tab dropped on one side of a group splits it; dropped on the centre it joins the group. */
+  dropTab(tabId: string, groupId: string, side: Side | "center"): void {
+    if (side === "center") {
+      this.moveTabTo(tabId, groupId, this.groups[groupId]?.tabIds.length ?? 0);
+      return;
+    }
+    const from = this.groupOf(tabId);
+    if (!from || !this.groups[groupId]) return;
+    // A group's only tab dropped on its own edge would leave nothing to split.
+    if (from === groupId && this.groups[from].tabIds.length === 1) return;
+    const src = this.groups[from];
+    const i = src.tabIds.indexOf(tabId);
+    src.tabIds.splice(i, 1);
+    if (src.activeId === tabId) src.activeId = nextActive(src.tabIds, i);
+    const nid = layoutId("group");
+    this.groups[nid] = { id: nid, tabIds: [tabId], activeId: tabId };
+    this.layout = insertBeside(this.layout, groupId, nid, side);
+    this.focusedId = nid;
+    const t = this.tabs.find((x) => x.id === tabId);
+    if (t) this.selected = t.alias;
+    this.tidy();
+  }
+
+  /**
+   * Drops empty groups out of the layout and collapses what that leaves. The last group stays,
+   * empty, so the area never vanishes.
+   */
+  private tidy(): void {
+    const alive = (id: string) => (this.groups[id]?.tabIds.length ?? 0) > 0;
+    const next: LayoutNode = pruneNode(this.layout, alive) ?? { kind: "group", id: this.focusedId };
+    const ids = leafIds(next);
+    for (const id of Object.keys(this.groups)) if (!ids.includes(id)) delete this.groups[id];
+    this.layout = next;
+    if (!ids.includes(this.focusedId)) {
+      this.focusedId = ids[0];
+      const t = this.tabs.find((x) => x.id === this.groups[ids[0]].activeId);
+      if (t) this.selected = t.alias;
+    }
   }
 
   markExited(id: string): void {
