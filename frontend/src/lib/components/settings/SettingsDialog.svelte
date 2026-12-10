@@ -1,7 +1,11 @@
 <script lang="ts">
 	import ImageUpIcon from "@lucide/svelte/icons/image-up";
+	import PaletteIcon from "@lucide/svelte/icons/palette";
+	import SquareTerminalIcon from "@lucide/svelte/icons/square-terminal";
+	import KeyboardIcon from "@lucide/svelte/icons/keyboard";
+	import InfoIcon from "@lucide/svelte/icons/info";
+	import type { Snippet } from "svelte";
 	import * as Dialog from "$lib/components/ui/dialog";
-	import * as Field from "$lib/components/ui/field";
 	import * as Tabs from "$lib/components/ui/tabs";
 	import * as ToggleGroup from "$lib/components/ui/toggle-group";
 	import { Button } from "$lib/components/ui/button";
@@ -11,7 +15,7 @@
 	import BackdropArt from "$lib/components/BackdropArt.svelte";
 	import Segmented from "$lib/components/common/Segmented.svelte";
 	import { ws } from "$lib/state/workspace.svelte";
-	import { LEADER_LABEL, settings, type CursorStyle, type LeaderKey } from "$lib/state/settings.svelte";
+	import { LEADER_LABEL, settings, type CursorStyle, type LeaderKey, type SidebarStyle } from "$lib/state/settings.svelte";
 	import { appearance } from "$lib/state/appearance.svelte";
 	import { updater } from "$lib/state/updater.svelte";
 	import type { Art, Background } from "$lib/appearance";
@@ -23,6 +27,10 @@
 		{ value: "tide", label: "Tide" },
 		{ value: "nebula", label: "Nebula" },
 		{ value: "ember", label: "Ember" },
+	];
+	const SIDEBARS: { value: SidebarStyle; label: string }[] = [
+		{ value: "activity", label: "Hosts + open tabs" },
+		{ value: "compact", label: "Hosts only" },
 	];
 	const THEMES = [
 		{ value: "dark", label: "Dark" },
@@ -37,13 +45,15 @@
 		value: k,
 		label: LEADER_LABEL[k],
 	}));
-	const TOGGLES = [
-		{ key: "cursorBlink", label: "Blink cursor" },
-		{ key: "vimKeys", label: "Vim keys in lists (j k h l, gg G)" },
-		{ key: "editorVim", label: "Vim mode in the file editor (:w saves)" },
+	const SECTIONS = [
+		{ value: "appearance", label: "Appearance", hint: "Theme, sidebar and the backdrop behind the panels.", icon: PaletteIcon },
+		{ value: "terminal", label: "Terminal", hint: "How shells look and what opens files on the server.", icon: SquareTerminalIcon },
+		{ value: "keyboard", label: "Keyboard", hint: "The leader chord and vim-style keys.", icon: KeyboardIcon },
+		{ value: "about", label: "About", hint: "Version and updates.", icon: InfoIcon },
 	] as const;
 
-	let section = $state("appearance");
+	let section = $state<string>("appearance");
+	const current = $derived(SECTIONS.find((x) => x.value === section) ?? SECTIONS[0]);
 	let fileError = $state("");
 	let fileInput = $state<HTMLInputElement | null>(null);
 	const error = $derived(fileError || appearance.error);
@@ -88,193 +98,244 @@
 	}
 </script>
 
-{#snippet heading(text: string, aside?: string)}
-	<div class="flex items-baseline justify-between gap-3">
-		<h3 class="text-[13px] font-medium text-muted-foreground">{text}</h3>
-		{#if aside}<span class="measured text-xs text-muted-foreground">{aside}</span>{/if}
+<!-- One setting: what it is on the left, its control on the right. -->
+{#snippet row(title: string, hint: string | undefined, control: Snippet, forId?: string)}
+	<div class="flex min-h-12 items-center gap-6 px-4 py-2.5">
+		<div class="min-w-0 flex-1">
+			{#if forId}
+				<label for={forId} class="block text-[13px] text-foreground">{title}</label>
+			{:else}
+				<div class="text-[13px] text-foreground">{title}</div>
+			{/if}
+			{#if hint}<p class="mt-0.5 text-xs text-muted-foreground">{hint}</p>{/if}
+		</div>
+		<div class="flex shrink-0 items-center gap-3">{@render control()}</div>
 	</div>
 {/snippet}
 
-	{#snippet tile(value: Background, label: string)}
-		<ToggleGroup.Item
-			{value}
-			class="art-choice flex h-auto flex-col items-stretch gap-1.5 rounded-lg! p-0 text-xs font-normal text-muted-foreground hover:bg-transparent hover:text-foreground data-[state=on]:bg-transparent data-[state=on]:font-medium data-[state=on]:text-foreground"
-		>
-			{#if value === "none"}
-				<span class="art-tile block bg-chrome"></span>
-			{:else if value === "custom" && !appearance.image}
-				<span class="art-tile grid place-items-center text-muted-foreground"><ImageUpIcon class="size-4" /></span>
-			{:else}
-				<BackdropArt variant={value} class="art-tile" />
-			{/if}
-			<span>{label}</span>
-		</ToggleGroup.Item>
-	{/snippet}
+{#snippet group(title: string, rows: Snippet)}
+	<section class="flex flex-col gap-2">
+		<h3 class="px-1 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">{title}</h3>
+		<div class="divide-y divide-rule rounded-lg border bg-raised/40">{@render rows()}</div>
+	</section>
+{/snippet}
+
+{#snippet tile(value: Background, label: string)}
+	<ToggleGroup.Item
+		{value}
+		class="art-choice flex h-auto flex-col items-stretch gap-1.5 rounded-lg! p-0 text-xs font-normal text-muted-foreground hover:bg-transparent hover:text-foreground data-[state=on]:bg-transparent data-[state=on]:font-medium data-[state=on]:text-foreground"
+	>
+		{#if value === "none"}
+			<span class="art-tile block bg-chrome"></span>
+		{:else if value === "custom" && !appearance.image}
+			<span class="art-tile grid place-items-center text-muted-foreground"><ImageUpIcon class="size-4" /></span>
+		{:else}
+			<BackdropArt variant={value} class="art-tile" />
+		{/if}
+		<span>{label}</span>
+	</ToggleGroup.Item>
+{/snippet}
 
 <Dialog.Root bind:open={ws.settingsOpen}>
-	<Dialog.Content class="sm:max-w-[640px]">
-		<Dialog.Header>
-			<Dialog.Title>Settings</Dialog.Title>
-			<Dialog.Description>Changes apply right away.</Dialog.Description>
-		</Dialog.Header>
-
-		<Tabs.Root bind:value={section} class="gap-5">
-			<Tabs.List class="w-full">
-				<Tabs.Trigger value="appearance">Appearance</Tabs.Trigger>
-				<Tabs.Trigger value="terminal">Terminal</Tabs.Trigger>
-			</Tabs.List>
-
-			<Tabs.Content value="appearance" class="flex flex-col gap-6">
-				<section class="flex flex-col gap-2.5">
-					{@render heading("Theme")}
-					<Segmented
-						label="Theme"
-						options={THEMES}
-						value={settings.theme}
-						onchange={(theme) => settings.set({ theme })}
-					/>
-				</section>
-
-				<section class="flex flex-col gap-2.5">
-					{@render heading("Background", isDark ? undefined : "Shown in dark mode")}
-					<p class="-mt-1 text-xs text-muted-foreground">In dark mode the accent colour follows the background.</p>
-					<ToggleGroup.Root
-						type="single"
-						bind:value={() => appearance.background, pickBackground}
-						aria-label="Background"
-						class="grid w-full grid-cols-4 gap-x-2.5 gap-y-3"
-					>
-						{#each ARTS as art (art.value)}
-							{@render tile(art.value, art.label)}
-						{/each}
-						{@render tile("custom", "Photo")}
-						{@render tile("none", "None")}
-					</ToggleGroup.Root>
-					{#if appearance.image}
-						<Button variant="link" size="xs" class="self-start px-0 text-muted-foreground" onclick={() => fileInput?.click()}>
-							Choose another photo…
-						</Button>
-					{/if}
-					<input
-						bind:this={fileInput}
-						class="hidden"
-						type="file"
-						accept="image/png,image/jpeg,image/webp"
-						onchange={chooseImage}
-					/>
-				</section>
-
-				<section class="flex flex-col gap-3">
-					{@render heading("Glass", `${appearance.glass}%`)}
-					<Slider
-						type="single"
-						aria-label="Glass"
-						min={0}
-						max={100}
-						step={5}
-						disabled={!isDark || appearance.background === "none"}
-						value={appearance.glass}
-						onValueChange={(glass) => appearance.set({ glass })}
-					/>
-				</section>
-
-				{#if error}<p role="alert" class="text-sm text-bad">{error}</p>{/if}
-			</Tabs.Content>
-
-			<Tabs.Content value="terminal" class="flex flex-col gap-6">
-				<section class="flex flex-col gap-3">
-					{@render heading("Font size", `${settings.fontSize}px`)}
-					<Slider
-						type="single"
-						aria-label="Font size"
-						min={9}
-						max={24}
-						step={1}
-						value={settings.fontSize}
-						onValueChange={(fontSize) => settings.set({ fontSize })}
-					/>
-				</section>
-
-				<section class="flex flex-col gap-2.5">
-					{@render heading("Cursor")}
-					<Segmented
-						label="Cursor style"
-						options={CURSORS}
-						value={settings.cursorStyle}
-						onchange={(cursorStyle) => settings.set({ cursorStyle })}
-					/>
-				</section>
-
-				<section class="flex flex-col gap-2.5">
-					{@render heading("Leader key")}
-					<Segmented
-						label="Leader key"
-						options={LEADERS}
-						value={settings.leaderKey}
-						onchange={(leaderKey: LeaderKey) => settings.set({ leaderKey })}
-					/>
-					<p class="text-xs text-muted-foreground">
-						Then one key opens a menu of actions. The Ctrl+Shift shortcuts always work; in the editor's vim mode
-						Ctrl+O stays vim's jump back.
-					</p>
-				</section>
-
-				<section class="flex flex-col gap-3">
-					{#each TOGGLES as t (t.key)}
-						<Field.Field orientation="horizontal">
-							<Field.Label for="setting-{t.key}" class="flex-1 text-[13px] font-normal text-ink-2">{t.label}</Field.Label>
-							<Switch
-								id="setting-{t.key}"
-								checked={settings[t.key]}
-								onCheckedChange={(v) => settings.set({ [t.key]: v })}
-							/>
-						</Field.Field>
+	<!-- Opening must not land the focus ring on the first section; the panel takes focus instead. -->
+	<Dialog.Content
+		class="h-[min(600px,calc(100vh-4rem))] gap-0 overflow-hidden p-0 sm:max-w-[820px]"
+		onOpenAutoFocus={(e) => e.preventDefault()}
+	>
+		<Tabs.Root bind:value={section} orientation="vertical" class="min-h-0 flex-1 gap-0">
+			<!-- Navigation -->
+			<nav class="flex w-48 shrink-0 flex-col gap-4 border-r bg-chrome/60 p-3">
+				<Dialog.Title class="px-2 pt-1 text-sm font-semibold">Settings</Dialog.Title>
+				<Tabs.List variant="line" class="w-full items-stretch gap-0.5 p-0">
+					{#each SECTIONS as s (s.value)}
+						{@const Icon = s.icon}
+						<Tabs.Trigger
+							value={s.value}
+							class="h-8 justify-start gap-2.5 rounded-md px-2 text-[13px] font-normal text-ink-2 after:hidden hover:bg-hover/60 data-active:border-transparent data-active:bg-signal-soft! data-active:font-medium data-active:text-foreground"
+						>
+							<Icon class="size-4" />
+							{s.label}
+						</Tabs.Trigger>
 					{/each}
-				</section>
+				</Tabs.List>
+			</nav>
 
-				<div class="grid grid-cols-2 gap-4">
-					<Field.Field>
-						<Field.Label for="terminal-scrollback" class="text-[13px] text-muted-foreground">Scrollback lines</Field.Label>
-						<Input
-							id="terminal-scrollback"
-							type="number"
-							min="500"
-							max="100000"
-							step="500"
-							class="measured"
-							value={settings.scrollback}
-							onchange={setScrollback}
-						/>
-					</Field.Field>
-					<Field.Field>
-						<Field.Label for="terminal-editor" class="text-[13px] text-muted-foreground">Remote editor</Field.Label>
-						<Input
-							id="terminal-editor"
-							class="measured"
-							autocomplete="off"
-							spellcheck={false}
-							value={settings.editor}
-							onchange={setEditor}
-						/>
-						<Field.Description class="text-xs">Runs on the server, e.g. vim, nano, hx</Field.Description>
-					</Field.Field>
+			<!-- Content: fixed height, so switching sections does not resize the dialog. -->
+			<div class="flex min-h-0 min-w-0 flex-1 flex-col">
+				<header class="shrink-0 px-7 pt-6 pb-4">
+					<h2 class="text-base font-semibold text-foreground">{current.label}</h2>
+					<Dialog.Description class="mt-0.5 text-xs">{current.hint} Changes apply right away.</Dialog.Description>
+				</header>
+
+				<div class="min-h-0 flex-1 overflow-y-auto px-7 pb-7">
+					<Tabs.Content value="appearance" class="outline-none">
+						<div class="flex flex-col gap-6">
+						{#snippet themeCtl()}
+							<Segmented class="w-48" label="Theme" options={THEMES} value={settings.theme} onchange={(theme) => settings.set({ theme })} />
+						{/snippet}
+						{#snippet sidebarCtl()}
+							<Segmented
+								class="w-64"
+								label="Sidebar style"
+								options={SIDEBARS}
+								value={settings.sidebarStyle}
+								onchange={(sidebarStyle: SidebarStyle) => settings.set({ sidebarStyle })}
+							/>
+						{/snippet}
+						{#snippet glassCtl()}
+							<Slider
+								type="single"
+								aria-label="Glass"
+								class="w-40"
+								min={0}
+								max={100}
+								step={5}
+								disabled={!isDark || appearance.background === "none"}
+								value={appearance.glass}
+								onValueChange={(glass) => appearance.set({ glass })}
+							/>
+							<span class="measured w-9 text-right text-xs text-muted-foreground">{appearance.glass}%</span>
+						{/snippet}
+						{#snippet generalRows()}
+							{@render row("Theme", "The terminal itself always stays dark.", themeCtl)}
+							{@render row("Sidebar", "Show the open tabs above the host list.", sidebarCtl)}
+						{/snippet}
+						{@render group("General", generalRows)}
+
+						<section class="flex flex-col gap-2">
+							<div class="flex items-baseline justify-between px-1">
+								<h3 class="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">Background</h3>
+								<span class="text-xs text-muted-foreground">
+									{isDark ? "The accent colour follows it." : "Shown in dark mode."}
+								</span>
+							</div>
+							<div class="rounded-lg border bg-raised/40 p-4">
+								<ToggleGroup.Root
+									type="single"
+									bind:value={() => appearance.background, pickBackground}
+									aria-label="Background"
+									class="grid w-full grid-cols-4 gap-x-3 gap-y-3"
+								>
+									{#each ARTS as art (art.value)}
+										{@render tile(art.value, art.label)}
+									{/each}
+									{@render tile("custom", "Photo")}
+									{@render tile("none", "None")}
+								</ToggleGroup.Root>
+								{#if appearance.image}
+									<Button variant="link" size="xs" class="mt-2 px-0 text-muted-foreground" onclick={() => fileInput?.click()}>
+										Choose another photo…
+									</Button>
+								{/if}
+								<input bind:this={fileInput} class="hidden" type="file" accept="image/png,image/jpeg,image/webp" onchange={chooseImage} />
+							</div>
+							<div class="rounded-lg border bg-raised/40">
+								{@render row("Glass", "How much of the backdrop shows through the panels.", glassCtl)}
+							</div>
+							{#if error}<p role="alert" class="px-1 text-xs text-bad">{error}</p>{/if}
+						</section>
+						</div>
+					</Tabs.Content>
+
+					<Tabs.Content value="terminal" class="outline-none">
+						<div class="flex flex-col gap-6">
+						{#snippet fontCtl()}
+							<Slider
+								type="single"
+								aria-label="Font size"
+								class="w-40"
+								min={9}
+								max={24}
+								step={1}
+								value={settings.fontSize}
+								onValueChange={(fontSize) => settings.set({ fontSize })}
+							/>
+							<span class="measured w-9 text-right text-xs text-muted-foreground">{settings.fontSize}px</span>
+						{/snippet}
+						{#snippet cursorCtl()}
+							<Segmented class="w-60" label="Cursor style" options={CURSORS} value={settings.cursorStyle} onchange={(cursorStyle) => settings.set({ cursorStyle })} />
+						{/snippet}
+						{#snippet blinkCtl()}
+							<Switch id="setting-cursorBlink" checked={settings.cursorBlink} onCheckedChange={(cursorBlink) => settings.set({ cursorBlink })} />
+						{/snippet}
+						{#snippet scrollbackCtl()}
+							<Input
+								id="terminal-scrollback"
+								type="number"
+								min="500"
+								max="100000"
+								step="500"
+								class="measured h-8 w-28 text-right"
+								value={settings.scrollback}
+								onchange={setScrollback}
+							/>
+						{/snippet}
+						{#snippet editorCtl()}
+							<Input
+								id="terminal-editor"
+								class="measured h-8 w-40"
+								autocomplete="off"
+								spellcheck={false}
+								value={settings.editor}
+								onchange={setEditor}
+							/>
+						{/snippet}
+						{#snippet lookRows()}
+							{@render row("Font size", undefined, fontCtl)}
+							{@render row("Cursor", undefined, cursorCtl)}
+							{@render row("Blink cursor", undefined, blinkCtl, "setting-cursorBlink")}
+						{/snippet}
+						{#snippet behaviourRows()}
+							{@render row("Scrollback", "Lines kept per terminal, 500 to 100 000.", scrollbackCtl, "terminal-scrollback")}
+							{@render row("Remote editor", "Runs on the server when you open a file, e.g. vim, nano, hx.", editorCtl, "terminal-editor")}
+						{/snippet}
+						{@render group("Look", lookRows)}
+						{@render group("Behaviour", behaviourRows)}
+						</div>
+					</Tabs.Content>
+
+					<Tabs.Content value="keyboard" class="outline-none">
+						<div class="flex flex-col gap-6">
+						{#snippet leaderCtl()}
+							<Segmented class="w-80" label="Leader key" options={LEADERS} value={settings.leaderKey} onchange={(leaderKey: LeaderKey) => settings.set({ leaderKey })} />
+						{/snippet}
+						{#snippet vimListCtl()}
+							<Switch id="setting-vimKeys" checked={settings.vimKeys} onCheckedChange={(vimKeys) => settings.set({ vimKeys })} />
+						{/snippet}
+						{#snippet vimEditorCtl()}
+							<Switch id="setting-editorVim" checked={settings.editorVim} onCheckedChange={(editorVim) => settings.set({ editorVim })} />
+						{/snippet}
+						{#snippet leaderRows()}
+							{@render row("Leader key", "Then one key opens a menu of actions. Ctrl+Shift shortcuts always work.", leaderCtl)}
+						{/snippet}
+						{#snippet vimRows()}
+							{@render row("Vim keys in lists", "j k h l, gg G and Ctrl+D/U in the host list, file tree and palette.", vimListCtl, "setting-vimKeys")}
+							{@render row("Vim mode in the editor", ":w saves. Ctrl+O stays vim's jump back.", vimEditorCtl, "setting-editorVim")}
+						{/snippet}
+						{@render group("Leader", leaderRows)}
+						{@render group("Vim", vimRows)}
+						</div>
+					</Tabs.Content>
+
+					<Tabs.Content value="about" class="outline-none">
+						<div class="flex flex-col gap-6">
+						{#snippet versionCtl()}
+							<Button variant="secondary" size="sm" disabled={updater.busy} onclick={() => void updater.checkForUpdates()}>
+								Check for updates
+							</Button>
+						{/snippet}
+						{#snippet hostsCtl()}
+							<span class="measured text-xs text-muted-foreground">~/.ssh/hop.config</span>
+						{/snippet}
+						{#snippet aboutRows()}
+							{@render row(`hui ${updater.version || "…"}`, "The desktop sibling of hop.", versionCtl)}
+							{@render row("Hosts", "Shared with hop: a host added in one shows up in the other.", hostsCtl)}
+						{/snippet}
+						{@render group("hui", aboutRows)}
+						</div>
+					</Tabs.Content>
 				</div>
-			</Tabs.Content>
+			</div>
 		</Tabs.Root>
-
-		<div class="flex items-center gap-3 border-t pt-4 text-xs text-muted-foreground">
-			<span class="measured">hui {updater.version || "…"}</span>
-			<span>·</span>
-			<span class="min-w-0 truncate">shares hosts with hop (~/.ssh/hop.config)</span>
-			<Button
-				variant="ghost"
-				size="xs"
-				class="ml-auto shrink-0"
-				disabled={updater.busy}
-				onclick={() => void updater.checkForUpdates()}
-			>
-				Check for updates
-			</Button>
-		</div>
 	</Dialog.Content>
 </Dialog.Root>

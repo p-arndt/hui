@@ -2,17 +2,21 @@
 	// A single choice out of a few, drawn as one segmented control. Controlled: clicking the
 	// chosen segment again (which a toggle group reports as "") changes nothing.
 	import * as ToggleGroup from "$lib/components/ui/toggle-group";
+	import { cn } from "$lib/utils";
 
 	let {
 		value,
 		options,
 		onchange,
 		label,
+		class: className,
 	}: {
 		value: T;
 		options: readonly { value: T; label: string }[];
 		onchange: (value: T) => void;
 		label: string;
+		/** Width and placement; full width by default. */
+		class?: string;
 	} = $props();
 </script>
 
@@ -20,7 +24,7 @@
 	type="single"
 	bind:value={() => value, (v) => v && onchange(v as T)}
 	aria-label={label}
-	class="grid w-full auto-cols-fr grid-flow-col rounded-lg bg-chrome p-0.5 shadow-[inset_0_0_0_1px_var(--color-rule)]"
+	class={cn("grid w-full auto-cols-fr grid-flow-col rounded-lg bg-chrome p-0.5 shadow-[inset_0_0_0_1px_var(--color-rule)]", className)}
 >
 	{#each options as o (o.value)}
 		<ToggleGroup.Item
