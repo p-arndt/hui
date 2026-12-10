@@ -23,6 +23,8 @@
 	import { keys } from "$lib/keys.svelte";
 	import { updater } from "$lib/state/updater.svelte";
 	import LeaderMenu from "$lib/components/workspace/LeaderMenu.svelte";
+	import Bunny from "$lib/components/easter/Bunny.svelte";
+	import { bunny } from "$lib/state/bunny.svelte";
 
 	$effect(() => {
 		appearance.apply(document.documentElement);
@@ -230,4 +232,6 @@
 	</ConfirmDialog>
 
 	<Toaster position="bottom-right" />
+
+	{#if bunny.out}<Bunny />{/if}
 </Tooltip.Provider>

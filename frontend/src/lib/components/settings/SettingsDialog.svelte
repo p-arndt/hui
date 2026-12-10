@@ -13,6 +13,7 @@
 	import { Slider } from "$lib/components/ui/slider";
 	import { Switch } from "$lib/components/ui/switch";
 	import BackdropArt from "$lib/components/BackdropArt.svelte";
+	import VersionBadge from "./VersionBadge.svelte";
 	import Segmented from "$lib/components/common/Segmented.svelte";
 	import { ws } from "$lib/state/workspace.svelte";
 	import { LEADER_LABEL, settings, type CursorStyle, type LeaderKey, type SidebarStyle } from "$lib/state/settings.svelte";
@@ -328,11 +329,15 @@
 								Check for updates
 							</Button>
 						{/snippet}
+						{#snippet versionBadge()}
+							<VersionBadge />
+						{/snippet}
 						{#snippet hostsCtl()}
 							<span class="measured text-xs text-muted-foreground">~/.ssh/hop.config</span>
 						{/snippet}
 						{#snippet aboutRows()}
-							{@render row(`hui ${updater.version || "…"}`, "The desktop sibling of hop.", versionCtl)}
+							{@render row("hui", "The desktop sibling of hop.", versionCtl)}
+							{@render row("Version", updater.isDev ? "Built from source." : undefined, versionBadge)}
 							{@render row("Hosts", "Shared with hop: a host added in one shows up in the other.", hostsCtl)}
 						{/snippet}
 						{@render group("hui", aboutRows)}
