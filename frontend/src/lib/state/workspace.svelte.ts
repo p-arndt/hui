@@ -61,6 +61,15 @@ export function shq(s: string): string {
   return `'${s.replaceAll("'", `'\\''`)}'`;
 }
 
+/** True for C0/DEL/C1 control bytes. Quoting does not help: the TTY/readline acts on them before the shell parses the line. */
+export function hasControlChars(s: string): boolean {
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c < 0x20 || (c >= 0x7f && c <= 0x9f)) return true;
+  }
+  return false;
+}
+
 function basename(p: string): string {
   const parts = p.split("/").filter(Boolean);
   return parts[parts.length - 1] ?? p;
@@ -363,7 +372,8 @@ class Workspace {
           tab.kind === "editor" && tab.path
             ? await SessionService.OpenCommand(alias, `${settings.editor} ${shq(tab.path)}`, 120, 32)
             : await SessionService.OpenShell(alias, 120, 32);
-        if (tab.kind === "shell" && tab.cwd) await SessionService.Write(id, `cd -- ${shq(tab.cwd)}\r`);
+        if (tab.kind === "shell" && tab.cwd && !hasControlChars(tab.cwd))
+          await SessionService.Write(id, `cd -- ${shq(tab.cwd)}\r`);
         this.tabs = this.tabs.map((t) => (t.id === tab.id ? { ...t, id, exited: false } : t));
         for (const g of Object.values(this.groups)) {
           g.tabIds = g.tabIds.map((x) => (x === tab.id ? id : x));
@@ -403,7 +413,10 @@ class Workspace {
     try {
       const id = await SessionService.OpenShell(alias, 120, 32);
       const host = this.hosts.find((h) => h.alias === alias);
-      const start = dir ?? host?.defaultDir;
+      const requested = dir ?? host?.defaultDir;
+      const unsafe = !!requested && hasControlChars(requested);
+      const start = unsafe ? undefined : requested;
+      if (unsafe) toast.warning("Not changing into a directory whose name holds control characters");
       if (start) await SessionService.Write(id, ` cd -- ${shq(start)} && clear\r`);
       this.push({ id, kind: "shell", alias, title: this.title(alias, "shell"), exited: false, cwd: start || undefined });
       this.selected = alias;
@@ -571,6 +584,7 @@ class Workspace {
 
   /** Shell tabs report their directory via OSC 7. */
   setCwd(id: string, cwd: string): void {
+    if (hasControlChars(cwd)) return;
     this.tabs = this.tabs.map((t) => (t.id === id ? { ...t, cwd } : t));
   }
 

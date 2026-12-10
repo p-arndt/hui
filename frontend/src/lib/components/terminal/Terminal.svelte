@@ -7,7 +7,7 @@
   import { Browser, Clipboard } from "@wailsio/runtime";
   import { SessionService } from "$bindings/hui/services";
   import { b64ToBytes, onShellData, onShellExit } from "$lib/events";
-  import { ws, type Tab } from "$lib/state/workspace.svelte";
+  import { ws, hasControlChars, type Tab } from "$lib/state/workspace.svelte";
   import { settings } from "$lib/state/settings.svelte";
   import { Button } from "$lib/components/ui/button";
   import { terminalTheme } from "./theme";
@@ -70,7 +70,10 @@
     const oscSub = t.parser.registerOscHandler(7, (data) => {
       try {
         const u = new URL(data);
-        if (u.protocol === "file:") ws.setCwd(tab.id, decodeURIComponent(u.pathname));
+        if (u.protocol === "file:") {
+          const path = decodeURIComponent(u.pathname);
+          if (!hasControlChars(path)) ws.setCwd(tab.id, path);
+        }
       } catch {
         /* malformed report: ignore */
       }
