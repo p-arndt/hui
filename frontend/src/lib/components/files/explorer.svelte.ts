@@ -7,6 +7,28 @@ import type { FileEntry } from "$bindings/hui/services/models";
 import { errMsg } from "$lib/state/workspace.svelte";
 import { joinPath, parentPath, type TreeNode } from "./format";
 
+/** What a new inline name creates. */
+export type CreateKind = "file" | "folder";
+/** The answer to a name clash: replace, leave the clashing items out, or stop. */
+export type ConflictChoice = "overwrite" | "skip" | "cancel";
+/** A clash waiting for the user: names already present in dir, for an upload or a move. */
+export interface ConflictAsk {
+  mode: "upload" | "move";
+  dir: string;
+  names: string[];
+  resolve: (choice: ConflictChoice) => void;
+}
+
+/** The last path segment of a local path, split on both / and \. */
+const localName = (p: string) => p.split(/[\\/]/).filter(Boolean).pop() ?? p;
+/** The last path segment of a POSIX remote path. */
+const remoteName = (p: string) => p.slice(p.lastIndexOf("/") + 1);
+/** Toasts a failed transfer, except one the user cancelled (the status bar already says so). */
+const transferError = (e: unknown) => {
+  const msg = errMsg(e);
+  if (!/cancelled/i.test(msg)) toast.error(msg);
+};
+
 export class Explorer {
   /** Absolute path of the explorer root. "" until the first listing resolves home. */
   root = $state("");
@@ -20,14 +42,18 @@ export class Explorer {
   /** When the tree was last listed, to refresh it on return after a while. */
   loadedAt = 0;
 
-  /** Inline edits: rename of an existing path, or a new folder inside a directory. */
+  /** Inline edits: rename of an existing path, or a new file or folder inside a directory. */
   renaming = $state<string | null>(null);
   creatingIn = $state<string | null>(null);
+  creatingKind = $state<CreateKind>("folder");
   editValue = $state("");
 
   /** Waiting for the delete confirmation. */
   toDelete = $state<TreeNode | null>(null);
   deleting = $state(false);
+
+  /** Waiting for the name-clash dialog (see askConflict). */
+  conflict = $state<ConflictAsk | null>(null);
 
   /** The tree flattened to the rows currently on screen. */
   readonly rows = $derived.by(() => {
@@ -138,10 +164,11 @@ export class Explorer {
     this.editValue = node.name;
   }
 
-  async startCreate(dir: string): Promise<void> {
+  async startCreate(dir: string, kind: CreateKind = "folder"): Promise<void> {
     this.renaming = null;
     if (dir !== this.root) await this.toggle(dir, true);
     this.creatingIn = dir;
+    this.creatingKind = kind;
     this.editValue = "";
   }
 
@@ -175,8 +202,10 @@ export class Explorer {
         }
       } else if (this.creatingIn !== null) {
         const path = joinPath(this.creatingIn, name);
-        await SessionService.Mkdir(this.alias, path);
+        if (this.creatingKind === "file") await SessionService.CreateFile(this.alias, path);
+        else await SessionService.Mkdir(this.alias, path);
         await this.list(this.creatingIn);
+        // Selecting the new file is what opens it: the selection drives the preview.
         this.select(path);
       }
       return true;
@@ -213,21 +242,116 @@ export class Explorer {
       const saved = await SessionService.Download(this.alias, node.path);
       if (saved) toast.success(`Saved ${node.name}`, { description: saved });
     } catch (e) {
+      transferError(e);
+    }
+  }
+
+  async downloadArchive(node: TreeNode): Promise<void> {
+    try {
+      const saved = await SessionService.DownloadArchive(this.alias, node.path);
+      if (saved) toast.success(`Saved ${node.name}.tar.gz`, { description: saved });
+    } catch (e) {
+      transferError(e);
+    }
+  }
+
+  /** Lets the user pick files or a folder on this machine, then uploads them into dir. */
+  async pickUpload(dir: string, folder: boolean): Promise<void> {
+    try {
+      const picked = folder
+        ? [await SessionService.PickUploadFolder(dir)]
+        : ((await SessionService.PickUploadFiles(dir)) ?? []);
+      await this.uploadPaths(dir, picked.filter(Boolean));
+    } catch (e) {
       toast.error(errMsg(e));
     }
   }
 
-  async upload(dir = this.targetDir()): Promise<void> {
+  /**
+   * Uploads local files and folders into dir: asks about names already there, then copies,
+   * refreshes dir and shows it expanded. Shared by the pickers and OS drag and drop.
+   */
+  async uploadPaths(dir: string, localPaths: string[]): Promise<void> {
+    if (localPaths.length === 0) return;
+    const names = localPaths.map(localName);
     try {
-      const n = await SessionService.Upload(this.alias, dir);
-      if (n > 0) {
-        toast.success(`Uploaded ${n} file${n === 1 ? "" : "s"}`);
-        await this.list(dir);
-        if (dir !== this.root) await this.toggle(dir, true);
+      const taken = new Set((await SessionService.Existing(this.alias, dir, names)) ?? []);
+      let paths = localPaths;
+      if (taken.size > 0) {
+        const choice = await this.askConflict("upload", dir, names.filter((n) => taken.has(n)));
+        if (choice === "cancel") return;
+        if (choice === "skip") paths = localPaths.filter((_, i) => !taken.has(names[i]));
+        if (paths.length === 0) return;
       }
+      let n = 0;
+      try {
+        n = await SessionService.UploadPaths(this.alias, dir, paths);
+      } finally {
+        // Also after a failure or cancel: some items may have arrived.
+        await this.list(dir);
+        this.reveal(dir);
+      }
+      if (n > 0) toast.success(`Uploaded ${n} item${n === 1 ? "" : "s"}`);
+    } catch (e) {
+      transferError(e);
+    }
+  }
+
+  /** Moves src (a file or folder) into dstDir, after asking about a name clash. */
+  async moveInto(src: string, dstDir: string): Promise<void> {
+    if (!this.canMove(src, dstDir)) return;
+    const name = remoteName(src);
+    try {
+      const taken = (await SessionService.Existing(this.alias, dstDir, [name])) ?? [];
+      let overwrite = false;
+      if (taken.length > 0) {
+        const choice = await this.askConflict("move", dstDir, [name]);
+        if (choice !== "overwrite") return;
+        overwrite = true;
+      }
+      const to = await SessionService.Move(this.alias, src, dstDir, overwrite);
+      const srcDir = parentPath(src);
+      await Promise.all([...new Set([srcDir, dstDir])].map((d) => this.list(d)));
+      this.reveal(dstDir);
+      // A moved folder keeps its expanded state under its new path.
+      for (const p of [...this.expanded]) {
+        if (p === src || p.startsWith(src + "/")) {
+          this.expanded.delete(p);
+          this.expanded.add(to + p.slice(src.length));
+        }
+      }
+      this.select(to);
+      toast.success(`Moved ${name}`, { description: to });
     } catch (e) {
       toast.error(errMsg(e));
     }
+  }
+
+  /** Whether src may be moved into dstDir: not into itself, its own parent, or its descendants. */
+  canMove(src: string, dstDir: string): boolean {
+    if (!src || !dstDir) return false;
+    if (dstDir === src || dstDir.startsWith(src + "/")) return false;
+    return parentPath(src) !== dstDir;
+  }
+
+  /** Asks the user about names that already exist in dir; resolves with their answer. */
+  askConflict(mode: ConflictAsk["mode"], dir: string, names: string[]): Promise<ConflictChoice> {
+    return new Promise((resolve) => {
+      this.conflict = {
+        mode,
+        dir,
+        names,
+        resolve: (choice) => {
+          this.conflict = null;
+          resolve(choice);
+        },
+      };
+    });
+  }
+
+  /** Shows dir expanded (the root is always shown). */
+  private reveal(dir: string): void {
+    if (dir !== this.root) this.expanded.add(dir);
   }
 
   copyPath(path: string): void {

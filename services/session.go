@@ -1,6 +1,7 @@
 package services
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/hex"
@@ -68,6 +69,10 @@ type SessionService struct {
 	prompts map[string]chan promptAnswer
 	// lastRunning remembers which forward ids were running when a connection went away, for Reconnect.
 	lastRunning map[string][]int64
+	// cancels maps a running transfer's ID to its context's cancel func (see CancelTransfer).
+	cancels map[string]context.CancelFunc
+	// hasTar caches per connection whether the remote host has a tar binary (see remoteHasTar).
+	hasTar map[*sshx.Client]bool
 }
 
 func NewSessionService(st *store.Store) *SessionService {
@@ -87,6 +92,8 @@ func newSessionService(st *store.Store, emit func(string, any)) *SessionService 
 		shells:      make(map[string]*shell),
 		prompts:     make(map[string]chan promptAnswer),
 		lastRunning: make(map[string][]int64),
+		cancels:     make(map[string]context.CancelFunc),
+		hasTar:      make(map[*sshx.Client]bool),
 	}
 }
 
@@ -242,6 +249,7 @@ func (s *SessionService) watch(alias string, entry *conn, client *sshx.Client) {
 	lostErr := client.LostErr()
 
 	s.mu.Lock()
+	delete(s.hasTar, client)
 	if s.conns[alias] != entry {
 		s.mu.Unlock()
 		return
@@ -309,6 +317,9 @@ func (s *SessionService) Disconnect(alias string) error {
 	sftpc := c.sftp
 	c.sftp = nil
 	client := c.client
+	if client != nil {
+		delete(s.hasTar, client)
+	}
 	s.mu.Unlock()
 
 	for _, d := range dead {

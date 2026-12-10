@@ -1,6 +1,14 @@
 // Typed wrappers around the Go -> frontend events declared in services/types.go.
 import { Events } from "@wailsio/runtime";
-import type { AuthPrompt, ConnEvent, ShellData, ShellExit, Transfer, TunnelInfo } from "$bindings/hui/services/models";
+import type {
+  AuthPrompt,
+  ConnEvent,
+  FilesDropped,
+  ShellData,
+  ShellExit,
+  Transfer,
+  TunnelInfo,
+} from "$bindings/hui/services/models";
 
 export const EV = {
   shellData: "shell:data",
@@ -9,6 +17,7 @@ export const EV = {
   authPrompt: "auth:prompt",
   tunnel: "tunnel:status",
   transfer: "transfer:progress",
+  filesDropped: "files:dropped",
 } as const;
 
 type Unsub = () => void;
@@ -31,6 +40,10 @@ export function onTunnel(fn: (e: TunnelInfo) => void): Unsub {
 }
 export function onTransfer(fn: (e: Transfer) => void): Unsub {
   return Events.On(EV.transfer, (ev: { data: Transfer }) => fn(ev.data));
+}
+/** Local files dropped from the OS onto a data-file-drop-target element. */
+export function onFilesDropped(fn: (e: FilesDropped) => void): Unsub {
+  return Events.On(EV.filesDropped, (ev: { data: FilesDropped }) => fn(ev.data));
 }
 
 /** Decode a base64 shell:data payload to bytes for xterm.write(Uint8Array). */

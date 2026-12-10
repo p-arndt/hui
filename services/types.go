@@ -123,12 +123,13 @@ type Transfer struct {
 
 // Event names. Keep in sync with frontend/src/lib/events.ts.
 const (
-	EventShellData  = "shell:data"
-	EventShellExit  = "shell:exit"
-	EventConn       = "conn:status"
-	EventAuthPrompt = "auth:prompt"
-	EventTunnel     = "tunnel:status"
-	EventTransfer   = "transfer:progress"
+	EventShellData    = "shell:data"
+	EventShellExit    = "shell:exit"
+	EventConn         = "conn:status"
+	EventAuthPrompt   = "auth:prompt"
+	EventTunnel       = "tunnel:status"
+	EventTransfer     = "transfer:progress"
+	EventFilesDropped = "files:dropped"
 )
 
 func init() {
@@ -138,4 +139,5 @@ func init() {
 	application.RegisterEvent[AuthPrompt](EventAuthPrompt)
 	application.RegisterEvent[TunnelInfo](EventTunnel)
 	application.RegisterEvent[Transfer](EventTransfer)
+	application.RegisterEvent[FilesDropped](EventFilesDropped)
 }

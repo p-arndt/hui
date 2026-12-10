@@ -5,6 +5,7 @@ import (
 	"log"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/wailsapp/wails/v3/pkg/events"
 
 	"github.com/p-arndt/hop/pkg/store"
 	"hui/services"
@@ -42,7 +43,7 @@ func main() {
 		},
 	})
 
-	app.Window.NewWithOptions(application.WebviewWindowOptions{
+	window := app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:     "hui",
 		Width:     1360,
 		Height:    860,
@@ -59,6 +60,23 @@ func main() {
 		// Graphite, the Console dark chrome colour, so nothing flashes white on start.
 		BackgroundColour: application.NewRGB(17, 19, 23),
 		URL:              "/",
+		// Files dragged from the OS are delivered to the frontend, which asks what to do.
+		EnableFileDrop: true,
+	})
+
+	// Only drops onto an element with data-drop-alias and data-drop-dir are forwarded; the
+	// frontend then decides about conflicts and calls UploadPaths itself.
+	window.OnWindowEvent(events.Common.WindowFilesDropped, func(e *application.WindowEvent) {
+		target := e.Context().DropTargetDetails()
+		paths := e.Context().DroppedFiles()
+		if target == nil || len(paths) == 0 {
+			return
+		}
+		alias, dir := target.Attributes["data-drop-alias"], target.Attributes["data-drop-dir"]
+		if alias == "" || dir == "" {
+			return
+		}
+		app.Event.Emit(services.EventFilesDropped, services.FilesDropped{Alias: alias, Dir: dir, Paths: paths})
 	})
 
 	if err := app.Run(); err != nil {

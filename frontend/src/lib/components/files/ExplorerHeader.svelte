@@ -4,6 +4,7 @@
   import ArrowUp from "@lucide/svelte/icons/arrow-up";
   import Eye from "@lucide/svelte/icons/eye";
   import EyeOff from "@lucide/svelte/icons/eye-off";
+  import FilePlus from "@lucide/svelte/icons/file-plus";
   import FolderPlus from "@lucide/svelte/icons/folder-plus";
   import ListCollapse from "@lucide/svelte/icons/list-collapse";
   import RefreshCw from "@lucide/svelte/icons/refresh-cw";
@@ -29,10 +30,13 @@
   <div
     class="ml-auto flex items-center opacity-60 transition-opacity duration-(--dur-micro) group-hover/title:opacity-100 focus-within:opacity-100"
   >
+    <IconButton label="New file" size="icon-xs" onclick={() => void explorer.startCreate(explorer.targetDir(), "file")}>
+      <FilePlus class="size-3.5" />
+    </IconButton>
     <IconButton label="New folder" size="icon-xs" onclick={() => void explorer.startCreate(explorer.targetDir())}>
       <FolderPlus class="size-3.5" />
     </IconButton>
-    <IconButton label="Upload files" size="icon-xs" onclick={() => void explorer.upload()}>
+    <IconButton label="Upload files" size="icon-xs" onclick={() => void explorer.pickUpload(explorer.targetDir(), false)}>
       <Upload class="size-3.5" />
     </IconButton>
     <IconButton label="Refresh" size="icon-xs" onclick={() => void explorer.refresh()}>

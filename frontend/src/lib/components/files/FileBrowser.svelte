@@ -6,8 +6,10 @@
   import * as Resizable from "$lib/components/ui/resizable";
   import { Button } from "$lib/components/ui/button";
   import ConfirmDialog from "$lib/components/common/ConfirmDialog.svelte";
+  import { onFilesDropped } from "$lib/events";
   import { ws, type Tab } from "$lib/state/workspace.svelte";
   import { settings } from "$lib/state/settings.svelte";
+  import ConflictDialog from "./ConflictDialog.svelte";
   import ExplorerHeader from "./ExplorerHeader.svelte";
   import FileMenu from "./FileMenu.svelte";
   import FilePreview from "./FilePreview.svelte";
@@ -84,6 +86,13 @@
     await explorer.confirmDelete();
     tree?.focus();
   }
+
+  // Files dragged from the OS onto a data-file-drop-target of this explorer are uploaded there.
+  $effect(() =>
+    onFilesDropped((e) => {
+      if (e.alias === alias) void explorer.uploadPaths(e.dir, e.paths);
+    }),
+  );
 </script>
 
 <div bind:this={hostEl} class="relative flex h-full min-h-0 flex-col bg-work">
@@ -117,7 +126,7 @@
           {dir}
           entries={explorer.visible(dir) ?? null}
           onshell={() => void ws.openShell(alias, dir)}
-          onupload={() => void explorer.upload(dir)}
+          onupload={() => void explorer.pickUpload(dir, false)}
           onnewfolder={() => void explorer.startCreate(dir)}
         />
       {/if}
@@ -141,6 +150,8 @@
     </Dialog.Footer>
   </Dialog.Content>
 </Dialog.Root>
+
+<ConflictDialog conflict={explorer.conflict} onchoose={(c) => explorer.conflict?.resolve(c)} />
 
 <ConfirmDialog
   open={explorer.toDelete !== null}

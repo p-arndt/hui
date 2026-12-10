@@ -2,6 +2,7 @@ package services
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -23,7 +24,6 @@ const (
 
 var (
 	errNoApplication = errors.New("no application")
-	errFolderNoDL    = errors.New("download of folders is not supported yet")
 	errPreviewTooBig = errors.New("file is larger than 512 KiB")
 	errBinary        = errors.New("binary file")
 )
@@ -69,8 +69,9 @@ func (s *SessionService) Remove(alias, path string, recursive bool) error {
 	return nil
 }
 
-// Download asks for a local destination with a native save dialog and copies the remote file
-// there, emitting transfer:progress. Returns the local path, or "" if the dialog was cancelled.
+// Download copies a remote file (native save dialog) or folder (native folder dialog; the
+// folder is recreated inside the chosen one) to this machine, emitting transfer:progress.
+// Returns the local path, or "" if the dialog was cancelled.
 func (s *SessionService) Download(alias, remotePath string) (string, error) {
 	sc, err := s.sftpFor(alias)
 	if err != nil {
@@ -81,7 +82,7 @@ func (s *SessionService) Download(alias, remotePath string) (string, error) {
 		return "", fmt.Errorf("download %s: %w", remotePath, err)
 	}
 	if info.IsDir {
-		return "", errFolderNoDL
+		return s.downloadFolder(alias, sc, remotePath)
 	}
 	local, err := askSavePath(info.Name)
 	if err != nil || local == "" {
@@ -94,6 +95,10 @@ func (s *SessionService) Download(alias, remotePath string) (string, error) {
 	}
 	defer src.Close()
 
+	tr := Transfer{ID: newID(), Alias: alias, Direction: "download", Name: info.Name, Total: size}
+	ctx, release := s.beginTransfer(tr.ID)
+	defer release()
+
 	// Write next to the destination and rename on success, so a failed copy never leaves
 	// a truncated file under the chosen name.
 	tmp, err := os.CreateTemp(filepath.Dir(local), "."+info.Name+".*.part")
@@ -102,8 +107,7 @@ func (s *SessionService) Download(alias, remotePath string) (string, error) {
 	}
 	tmpName := tmp.Name()
 
-	tr := Transfer{ID: newID(), Alias: alias, Direction: "download", Name: info.Name, Total: size}
-	n, err := s.copyTransfer(tr, tmp, src)
+	n, err := s.copyTransfer(ctx, tr, 0, tmp, src)
 	if cerr := tmp.Close(); err == nil {
 		err = cerr
 	}
@@ -114,6 +118,7 @@ func (s *SessionService) Download(alias, remotePath string) (string, error) {
 		os.Remove(tmpName)
 		err = fmt.Errorf("download %s: %w", remotePath, err)
 	}
+	err = cancelErr(ctx, err)
 	s.finishTransfer(tr, n, err)
 	if err != nil {
 		return "", err
@@ -121,21 +126,9 @@ func (s *SessionService) Download(alias, remotePath string) (string, error) {
 	return local, nil
 }
 
-// Upload asks for local files with a native open dialog (multi-select) and copies them into
-// remoteDir, emitting transfer:progress. Returns how many files were uploaded (0 if cancelled).
-func (s *SessionService) Upload(alias, remoteDir string) (int, error) {
-	if _, err := s.sftpFor(alias); err != nil {
-		return 0, err
-	}
-	files, err := askOpenPaths(remoteDir)
-	if err != nil || len(files) == 0 {
-		return 0, err
-	}
-	return s.UploadPaths(alias, remoteDir, files)
-}
-
-// UploadPaths copies the given local files into remoteDir (used for drag and drop onto the
-// file browser), emitting transfer:progress. Returns how many files were uploaded.
+// UploadPaths copies the given local files and folders into remoteDir (from the pickers and
+// from drag and drop), replacing or merging into what exists, emitting transfer:progress.
+// Returns how many top-level entries were uploaded.
 func (s *SessionService) UploadPaths(alias, remoteDir string, localPaths []string) (int, error) {
 	sc, err := s.sftpFor(alias)
 	if err != nil {
@@ -144,7 +137,13 @@ func (s *SessionService) UploadPaths(alias, remoteDir string, localPaths []strin
 	var errs []error
 	ok := 0
 	for _, lp := range localPaths {
-		if err := s.uploadOne(sc, alias, remoteDir, lp); err != nil {
+		var err error
+		if info, serr := os.Stat(lp); serr == nil && info.IsDir() {
+			err = s.uploadFolder(alias, sc, remoteDir, lp)
+		} else {
+			err = s.uploadOne(sc, alias, remoteDir, lp)
+		}
+		if err != nil {
 			errs = append(errs, err)
 			continue
 		}
@@ -166,9 +165,6 @@ func (s *SessionService) uploadOne(sc *sftpx.Client, alias, remoteDir, local str
 	if err != nil {
 		return s.failTransfer(tr, fmt.Errorf("upload %s: %w", local, err))
 	}
-	if info.IsDir() {
-		return s.failTransfer(tr, fmt.Errorf("upload %s: folders are not supported yet", local))
-	}
 	if !info.Mode().IsRegular() {
 		return s.failTransfer(tr, fmt.Errorf("upload %s: not a regular file", local))
 	}
@@ -180,12 +176,15 @@ func (s *SessionService) uploadOne(sc *sftpx.Client, alias, remoteDir, local str
 	}
 	defer src.Close()
 
+	ctx, release := s.beginTransfer(tr.ID)
+	defer release()
+
 	remote := remoteJoin(remoteDir, name)
 	dst, err := sc.Create(remote)
 	if err != nil {
 		return s.failTransfer(tr, fmt.Errorf("upload %s: %w", name, err))
 	}
-	n, err := s.copyTransfer(tr, dst, src)
+	n, err := s.copyTransfer(ctx, tr, 0, dst, src)
 	if cerr := dst.Close(); err == nil {
 		err = cerr
 	}
@@ -193,6 +192,7 @@ func (s *SessionService) uploadOne(sc *sftpx.Client, alias, remoteDir, local str
 		_ = sc.Remove(remote) // drop the partial remote file
 		err = fmt.Errorf("upload %s: %w", name, err)
 	}
+	err = cancelErr(ctx, err)
 	s.finishTransfer(tr, n, err)
 	return err
 }
@@ -245,13 +245,27 @@ func isBinary(data []byte) bool {
 	return !utf8.Valid(data)
 }
 
-// copyTransfer copies src to dst, emitting progress events for tr. It does not emit the
-// final event; the caller reports that via finishTransfer once the whole transfer is done.
-func (s *SessionService) copyTransfer(tr Transfer, dst io.Writer, src io.Reader) (int64, error) {
-	return copyWithProgress(dst, src, tr.Total, func(done int64) {
-		tr.Done = done
+// copyTransfer copies src to dst, emitting progress events for tr. base is the number of bytes
+// already done by earlier copies of the same transfer. Cancelling ctx stops the copy and closes
+// src and dst, which unblocks a read or write stuck on the network. The final event is left to
+// the caller via finishTransfer.
+func (s *SessionService) copyTransfer(ctx context.Context, tr Transfer, base int64, dst io.Writer, src io.Reader) (int64, error) {
+	stop := context.AfterFunc(ctx, func() {
+		closeQuietly(src)
+		closeQuietly(dst)
+	})
+	defer stop()
+	return copyWithProgress(dst, ctxReader{ctx, src}, 0, func(done int64) {
+		tr.Done = base + done
 		s.send(EventTransfer, tr)
 	})
+}
+
+// closeQuietly closes v if it is an io.Closer. Its error is ignored.
+func closeQuietly(v any) {
+	if c, ok := v.(io.Closer); ok {
+		c.Close()
+	}
 }
 
 // finishTransfer emits the final transfer event (Finished, and Error when err is set).

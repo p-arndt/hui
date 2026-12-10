@@ -1,13 +1,16 @@
 <script lang="ts">
+	import XIcon from "@lucide/svelte/icons/x";
 	import { ConnStatus } from "$bindings/hui/services/index";
 	import { Badge } from "$lib/components/ui/badge";
+	import { Button } from "$lib/components/ui/button";
 	import { Kbd } from "$lib/components/ui/kbd";
 	import { Progress } from "$lib/components/ui/progress";
 	import { Separator } from "$lib/components/ui/separator";
 	import StatusDot from "$lib/components/common/StatusDot.svelte";
 	import { keys, type Zone } from "$lib/keys.svelte";
 	import { LEADER_LABEL, settings } from "$lib/state/settings.svelte";
-	import { ws } from "$lib/state/workspace.svelte";
+	import { isCancelled, ws } from "$lib/state/workspace.svelte";
+	import { humanSize } from "$lib/components/files/format";
 	import { addressOf } from "$lib/status";
 
 	/** What the keys do in each zone. List hints only apply with vim keys on. */
@@ -36,8 +39,8 @@
 		latency === undefined ? "text-muted-foreground" : latency < 80 ? "text-ok" : latency < 250 ? "text-warn" : "text-bad",
 	);
 
-	/** The transfer to show: the newest one still running. */
-	const transfer = $derived(ws.transfers.findLast((t) => !t.finished));
+	/** The transfer to show: the newest one still running, or one the user just cancelled. */
+	const transfer = $derived(ws.transfers.findLast((t) => !t.finished || isCancelled(t)));
 	const percent = $derived(
 		transfer && transfer.total > 0 ? Math.min(100, Math.round((transfer.done / transfer.total) * 100)) : 0,
 	);
@@ -101,12 +104,30 @@
 	<div class="ml-auto flex min-w-0 items-center gap-3">
 		{#if transfer}
 			<div class="flex min-w-0 items-center gap-2 text-muted-foreground">
-				<Progress value={percent} class="w-20 shrink-0" aria-label="Transfer progress" />
-				<span class="measured truncate">
-					{transfer.direction === "upload" ? "Uploading" : "Downloading"}
-					{transfer.name}
-					{percent}%
-				</span>
+				{#if transfer.finished}
+					<span class="measured truncate">
+						{transfer.direction === "upload" ? "Upload" : "Download"} of {transfer.name} cancelled
+					</span>
+				{:else}
+					{#if transfer.total > 0}
+						<Progress value={percent} class="w-20 shrink-0" aria-label="Transfer progress" />
+					{/if}
+					<span class="measured truncate">
+						{transfer.direction === "upload" ? "Uploading" : "Downloading"}
+						{transfer.name}
+						{transfer.total > 0 ? `${percent}%` : humanSize(transfer.done)}
+					</span>
+					<Button
+						variant="ghost"
+						size="icon-xs"
+						class="shrink-0 [--wails-draggable:no-drag]"
+						aria-label="Cancel transfer"
+						title="Cancel transfer"
+						onclick={() => void ws.cancelTransfer(transfer.id)}
+					>
+						<XIcon />
+					</Button>
+				{/if}
 			</div>
 		{/if}
 

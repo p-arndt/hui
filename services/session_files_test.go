@@ -153,9 +153,6 @@ func TestFilesUnconnectedAliasErrors(t *testing.T) {
 	if n, err := s.UploadPaths("nope", "/dst", []string{"x"}); err == nil || n != 0 {
 		t.Errorf("UploadPaths on unconnected alias = %d, %v", n, err)
 	}
-	if n, err := s.Upload("nope", "/dst"); err == nil || n != 0 {
-		t.Errorf("Upload on unconnected alias = %d, %v", n, err)
-	}
 	if _, err := s.ReadText("nope", "/a.txt"); err == nil {
 		t.Error("ReadText on unconnected alias succeeded")
 	}

@@ -195,6 +195,44 @@ export class FileEntry {
 }
 
 /**
+ * FilesDropped is emitted (EventFilesDropped) when local files/folders are dropped from the OS
+ * onto an element with data-file-drop-target. Alias and Dir come from the element's
+ * data-drop-alias and data-drop-dir attributes.
+ */
+export class FilesDropped {
+    "alias": string;
+    "dir": string;
+    "paths": string[];
+
+    /** Creates a new FilesDropped instance. */
+    constructor($$source: Partial<FilesDropped> = {}) {
+        if (!("alias" in $$source)) {
+            this["alias"] = "";
+        }
+        if (!("dir" in $$source)) {
+            this["dir"] = "";
+        }
+        if (!("paths" in $$source)) {
+            this["paths"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new FilesDropped instance from a string or object.
+     */
+    static createFrom($$source: any = {}): FilesDropped {
+        const $$createField2_0 = $$createType2;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("paths" in $$parsedSource) {
+            $$parsedSource["paths"] = $$createField2_0($$parsedSource["paths"]);
+        }
+        return new FilesDropped($$parsedSource as Partial<FilesDropped>);
+    }
+}
+
+/**
  * Forward is one port forward defined on a host (store.Forward). Kind "local" (-L) or "remote" (-R).
  */
 export class Forward {

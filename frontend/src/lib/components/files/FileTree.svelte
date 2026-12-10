@@ -3,6 +3,7 @@
   // and the keyboard (arrows, Home/End, Enter, F2, Del, plus vim motions when enabled).
   import { tick } from "svelte";
   import ChevronRight from "@lucide/svelte/icons/chevron-right";
+  import FilePlus from "@lucide/svelte/icons/file-plus";
   import Folder from "@lucide/svelte/icons/folder";
   import FolderOpen from "@lucide/svelte/icons/folder-open";
   import RefreshCw from "@lucide/svelte/icons/refresh-cw";
@@ -38,8 +39,52 @@
   let focused = $state(false);
   const vim = { g: false };
 
+  /** Custom type of an in-tree drag. OS file drags don't carry it, so Wails keeps those. */
+  const DRAG_MIME = "application/x-hui-path";
+  /** The path being dragged inside this tree, or null. */
+  let dragPath: string | null = null;
+  /** The folder under an in-tree drag that would take it: a folder row, or the root. */
+  let dropHover = $state<string | null>(null);
+
   export function focus(): void {
     treeEl?.focus();
+  }
+
+  /** The folder an in-tree drag would drop into right now, or null (not ours, or not allowed). */
+  function dropDir(ev: DragEvent): string | null {
+    if (!dragPath || !ev.dataTransfer?.types.includes(DRAG_MIME)) return null;
+    const el = (ev.target as HTMLElement).closest<HTMLElement>("[data-path]");
+    const dir = el ? (el.dataset.path ?? null) : explorer.root;
+    if (el && !explorer.rows.find((r) => r.path === dir)?.isDir) return null;
+    return dir && explorer.canMove(dragPath, dir) ? dir : null;
+  }
+
+  function ondragover(ev: DragEvent): void {
+    const dir = dropDir(ev);
+    dropHover = dir;
+    if (dir === null || !ev.dataTransfer) return;
+    ev.preventDefault();
+    ev.dataTransfer.dropEffect = "move";
+  }
+
+  function ondrop(ev: DragEvent): void {
+    const dir = dropDir(ev);
+    dropHover = null;
+    if (dir === null || !dragPath) return;
+    ev.preventDefault();
+    void explorer.moveInto(dragPath, dir);
+  }
+
+  function ondragstart(ev: DragEvent, node: TreeNode): void {
+    if (!ev.dataTransfer) return;
+    dragPath = node.path;
+    ev.dataTransfer.effectAllowed = "move";
+    ev.dataTransfer.setData(DRAG_MIME, node.path);
+  }
+
+  function ondragend(): void {
+    dragPath = null;
+    dropHover = null;
   }
 
   async function select(path: string): Promise<void> {
@@ -154,11 +199,17 @@
   />
 {/snippet}
 
-{#snippet newFolderRow(depth: number)}
+{#snippet newRow(depth: number)}
+  {@const isFile = explorer.creatingKind === "file"}
   <div class="relative flex h-[22px] items-center pr-2" style:padding-left={indent(depth)}>
     <span class="size-4 shrink-0"></span>
-    <Folder class="mr-1.5 ml-0.5 size-4 shrink-0 text-signal-text" strokeWidth={1.75} />
-    {@render nameInput("New folder name", "Folder name")}
+    {#if isFile}
+      <FilePlus class="mr-1.5 ml-0.5 size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
+      {@render nameInput("New file name", "File name")}
+    {:else}
+      <Folder class="mr-1.5 ml-0.5 size-4 shrink-0 text-signal-text" strokeWidth={1.75} />
+      {@render nameInput("New folder name", "Folder name")}
+    {/if}
   </div>
 {/snippet}
 
@@ -171,7 +222,8 @@
   {@const isOpen = node.isDir && explorer.expanded.has(node.path)}
   {@const Icon = node.isDir ? (isOpen ? FolderOpen : Folder) : fileIcon(node.name)}
   {@const selected = explorer.selected === node.path}
-  <!-- Rows take no focus; the tree handles the keys. -->
+  <!-- Rows take no focus; the tree handles the keys. Dropping OS files on a row uploads into its
+       folder (the row's own, or its parent's for a file); dragging a row moves it onto a folder. -->
   <div
     role="treeitem"
     aria-selected={selected}
@@ -179,7 +231,14 @@
     aria-level={node.depth + 1}
     tabindex="-1"
     data-path={node.path}
-    class={["row group/row relative flex h-[22px] cursor-pointer items-center pr-2 text-[13px] select-none", { selected }]}
+    data-file-drop-target=""
+    data-drop-alias={alias}
+    data-drop-dir={node.isDir ? node.path : parentPath(node.path)}
+    draggable={!explorer.editing}
+    class={[
+      "row group/row relative flex h-[22px] cursor-pointer items-center pr-2 text-[13px] select-none",
+      { selected, dropping: dropHover === node.path },
+    ]}
     style:padding-left={indent(node.depth)}
     onclick={() => {
       explorer.select(node.path);
@@ -188,6 +247,8 @@
     }}
     ondblclick={() => !node.isDir && open(node)}
     oncontextmenu={(e) => onmenu(node, e)}
+    ondragstart={(e) => ondragstart(e, node)}
+    ondragend={ondragend}
     onkeydown={() => {}}
   >
     {#each { length: node.depth } as _, d (d)}
@@ -218,7 +279,7 @@
   </div>
   {#if isOpen}
     {#if explorer.creatingIn === node.path}
-      {@render newFolderRow(node.depth + 1)}
+      {@render newRow(node.depth + 1)}
     {/if}
     {#if explorer.errors.has(node.path)}
       {@render note(node.depth + 1, explorer.errors.get(node.path) ?? "", "measured text-[11px] text-bad")}
@@ -233,8 +294,16 @@
   role="tree"
   tabindex="0"
   aria-label="Files on {alias}"
-  class={["explorer relative min-h-0 flex-1 overflow-auto py-1 outline-none", { focused }]}
+  class={["explorer relative min-h-0 flex-1 overflow-auto py-1 outline-none", { focused, dropping: dropHover === explorer.root }]}
+  data-file-drop-target=""
+  data-drop-alias={alias}
+  data-drop-dir={explorer.root}
   {onkeydown}
+  {ondragover}
+  {ondrop}
+  ondragleave={(e) => {
+    if (!treeEl?.contains(e.relatedTarget as Node | null)) dropHover = null;
+  }}
   onfocusin={() => {
     focused = true;
     if (!explorer.selected && explorer.rows.length) explorer.select(explorer.rows[0].path);
@@ -260,7 +329,7 @@
     </div>
   {:else}
     {#if explorer.creatingIn === explorer.root}
-      {@render newFolderRow(0)}
+      {@render newRow(0)}
     {/if}
     {#each explorer.rows as node (node.path)}
       {@render row(node)}
@@ -268,7 +337,7 @@
       {#if explorer.creatingIn !== explorer.root}
         <div class="px-4 py-6 text-center text-xs text-muted-foreground">
           <p>This folder is empty.</p>
-          <Button size="sm" variant="secondary" class="mt-3" onclick={() => void explorer.upload(explorer.root)}>
+          <Button size="sm" variant="secondary" class="mt-3" onclick={() => void explorer.pickUpload(explorer.root, false)}>
             <Upload /> Upload files
           </Button>
         </div>
@@ -288,6 +357,15 @@
   }
   .explorer.focused .row.selected {
     outline: 1px solid var(--color-focus);
+    outline-offset: -1px;
+  }
+  /* A drop target under the pointer: an OS file drag (Wails sets the class) or an in-tree move. */
+  .row.dropping,
+  .row.file-drop-target-active,
+  .explorer.dropping,
+  .explorer.file-drop-target-active {
+    background: var(--color-accent-soft);
+    outline: 1px dashed var(--color-focus);
     outline-offset: -1px;
   }
   .guide {

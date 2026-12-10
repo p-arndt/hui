@@ -16,6 +16,7 @@ export {
     ConnStatus,
     ConnectResult,
     FileEntry,
+    FilesDropped,
     Forward,
     Host,
     PromptQuestion,

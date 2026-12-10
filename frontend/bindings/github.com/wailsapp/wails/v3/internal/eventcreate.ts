@@ -14,19 +14,21 @@ function configure() {
     Object.freeze(Object.assign($Create.Events, {
         "auth:prompt": $$createType0,
         "conn:status": $$createType1,
-        "shell:data": $$createType2,
-        "shell:exit": $$createType3,
-        "transfer:progress": $$createType4,
-        "tunnel:status": $$createType5,
+        "files:dropped": $$createType2,
+        "shell:data": $$createType3,
+        "shell:exit": $$createType4,
+        "transfer:progress": $$createType5,
+        "tunnel:status": $$createType6,
     }));
 }
 
 // Private type creation functions
 const $$createType0 = services$0.AuthPrompt.createFrom;
 const $$createType1 = services$0.ConnEvent.createFrom;
-const $$createType2 = services$0.ShellData.createFrom;
-const $$createType3 = services$0.ShellExit.createFrom;
-const $$createType4 = services$0.Transfer.createFrom;
-const $$createType5 = services$0.TunnelInfo.createFrom;
+const $$createType2 = services$0.FilesDropped.createFrom;
+const $$createType3 = services$0.ShellData.createFrom;
+const $$createType4 = services$0.ShellExit.createFrom;
+const $$createType5 = services$0.Transfer.createFrom;
+const $$createType6 = services$0.TunnelInfo.createFrom;
 
 configure();

@@ -70,6 +70,11 @@ export function hasControlChars(s: string): boolean {
   return false;
 }
 
+/** A transfer that was stopped by the user (the backend reports it as an error "cancelled"). */
+export function isCancelled(t: Transfer): boolean {
+  return t.finished && /cancelled/i.test(t.error ?? "");
+}
+
 function basename(p: string): string {
   const parts = p.split("/").filter(Boolean);
   return parts[parts.length - 1] ?? p;
@@ -206,7 +211,7 @@ class Workspace {
         const i = this.transfers.findIndex((x) => x.id === t.id);
         this.transfers = i < 0 ? [...this.transfers, t] : this.transfers.map((x, j) => (j === i ? t : x));
         if (t.finished) {
-          if (t.error) toast.error(`${t.direction === "upload" ? "Upload" : "Download"} of ${t.name} failed`, { description: t.error });
+          if (t.error && !isCancelled(t)) toast.error(`${t.direction === "upload" ? "Upload" : "Download"} of ${t.name} failed`, { description: t.error });
           setTimeout(() => (this.transfers = this.transfers.filter((x) => x.id !== t.id)), 2500);
         }
       }),
@@ -605,6 +610,16 @@ class Workspace {
       toast.error(errMsg(e));
     } finally {
       this.authQueue = this.authQueue.filter((p) => p.id !== head.id);
+    }
+  }
+
+  // ---------- transfers ----------
+
+  async cancelTransfer(id: string): Promise<void> {
+    try {
+      await SessionService.CancelTransfer(id);
+    } catch (e) {
+      toast.error(errMsg(e));
     }
   }
 

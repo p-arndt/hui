@@ -22,6 +22,13 @@ export function AnswerPrompt(id: string, answers: string[], cancel: boolean): $C
 }
 
 /**
+ * CancelTransfer stops a running upload or download by its Transfer.ID. Unknown IDs are ignored.
+ */
+export function CancelTransfer(id: string): $CancellablePromise<void> {
+    return $Call.ByID(3926461754, id);
+}
+
+/**
  * CloseShell closes one shell channel.
  */
 export function CloseShell(id: string): $CancellablePromise<void> {
@@ -47,6 +54,13 @@ export function ConnectTrusting(alias: string, fingerprint: string): $Cancellabl
 }
 
 /**
+ * CreateFile creates an empty remote file. It fails if path already exists.
+ */
+export function CreateFile(alias: string, path: string): $CancellablePromise<void> {
+    return $Call.ByID(1187774105, alias, path);
+}
+
+/**
  * Disconnect closes every shell and the connection of alias.
  */
 export function Disconnect(alias: string): $CancellablePromise<void> {
@@ -54,11 +68,29 @@ export function Disconnect(alias: string): $CancellablePromise<void> {
 }
 
 /**
- * Download asks for a local destination with a native save dialog and copies the remote file
- * there, emitting transfer:progress. Returns the local path, or "" if the dialog was cancelled.
+ * Download copies a remote file (native save dialog) or folder (native folder dialog; the
+ * folder is recreated inside the chosen one) to this machine, emitting transfer:progress.
+ * Returns the local path, or "" if the dialog was cancelled.
  */
 export function Download(alias: string, remotePath: string): $CancellablePromise<string> {
     return $Call.ByID(277967819, alias, remotePath);
+}
+
+/**
+ * DownloadArchive asks for a local .tar.gz destination with a native save dialog and writes
+ * the remote file or folder there as a gzipped tar. Returns the local path, or "" if cancelled.
+ */
+export function DownloadArchive(alias: string, remotePath: string): $CancellablePromise<string> {
+    return $Call.ByID(1067752371, alias, remotePath);
+}
+
+/**
+ * Existing returns which of names already exist directly inside remoteDir.
+ */
+export function Existing(alias: string, remoteDir: string, names: string[]): $CancellablePromise<string[]> {
+    return $Call.ByID(3765602362, alias, remoteDir, names).then(($result: any) => {
+        return $$createType1($result);
+    });
 }
 
 /**
@@ -74,7 +106,7 @@ export function Latency(alias: string): $CancellablePromise<number> {
  */
 export function ListDir(alias: string, dir: string): $CancellablePromise<[string, $models.FileEntry[]]> {
     return $Call.ByID(2293735814, alias, dir).then(($result: any) => {
-        $result[1] = $$createType2($result[1]);
+        $result[1] = $$createType3($result[1]);
         return $result;
     });
 }
@@ -84,6 +116,15 @@ export function ListDir(alias: string, dir: string): $CancellablePromise<[string
  */
 export function Mkdir(alias: string, path: string): $CancellablePromise<void> {
     return $Call.ByID(3025842662, alias, path);
+}
+
+/**
+ * Move moves a remote file or folder into dstDir (keeping its name) and returns the new path.
+ * When overwrite is false and dstDir/name exists, it fails; when true, the existing entry is
+ * removed first.
+ */
+export function Move(alias: string, src: string, dstDir: string, overwrite: boolean): $CancellablePromise<string> {
+    return $Call.ByID(2617313718, alias, src, dstDir, overwrite);
 }
 
 /**
@@ -100,6 +141,22 @@ export function OpenCommand(alias: string, cmd: string, cols: number, rows: numb
  */
 export function OpenShell(alias: string, cols: number, rows: number): $CancellablePromise<string> {
     return $Call.ByID(1704375255, alias, cols, rows);
+}
+
+/**
+ * PickUploadFiles shows the native multi-select file dialog. Returns nil when cancelled.
+ */
+export function PickUploadFiles(remoteDir: string): $CancellablePromise<string[]> {
+    return $Call.ByID(1975770942, remoteDir).then(($result: any) => {
+        return $$createType1($result);
+    });
+}
+
+/**
+ * PickUploadFolder shows the native folder dialog. Returns "" when cancelled.
+ */
+export function PickUploadFolder(remoteDir: string): $CancellablePromise<string> {
+    return $Call.ByID(2913842483, remoteDir);
 }
 
 /**
@@ -153,7 +210,7 @@ export function StartTunnel(alias: string, id: number): $CancellablePromise<void
  */
 export function Status(): $CancellablePromise<{ [_ in string]?: $models.ConnStatus }> {
     return $Call.ByID(3329755657).then(($result: any) => {
-        return $$createType3($result);
+        return $$createType4($result);
     });
 }
 
@@ -169,21 +226,14 @@ export function StopTunnel(alias: string, id: number): $CancellablePromise<void>
  */
 export function Tunnels(alias: string): $CancellablePromise<$models.TunnelInfo[]> {
     return $Call.ByID(2840400646, alias).then(($result: any) => {
-        return $$createType5($result);
+        return $$createType6($result);
     });
 }
 
 /**
- * Upload asks for local files with a native open dialog (multi-select) and copies them into
- * remoteDir, emitting transfer:progress. Returns how many files were uploaded (0 if cancelled).
- */
-export function Upload(alias: string, remoteDir: string): $CancellablePromise<number> {
-    return $Call.ByID(619164898, alias, remoteDir);
-}
-
-/**
- * UploadPaths copies the given local files into remoteDir (used for drag and drop onto the
- * file browser), emitting transfer:progress. Returns how many files were uploaded.
+ * UploadPaths copies the given local files and folders into remoteDir (from the pickers and
+ * from drag and drop), replacing or merging into what exists, emitting transfer:progress.
+ * Returns how many top-level entries were uploaded.
  */
 export function UploadPaths(alias: string, remoteDir: string, localPaths: string[]): $CancellablePromise<number> {
     return $Call.ByID(1659301014, alias, remoteDir, localPaths);
@@ -206,8 +256,9 @@ export function WriteText(alias: string, path: string, content: string): $Cancel
 
 // Private type creation functions
 const $$createType0 = $models.ConnectResult.createFrom;
-const $$createType1 = $models.FileEntry.createFrom;
-const $$createType2 = $Create.Array($$createType1);
-const $$createType3 = $Create.Map($Create.Any, $Create.Any);
-const $$createType4 = $models.TunnelInfo.createFrom;
-const $$createType5 = $Create.Array($$createType4);
+const $$createType1 = $Create.Array($Create.Any);
+const $$createType2 = $models.FileEntry.createFrom;
+const $$createType3 = $Create.Array($$createType2);
+const $$createType4 = $Create.Map($Create.Any, $Create.Any);
+const $$createType5 = $models.TunnelInfo.createFrom;
+const $$createType6 = $Create.Array($$createType5);

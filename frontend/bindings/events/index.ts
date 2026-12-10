@@ -19,6 +19,11 @@ export const AuthPrompt = "auth:prompt";
 export const ConnStatus = "conn:status";
 
 /**
+ * Name of the custom event "files:dropped".
+ */
+export const FilesDropped = "files:dropped";
+
+/**
  * Name of the custom event "shell:data".
  */
 export const ShellData = "shell:data";
