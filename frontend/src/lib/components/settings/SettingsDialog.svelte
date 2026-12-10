@@ -285,9 +285,13 @@
 							{@render row("Cursor", undefined, cursorCtl)}
 							{@render row("Blink cursor", undefined, blinkCtl, "setting-cursorBlink")}
 						{/snippet}
+						{#snippet autoSaveCtl()}
+							<Switch id="setting-autoSave" checked={settings.autoSave} onCheckedChange={(autoSave) => settings.set({ autoSave })} />
+						{/snippet}
 						{#snippet behaviourRows()}
 							{@render row("Scrollback", "Lines kept per terminal, 500 to 100 000.", scrollbackCtl, "terminal-scrollback")}
 							{@render row("Remote editor", "Runs on the server when you open a file, e.g. vim, nano, hx.", editorCtl, "terminal-editor")}
+							{@render row("Auto save", "Saves a file in the built-in editor a second after you stop typing.", autoSaveCtl, "setting-autoSave")}
 						{/snippet}
 						{@render group("Look", lookRows)}
 						{@render group("Behaviour", behaviourRows)}

@@ -7,6 +7,7 @@
   import { Button } from "$lib/components/ui/button";
   import ConfirmDialog from "$lib/components/common/ConfirmDialog.svelte";
   import { ws, type Tab } from "$lib/state/workspace.svelte";
+  import { settings } from "$lib/state/settings.svelte";
   import ExplorerHeader from "./ExplorerHeader.svelte";
   import FileMenu from "./FileMenu.svelte";
   import FilePreview from "./FilePreview.svelte";
@@ -67,6 +68,12 @@
     const r = hostEl?.getBoundingClientRect();
     menu = { open: true, x: ev.clientX - (r?.left ?? 0), y: ev.clientY - (r?.top ?? 0), node };
   }
+
+  // With auto save on, moving to another file saves this one instead of asking
+  // (pre, so the unsaved-changes dialog never flashes).
+  $effect.pre(() => {
+    if (file.pending && settings.autoSave) void resolvePending("save");
+  });
 
   async function resolvePending(action: "save" | "discard" | "cancel"): Promise<void> {
     const path = await file.resolvePending(action, () => preview?.save() ?? Promise.resolve());

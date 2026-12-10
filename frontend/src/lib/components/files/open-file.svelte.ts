@@ -61,14 +61,14 @@ export class OpenFile {
     }, LOAD_DELAY_MS);
   }
 
-  /** Writes text to the server; rejects (after a toast) when that failed. */
-  save = async (text: string): Promise<void> => {
+  /** Writes text to the server; rejects (after a toast) when that failed. quiet skips the success toast (auto save). */
+  save = async (text: string, quiet = false): Promise<void> => {
     const node = this.node;
     if (!node) return;
     this.saving = true;
     try {
       await SessionService.WriteText(this.alias, node.path, text);
-      toast.success(`Saved ${node.name}`);
+      if (!quiet) toast.success(`Saved ${node.name}`);
       this.hooks.onsaved(node);
     } catch (e) {
       toast.error(errMsg(e));

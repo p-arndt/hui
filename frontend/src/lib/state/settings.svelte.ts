@@ -35,6 +35,8 @@ export interface Settings {
   leaderKey: LeaderKey;
   /** Whether the sidebar lists the open tabs above the hosts. */
   sidebarStyle: SidebarStyle;
+  /** Save files in the built-in editor shortly after typing stops. */
+  autoSave: boolean;
 }
 
 export const settingsDefaults: Settings = {
@@ -48,6 +50,7 @@ export const settingsDefaults: Settings = {
   editorVim: true,
   leaderKey: "ctrl+o",
   sidebarStyle: "activity",
+  autoSave: false,
 };
 
 function load(): Settings {
@@ -60,6 +63,7 @@ function load(): Settings {
     if (s.theme !== "light") s.theme = "dark";
     s.vimKeys = s.vimKeys !== false;
     s.editorVim = s.editorVim !== false;
+    s.autoSave = s.autoSave === true;
     if (!(s.leaderKey in LEADER_LABEL)) s.leaderKey = "ctrl+o";
     if (!SIDEBAR_STYLES.includes(s.sidebarStyle)) s.sidebarStyle = settingsDefaults.sidebarStyle;
     if (typeof s.editor !== "string" || !s.editor.trim()) s.editor = settingsDefaults.editor;
@@ -80,6 +84,7 @@ class SettingsState implements Settings {
   editorVim = $state(settingsDefaults.editorVim);
   leaderKey = $state<LeaderKey>(settingsDefaults.leaderKey);
   sidebarStyle = $state<SidebarStyle>(settingsDefaults.sidebarStyle);
+  autoSave = $state(settingsDefaults.autoSave);
 
   constructor() {
     Object.assign(this, load());
@@ -98,6 +103,7 @@ class SettingsState implements Settings {
       editorVim: this.editorVim,
       leaderKey: this.leaderKey,
       sidebarStyle: this.sidebarStyle,
+      autoSave: this.autoSave,
     };
     localStorage.setItem(KEY, JSON.stringify(saved));
   }

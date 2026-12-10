@@ -34,7 +34,7 @@
     loading: boolean;
     dirty?: boolean;
     saving: boolean;
-    onsave: (text: string) => Promise<void>;
+    onsave: (text: string, quiet?: boolean) => Promise<void>;
     oncopy: () => void;
     ondownload: () => void;
     onopenremote: () => void;
@@ -115,6 +115,7 @@
         value={text}
         filename={node.name}
         vimMode={settings.editorVim}
+        autoSave={settings.autoSave}
         fontSize={settings.fontSize}
         ondirty={(d) => (dirty = d)}
         {onsave}

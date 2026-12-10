@@ -26,6 +26,7 @@
     value,
     filename,
     vimMode = false,
+    autoSave = false,
     fontSize = 13,
     ondirty,
     onsave,
@@ -34,10 +35,12 @@
     value: string;
     filename: string;
     vimMode?: boolean;
+    /** Save on its own AUTO_SAVE_MS after the last edit. */
+    autoSave?: boolean;
     fontSize?: number;
     ondirty?: (dirty: boolean) => void;
-    /** Called with the current text; resolve when it is on the server. */
-    onsave: (text: string) => Promise<void>;
+    /** Called with the current text; resolve when it is on the server. quiet: an auto save. */
+    onsave: (text: string, quiet?: boolean) => Promise<void>;
   } = $props();
 
   let host: HTMLDivElement;
@@ -114,11 +117,38 @@
 
   /** Saves the current text (also bound to Ctrl+S and :w). Rejects if the save failed. */
   export async function save(): Promise<void> {
+    await write(false);
+    autoFailed = false;
+  }
+
+  let writing = false;
+  async function write(quiet: boolean): Promise<void> {
     if (!view) return;
     const text = view.state.doc.toString();
-    await onsave(text);
+    writing = true;
+    try {
+      await onsave(text, quiet);
+    } finally {
+      writing = false;
+    }
     saved = text;
-    ondirty?.(false);
+    // Typing may have gone on while the write was in flight.
+    ondirty?.(view ? view.state.doc.toString() !== saved : false);
+  }
+
+  const AUTO_SAVE_MS = 1000;
+  let autoTimer: ReturnType<typeof setTimeout> | undefined;
+  /** After a failed auto save, wait for a manual one instead of failing on every pause. */
+  let autoFailed = false;
+
+  function scheduleAutoSave(): void {
+    clearTimeout(autoTimer);
+    if (!autoSave || autoFailed) return;
+    autoTimer = setTimeout(() => {
+      if (!view || view.state.doc.toString() === saved) return;
+      if (writing) return scheduleAutoSave();
+      void write(true).catch(() => (autoFailed = true));
+    }, AUTO_SAVE_MS);
   }
 
 
@@ -148,7 +178,10 @@
           syntaxHighlighting(highlight),
           theme,
           EditorView.updateListener.of((u) => {
-            if (u.docChanged) ondirty?.(u.state.doc.toString() !== saved);
+            if (!u.docChanged) return;
+            const dirty = u.state.doc.toString() !== saved;
+            ondirty?.(dirty);
+            if (dirty) scheduleAutoSave();
           }),
         ],
       }),
@@ -157,6 +190,7 @@
     const v = view;
     savers.set(v, () => void save().catch(() => {}));
     return () => {
+      clearTimeout(autoTimer);
       savers.delete(v);
       v.destroy();
     };
@@ -176,6 +210,8 @@
         return;
       }
       saved = v;
+      clearTimeout(autoTimer);
+      autoFailed = false;
       view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: v }, selection: { anchor: 0 } });
       view.scrollDOM.scrollTop = 0;
       ondirty?.(false);
