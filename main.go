@@ -3,6 +3,7 @@ package main
 import (
 	"embed"
 	"log"
+	"runtime"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
@@ -50,8 +51,10 @@ func main() {
 		MinWidth:  760,
 		MinHeight: 480,
 		// Our own title bar (frontend TopBar): drag regions via --wails-draggable, window
-		// buttons via the runtime. Windows keeps its shadow and rounded corners.
-		Frameless: true,
+		// buttons via the runtime. Windows keeps its shadow and rounded corners. On macOS
+		// a frameless window hides the traffic lights; the hidden-inset title bar below
+		// already gives the full-height content with the native buttons on top.
+		Frameless: runtime.GOOS != "darwin",
 		Mac: application.MacWindow{
 			InvisibleTitleBarHeight: 44,
 			Backdrop:                application.MacBackdropTranslucent,

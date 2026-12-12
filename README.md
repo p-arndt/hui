@@ -97,6 +97,22 @@ itself: it checks for a new release at start and every few hours, and **Check fo
 in the command palette or in Settings asks right away. An update replaces `hui.exe` in place
 and restarts hui, so keep it somewhere you can write without admin rights.
 
+**macOS** (Apple silicon, macOS 13 or newer):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/p-arndt/hui/main/install.sh | sh
+```
+
+The script downloads `hui_<version>_darwin_arm64.tar.gz` from the latest release, checks it
+against the release checksums, puts `hui.app` into `/Applications` (`~/Applications` without
+admin rights) and starts it. Updates work as on Windows: the updater replaces the binary
+inside `hui.app`.
+
+> [!NOTE]
+> hui is not notarized by Apple. Installed through the script it starts normally. Unpacked
+> from a browser download, macOS refuses it the first time; allow it under **System Settings
+> → Privacy & Security → Open Anyway**, or run `xattr -dr com.apple.quarantine hui.app`.
+
 Other platforms, or the latest source, build it yourself. You need **Go**, **pnpm**,
 [**just**](https://github.com/casey/just) and the **Wails 3 CLI**:
 
@@ -108,6 +124,7 @@ winget install Casey.Just      # or: brew install just
 ```bash
 git clone https://github.com/p-arndt/hui && cd hui
 just build                     # -> bin/hui.exe (Windows), bin/hui elsewhere
+just install                   # macOS: build hui.app and copy it to /Applications
 ```
 
 On Windows the WebView2 runtime is already part of the system. On Linux, Wails needs
@@ -232,9 +249,9 @@ just          # every recipe
 Versions are cut with [stamp](https://github.com/p-arndt/stamp): `just note fixed "…"` records
 changelog entries, `just release [patch|minor|major]` bumps `VERSION` (and
 `build/config.yml`, `build/windows/info.json`), commits, tags and pushes. The tag starts
-`.github/workflows/release.yml`, which runs `just dist` on Windows (the zip and
-`hui_<version>_checksums.txt`), signs the checksums and publishes the release with stamp's
-notes.
+`.github/workflows/release.yml`, which runs `just dist` on Windows (the zip) and on macOS
+(`hui.app`, ad-hoc signed, in a tar.gz), then writes `hui_<version>_checksums.txt` over both
+(`just checksums`), signs it and publishes the release with stamp's notes.
 
 The in-app updater ([`p-arndt/selfupdate`](https://github.com/p-arndt/selfupdate),
 `services/update.go`) installs only releases whose checksums carry a valid Ed25519 signature

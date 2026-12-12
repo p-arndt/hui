@@ -1,8 +1,9 @@
 name: Release
 
-# A pushed tag (from `just release`, i.e. stamp) builds hui.exe, zips it as the
-# updater expects (hui_<version>_windows_amd64.zip), writes and signs the checksums
-# and publishes the GitHub release with the notes stamp collected.
+# A pushed tag (from `just release`, i.e. stamp) builds the archives the updater
+# expects (hui_<version>_windows_amd64.zip, hui_<version>_darwin_arm64.tar.gz with
+# hui.app), writes and signs one checksums file over both and publishes the GitHub
+# release with the notes stamp collected.
 #
 # Needs the secret HUI_SIGNING_KEY: the base64 Ed25519 seed whose public key is in
 # internal/release. Without it the release fails; an unsigned release would be
@@ -34,13 +35,23 @@ jobs:
       - name: Verify the tag against the committed version
         id: stamp
         uses: p-arndt/stamp@f4b7acfb14f4ebe4b592b60d13b90c954474df7e # v0.5.0
+      # Checked before anything is built rather than at the end.
+      - name: Check the signing key
+        env:
+          HUI_SIGNING_KEY: ${{ secrets.HUI_SIGNING_KEY }}
+        run: |
+          if [ -z "$HUI_SIGNING_KEY" ]; then echo "::error::secret HUI_SIGNING_KEY is not set"; exit 1; fi
 
   ci:
     uses: ./.github/workflows/ci.yml
 
   build:
     needs: [verify, ci]
-    runs-on: windows-latest
+    strategy:
+      matrix:
+        # macos-latest is Apple silicon, the only Mac build hui ships.
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     defaults:
       run:
@@ -67,29 +78,19 @@ jobs:
       # so frontend/dist is never built. Without the .ps1 shims PowerShell falls
       # back to pnpm.cmd, which works.
       - name: Drop the broken pnpm PowerShell shims
+        if: runner.os == 'Windows'
         run: rm -fv "$(cygpath -u "$PNPM_HOME")"/*.ps1
-
-      - name: Check the signing key
-        env:
-          HUI_SIGNING_KEY: ${{ secrets.HUI_SIGNING_KEY }}
-        run: |
-          if [ -z "$HUI_SIGNING_KEY" ]; then echo "::error::secret HUI_SIGNING_KEY is not set"; exit 1; fi
 
       - name: Install the Wails CLI
         run: go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
 
-      # Same recipe as a local release build: frontend, bindings, syso, go build, zip,
-      # checksums.
+      # Same recipe as a local release build: frontend, bindings, go build, then the zip
+      # (Windows) or the signed hui.app in a tar.gz (macOS).
       - run: just dist
-
-      - name: Sign the checksums
-        env:
-          HUI_SIGNING_KEY: ${{ secrets.HUI_SIGNING_KEY }}
-        run: go run ./tools/sign "dist/hui_${{ needs.verify.outputs.version }}_checksums.txt"
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: dist
+          name: dist-${{ runner.os }}
           path: dist/
           if-no-files-found: error
 
@@ -107,8 +108,22 @@ jobs:
         uses: p-arndt/stamp@f4b7acfb14f4ebe4b592b60d13b90c954474df7e # v0.5.0
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
-          name: dist
+          pattern: dist-*
+          merge-multiple: true
           path: dist
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      # One checksums file over every platform's archive: the updater finds its own
+      # archive's line there and refuses one that isn't listed.
+      - name: Write and sign the checksums
+        env:
+          HUI_SIGNING_KEY: ${{ secrets.HUI_SIGNING_KEY }}
+          SUMS: hui_${{ needs.verify.outputs.version }}_checksums.txt
+        run: |
+          go run ./tools/checksums dist "$SUMS"
+          go run ./tools/sign "dist/$SUMS"
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}

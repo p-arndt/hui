@@ -19,9 +19,20 @@ _ARCH := if arch() == "aarch64" { "arm64" } else { "amd64" }
 _VERSION := trim(read("VERSION"))
 _BUILDINFO := "hui/internal/buildinfo"
 _LDFLAGS := "-w -s -X " + _BUILDINFO + ".Version=" + _VERSION + " -X " + _BUILDINFO + ".Date=" + datetime_utc("%Y-%m-%dT%H:%M:%SZ") + if os_family() == "windows" { " -H windowsgui" } else { "" }
-# What the updater downloads: hui_<version>_<os>_<arch>.zip with the binary inside.
+# What the updater downloads: hui_<version>_<goos>_<arch>.zip (Windows) or .tar.gz
+# (macOS, hui.app inside) holding the binary. The name uses Go's GOOS, not just's os().
 _DIST := "dist"
-_ASSET := APP + "_" + _VERSION + "_" + os() + "_" + _ARCH
+_GOOS := if os() == "macos" { "darwin" } else { os() }
+_ASSET := APP + "_" + _VERSION + "_" + _GOOS + "_" + _ARCH
+_BUNDLE := "bin/" + APP + ".app"
+
+# Go 1.27 needs macOS 13. Without these, cgo builds for the build machine's own macOS
+# and the app refuses to start on anything older. Flags rather than
+# MACOSX_DEPLOYMENT_TARGET because they are part of Go's build cache key. Empty (Go's
+# defaults) elsewhere.
+_MACOS_MIN := "-mmacosx-version-min=13.0"
+export CGO_CFLAGS := if os() == "macos" { "-O2 -g " + _MACOS_MIN } else { env("CGO_CFLAGS", "") }
+export CGO_LDFLAGS := if os() == "macos" { _MACOS_MIN } else { env("CGO_LDFLAGS", "") }
 
 # Run the app with hot reload (Go rebuilds on save, Vite HMR for the frontend).
 dev:
@@ -31,12 +42,39 @@ dev:
 build: frontend _syso && _rm-syso
     go build -tags production -trimpath -buildvcs=false -ldflags="{{_LDFLAGS}}" -o {{_EXE}} .
 
-# Build the release assets into dist/: the zipped binary and the checksums file.
+# Build the release archive for this platform into dist/ (then `just checksums`).
 [windows]
 dist: build
     New-Item -ItemType Directory -Force {{_DIST}} | Out-Null
     Compress-Archive -Force -Path {{_EXE}} -DestinationPath {{_DIST}}/{{_ASSET}}.zip
+
+# Build the release archive for this platform into dist/ (then `just checksums`).
+[macos]
+dist: app
+    mkdir -p {{_DIST}}
+    tar --no-mac-metadata -czf {{_DIST}}/{{_ASSET}}.tar.gz -C bin {{APP}}.app
+
+# Write the checksums file over every archive in dist/; CI runs it once all platforms are in.
+checksums:
     go run ./tools/checksums {{_DIST}} {{APP}}_{{_VERSION}}_checksums.txt
+
+# Wrap the build into bin/hui.app, ad-hoc signed.
+[macos]
+app: build
+    rm -rf {{_BUNDLE}}
+    mkdir -p {{_BUNDLE}}/Contents/MacOS {{_BUNDLE}}/Contents/Resources
+    cp {{_EXE}} {{_BUNDLE}}/Contents/MacOS/{{APP}}
+    cp build/darwin/Info.plist {{_BUNDLE}}/Contents/Info.plist
+    cp build/darwin/icons.icns {{_BUNDLE}}/Contents/Resources/
+    plutil -replace CFBundleShortVersionString -string {{_VERSION}} {{_BUNDLE}}/Contents/Info.plist
+    plutil -replace CFBundleVersion -string {{_VERSION}} {{_BUNDLE}}/Contents/Info.plist
+    codesign --force --sign - {{_BUNDLE}}
+
+# Build hui.app and install it into /Applications.
+[macos]
+install: app
+    rm -rf /Applications/{{APP}}.app
+    cp -R {{_BUNDLE}} /Applications/
 
 # Run the last build.
 run:
@@ -75,9 +113,14 @@ ci: vet test check build
 screens: frontend
     node scripts/screens.mjs
 
-# Regenerate the app icons from build/appicon.png.
+# Regenerate the app icons: Windows from build/appicon.png, macOS from
+# build/darwin/appicon.png, the same art inset to Apple's 824 px grid on a 1024 canvas
+# (edge to edge it looks oversized in the Dock). Each call writes both formats by
+# default, so the one it shouldn't touch goes to bin/.
+[doc('Regenerate the app icons for Windows and macOS.')]
 icons:
-    wails3 generate icons -input build/appicon.png -macfilename build/darwin/icons.icns -windowsfilename build/windows/icon.ico
+    wails3 generate icons -input build/appicon.png -windowsfilename build/windows/icon.ico -macfilename bin/unused.icns
+    wails3 generate icons -input build/darwin/appicon.png -macfilename build/darwin/icons.icns -windowsfilename bin/unused.ico
 
 [windows]
 clean:

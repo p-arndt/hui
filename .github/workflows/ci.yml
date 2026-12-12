@@ -1,6 +1,6 @@
 name: CI
 
-# Windows only for now, the one platform releases are built for. The shared
+# Windows only; the release workflow builds macOS as well. The shared
 # go-ci workflow can't be used: main.go embeds frontend/dist, so `go vet` and
 # `go build` need the frontend built first.
 
