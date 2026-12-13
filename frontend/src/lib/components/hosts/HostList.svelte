@@ -32,7 +32,7 @@
 	import TrashIcon from "@lucide/svelte/icons/trash";
 	import { focusContent, vimMotion } from "$lib/keys.svelte";
 	import { settings } from "$lib/state/settings.svelte";
-	import OpenTabs from "./OpenTabs.svelte";
+	import OpenTabs, { groupOpenTabs } from "./OpenTabs.svelte";
 
 	const COLLAPSE_KEY = "hui.sidebar.collapsed";
 
@@ -134,14 +134,49 @@
 		});
 	}
 
+	/** The open tab the keyboard cursor is on (activity style); null while it is on a host. */
+	let tabCursorId = $state<string | null>(null);
+	const openTabIds = $derived(
+		settings.sidebarStyle === "activity" ? groupOpenTabs(ws.tabs).flatMap((g) => g.tabs.map((t) => t.id)) : [],
+	);
+	/** Falls back to the hosts when the tab closes or the open block is hidden. */
+	const tabCursor = $derived(tabCursorId && openTabIds.includes(tabCursorId) ? tabCursorId : null);
+
+	type Row = { tab: string } | { alias: string };
+
+	/** Everything j/k walks, top to bottom: the open tabs, then the hosts. */
+	const rows = $derived<Row[]>([
+		...openTabIds.map((tab) => ({ tab })),
+		...visible.map((h) => ({ alias: h.alias })),
+	]);
+
+	function goTo(row: Row) {
+		if ("tab" in row) {
+			tabCursorId = row.tab;
+			tick().then(() =>
+				scrollEl?.querySelector(`[data-open-tab="${CSS.escape(row.tab)}"]`)?.scrollIntoView({ block: "nearest" }),
+			);
+		} else {
+			tabCursorId = null;
+			ws.select(row.alias);
+			scrollToAlias(row.alias);
+		}
+	}
+
 	function move(delta: 1 | -1) {
-		const rows = visible;
 		if (!rows.length) return;
-		const i = rows.findIndex((h) => h.alias === ws.selected);
+		const i = tabCursor
+			? rows.findIndex((r) => "tab" in r && r.tab === tabCursor)
+			: rows.findIndex((r) => "alias" in r && r.alias === ws.selected);
 		const next =
 			i < 0 ? (delta > 0 ? 0 : rows.length - 1) : Math.min(Math.max(i + delta, 0), rows.length - 1);
-		ws.select(rows[next].alias);
-		scrollToAlias(rows[next].alias);
+		goTo(rows[next]);
+	}
+
+	/** Puts the keyboard into the tab under the cursor. */
+	function enterTab(id: string) {
+		ws.activate(id);
+		focusContent();
 	}
 
 	function openMenu(host: Host, x: number, y: number) {
@@ -191,6 +226,12 @@
 			move(e.key === "ArrowDown" ? 1 : -1);
 			return;
 		}
+		if (!inFilter && tabCursor && (e.key === "Enter" || e.key === "Delete")) {
+			e.preventDefault();
+			if (e.key === "Enter") enterTab(tabCursor);
+			else ws.closeTab(tabCursor);
+			return;
+		}
 		if (!inFilter && e.key === "Escape" && ws.tabs.length) {
 			e.preventDefault();
 			focusContent();
@@ -200,16 +241,15 @@
 			const m = vimMotion(e, vim);
 			if (m) {
 				e.preventDefault();
-				const rows = visible;
 				const page = Math.max(1, Math.floor((scrollEl?.clientHeight ?? 400) / ROW_PX / 2));
 				if (m === "down") move(1);
 				else if (m === "up") move(-1);
 				else if (m === "halfDown") for (let n = 0; n < page; n++) move(1);
 				else if (m === "halfUp") for (let n = 0; n < page; n++) move(-1);
 				else if ((m === "first" || m === "last") && rows.length) {
-					const h = rows[m === "first" ? 0 : rows.length - 1];
-					ws.select(h.alias);
-					scrollToAlias(h.alias);
+					goTo(rows[m === "first" ? 0 : rows.length - 1]);
+				} else if (m === "in" && tabCursor) {
+					enterTab(tabCursor);
 				} else if (m === "in" && ws.selected) {
 					// l: go to this host's open tab if there is one, otherwise open a shell.
 					const open = ws.tabs.find((t) => t.alias === ws.selected);
@@ -294,7 +334,7 @@
 
 	<!-- One scroll area: open tabs on top, the host list below. -->
 	<div bind:this={scrollEl} class="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
-		{#if settings.sidebarStyle === "activity"}<OpenTabs />{/if}
+		{#if settings.sidebarStyle === "activity"}<OpenTabs cursor={tabCursor} {listFocused} />{/if}
 
 		<!-- List. Inline outline: none, because the selected row shows focus and the global
 		     :focus-visible ring is unlayered, so no utility class can remove it. -->
@@ -373,9 +413,10 @@
 									class={cn(
 										"group relative flex h-8 cursor-default items-center gap-2 rounded-md pr-1 pl-2 transition-colors duration-(--dur-micro) hover:bg-hover/80",
 										// Same marker as the open tabs: a bar, filled while the list has the keyboard.
-										selected && (listFocused ? "bg-signal-soft hover:bg-signal-soft" : "bg-hover/50"),
+										selected && (listFocused && !tabCursor ? "bg-signal-soft hover:bg-signal-soft" : "bg-hover/50"),
 									)}
 									onclick={() => {
+										tabCursorId = null;
 										ws.select(h.alias);
 										listEl?.focus();
 									}}
@@ -388,7 +429,7 @@
 								>
 									{#if selected}
 										<span
-											class={cn("absolute inset-y-1.5 left-0 w-0.5 rounded-full", listFocused ? "bg-signal" : "bg-muted-foreground/40")}
+											class={cn("absolute inset-y-1.5 left-0 w-0.5 rounded-full", listFocused && !tabCursor ? "bg-signal" : "bg-muted-foreground/40")}
 											aria-hidden="true"
 										></span>
 									{/if}

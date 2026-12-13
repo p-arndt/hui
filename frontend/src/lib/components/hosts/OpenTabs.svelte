@@ -1,8 +1,23 @@
+<script lang="ts" module>
+	import type { Tab } from "$lib/state/workspace.svelte";
+
+	/** Open tabs grouped by host, hosts in the order their first tab appears. */
+	export function groupOpenTabs(tabs: Tab[]): { alias: string; tabs: Tab[] }[] {
+		const byAlias = new Map<string, Tab[]>();
+		for (const t of tabs) {
+			const list = byAlias.get(t.alias);
+			if (list) list.push(t);
+			else byAlias.set(t.alias, [t]);
+		}
+		return [...byAlias].map(([alias, tabs]) => ({ alias, tabs }));
+	}
+</script>
+
 <script lang="ts">
 	// The "Open" block on top of the host list (sidebar style "activity"): every open tab, under
 	// its host. With split panes this is the one place that shows all of them at once.
 	import { cn } from "$lib/utils";
-	import { ws, type Tab, type TabKind } from "$lib/state/workspace.svelte";
+	import { ws, type TabKind } from "$lib/state/workspace.svelte";
 	import { focusContent } from "$lib/keys.svelte";
 	import { Button } from "$lib/components/ui/button";
 	import IconButton from "$lib/components/common/IconButton.svelte";
@@ -18,16 +33,17 @@
 		files: FolderTreeIcon,
 	} satisfies Record<TabKind, typeof SquareTerminalIcon>;
 
-	/** Open tabs grouped by host, hosts in the order their first tab appears. */
-	const openGroups = $derived.by(() => {
-		const byAlias = new Map<string, Tab[]>();
-		for (const t of ws.tabs) {
-			const list = byAlias.get(t.alias);
-			if (list) list.push(t);
-			else byAlias.set(t.alias, [t]);
-		}
-		return [...byAlias].map(([alias, tabs]) => ({ alias, tabs }));
-	});
+	let {
+		cursor = null,
+		listFocused = false,
+	}: {
+		/** The tab the sidebar's keyboard cursor (j/k, arrows) is on, if any. */
+		cursor?: string | null;
+		/** Whether the sidebar list has the keyboard, so the cursor reads as focus. */
+		listFocused?: boolean;
+	} = $props();
+
+	const openGroups = $derived(groupOpenTabs(ws.tabs));
 
 	/** Tabs on screen right now: the active one of every split group. */
 	const shown = $derived(new Set(Object.values(ws.groups).map((g) => g.activeId)));
@@ -49,7 +65,8 @@
 					{@const focused = ws.activeTab === t.id}
 					{@const visible = shown.has(t.id)}
 					{@const Icon = TAB_ICON[t.kind]}
-					<div class="group relative pl-4">
+					{@const atCursor = cursor === t.id}
+					<div class="group relative pl-4" data-open-tab={t.id}>
 						{#if visible}
 							<!-- Bright bar: the tab with the keyboard; dim bar: on screen in another split. -->
 							<span
@@ -65,6 +82,7 @@
 							class={cn(
 								"h-7 w-full justify-start gap-2 rounded-md pr-7 pl-6 text-[13px] font-normal text-ink-2 transition-colors duration-(--dur-micro) hover:text-foreground",
 								focused && "bg-signal-soft text-foreground hover:bg-signal-soft",
+								atCursor && (listFocused ? "text-foreground ring-1 ring-signal ring-inset" : "bg-hover/50"),
 								t.exited && "text-muted-foreground italic",
 							)}
 							onclick={() => {
