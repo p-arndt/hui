@@ -137,11 +137,13 @@
 				ondragover={(e) => onTabDragOver(e, index)}
 				onauxclick={(e) => onAuxClick(e, tab)}
 				class={cn(
-					"group relative flex h-7 max-w-64 shrink-0 items-center gap-1.5 rounded-lg pr-0.5 pl-2.5 text-[13px] transition-[background-color,color] duration-(--dur-micro) [--wails-draggable:no-drag]",
-					// Unfocused groups keep their active tab visible, just quieter, and no underline.
-					active && focused && "bg-background text-foreground",
-					active && !focused && "bg-hover/70 text-foreground/70",
-					!active && "text-muted-foreground hover:bg-hover/60 hover:text-foreground",
+					"group relative flex h-7 max-w-64 shrink-0 items-center gap-1.5 rounded-lg pr-0.5 pl-2.5 text-[13px] transition-[background-color,color,box-shadow] duration-(--dur-micro) [--wails-draggable:no-drag]",
+					// The lifted pill marks the focused group's tab. An unfocused group keeps its active
+					// tab visible, just quieter, and drops the lift so only one pill reads as current.
+					active && focused &&
+						"bg-foreground/[0.09] text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.25),inset_0_1px_0_rgb(255_255_255/0.05)]",
+					active && !focused && "bg-foreground/[0.05] text-foreground/70",
+					!active && "text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground",
 					drag.tabId === tab.id && "opacity-50",
 				)}
 			>
@@ -173,7 +175,7 @@
 				{#if tab.exited && tab.kind !== "files"}
 					<button
 						type="button"
-						class="flex h-5 shrink-0 items-center gap-1 rounded-md px-1.5 text-xs text-signal-text transition-[background-color] duration-(--dur-micro) hover:bg-hover"
+						class="flex h-5 shrink-0 items-center gap-1 rounded-md px-1.5 text-xs text-signal-text transition-[background-color] duration-(--dur-micro) hover:bg-foreground/[0.06]"
 						title="Reconnect to {tab.alias}"
 						onclick={(e) => {
 							e.stopPropagation();
@@ -189,7 +191,7 @@
 					aria-label="Close {tab.title}"
 					title={keys.label("tab.close") ? `Close tab (${keys.label("tab.close")})` : "Close tab"}
 					class={cn(
-						"flex size-5 shrink-0 items-center justify-center rounded-md text-muted-foreground opacity-0 transition-[opacity,background-color,color] duration-(--dur-micro) group-hover:opacity-100 hover:bg-hover hover:text-foreground focus-visible:opacity-100",
+						"flex size-5 shrink-0 items-center justify-center rounded-md text-muted-foreground opacity-0 transition-[opacity,background-color,color] duration-(--dur-micro) group-hover:opacity-100 hover:bg-foreground/[0.08] hover:text-foreground focus-visible:opacity-100",
 						active && "opacity-100",
 					)}
 					onclick={() => ws.closeTab(tab.id)}
@@ -213,6 +215,7 @@
 			label={current ? `New shell on ${current}` : "New shell"}
 			shortcut={keys.label("tab.new-shell")}
 			disabled={!current}
+			class="text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground"
 			onclick={() => current && ws.openShell(current)}
 		>
 			<PlusIcon />
@@ -221,7 +224,14 @@
 		<DropdownMenu.Root>
 			<DropdownMenu.Trigger>
 				{#snippet child({ props })}
-					<Button {...props} size="icon-sm" variant="ghost" aria-label="More actions" title="More actions">
+					<Button
+						{...props}
+						size="icon-sm"
+						variant="ghost"
+						aria-label="More actions"
+						title="More actions"
+						class="text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground"
+					>
 						<ChevronDownIcon />
 					</Button>
 				{/snippet}

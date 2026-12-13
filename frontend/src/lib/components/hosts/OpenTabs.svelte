@@ -17,6 +17,7 @@
 	// The "Open" block on top of the host list (sidebar style "activity"): every open tab, under
 	// its host. With split panes this is the one place that shows all of them at once.
 	import { cn } from "$lib/utils";
+	import { asStatus } from "$lib/status";
 	import { ws, type TabKind } from "$lib/state/workspace.svelte";
 	import { focusContent } from "$lib/keys.svelte";
 	import { Button } from "$lib/components/ui/button";
@@ -50,17 +51,17 @@
 </script>
 
 {#if ws.tabs.length}
-	<section class="mb-3" aria-label="Open tabs">
-		<div class="flex h-6 items-center gap-1.5 px-2 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
+	<section class="mb-2" aria-label="Open tabs">
+		<div class="flex h-6 items-center gap-1.5 px-2.5 text-[11px] font-medium tracking-[0.08em] text-muted-foreground/80 uppercase">
 			<span>Open</span>
-			<span class="measured ml-auto text-[10px] font-normal normal-case">{ws.tabs.length}</span>
+			<span class="measured ml-auto text-[10px] font-normal tabular-nums normal-case text-muted-foreground/60">{ws.tabs.length}</span>
 		</div>
 		{#each openGroups as g (g.alias)}
-			<div class="flex h-7 items-center gap-2 px-2">
-				<StatusDot status={ws.statuses[g.alias]} />
-				<span class="min-w-0 flex-1 truncate text-[13px] font-medium text-foreground">{g.alias}</span>
+			<div class="flex h-7 items-center gap-2.5 px-2.5">
+				<StatusDot status={ws.statuses[g.alias]} class={asStatus(ws.statuses[g.alias]) === "idle" ? "opacity-50" : undefined} />
+				<span class="min-w-0 flex-1 truncate text-[13px] font-medium text-ink-2">{g.alias}</span>
 			</div>
-			<div class="flex flex-col gap-px">
+			<div class="flex flex-col gap-0.5">
 				{#each g.tabs as t (t.key ?? t.id)}
 					{@const focused = ws.activeTab === t.id}
 					{@const visible = shown.has(t.id)}
@@ -80,9 +81,9 @@
 							tabindex={-1}
 							title={t.title}
 							class={cn(
-								"h-7 w-full justify-start gap-2 rounded-md pr-7 pl-6 text-[13px] font-normal text-ink-2 transition-colors duration-(--dur-micro) hover:text-foreground",
-								focused && "bg-signal-soft text-foreground hover:bg-signal-soft",
-								atCursor && (listFocused ? "text-foreground ring-1 ring-signal ring-inset" : "bg-hover/50"),
+								"h-8 w-full justify-start gap-2 rounded-md pr-7 pl-6 text-[13px] font-normal text-ink-2 transition-colors duration-(--dur-micro) hover:bg-foreground/[0.05] hover:text-foreground",
+								focused && "bg-foreground/[0.08] font-medium text-foreground hover:bg-foreground/[0.08]",
+								atCursor && (listFocused ? "bg-foreground/[0.05] text-foreground ring-1 ring-signal/40 ring-inset" : "bg-foreground/[0.05]"),
 								t.exited && "text-muted-foreground italic",
 							)}
 							onclick={() => {

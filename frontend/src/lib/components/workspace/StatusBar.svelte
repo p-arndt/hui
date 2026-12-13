@@ -1,17 +1,19 @@
 <script lang="ts">
 	import XIcon from "@lucide/svelte/icons/x";
 	import { ConnStatus } from "$bindings/hui/services/index";
-	import { Badge } from "$lib/components/ui/badge";
 	import { Button } from "$lib/components/ui/button";
 	import { Kbd } from "$lib/components/ui/kbd";
 	import { Progress } from "$lib/components/ui/progress";
-	import { Separator } from "$lib/components/ui/separator";
 	import StatusDot from "$lib/components/common/StatusDot.svelte";
 	import { keys, type Zone } from "$lib/keys.svelte";
 	import { settings } from "$lib/state/settings.svelte";
 	import { isCancelled, ws } from "$lib/state/workspace.svelte";
 	import { humanSize } from "$lib/components/files/format";
 	import { addressOf } from "$lib/status";
+
+	/** Tonal chip: the mode is the one thing to read first, so it gets a fill rather than a border. */
+	const modeChip =
+		"measured inline-flex h-4 shrink-0 items-center rounded-[var(--radius-chip)] bg-foreground/[0.06] px-1.5 text-[10.5px] font-semibold tracking-[0.08em] text-signal-text uppercase";
 
 	/** What the keys do in each zone. List hints only apply with vim keys on. */
 	const HINT: Record<NonNullable<Zone>, string> = {
@@ -47,15 +49,17 @@
 </script>
 
 {#snippet divider()}
-	<Separator orientation="vertical" class="h-3!" />
+	<span class="shrink-0 text-muted-foreground/50" aria-hidden="true">·</span>
 {/snippet}
 
-<footer class="flex h-7 shrink-0 items-center gap-3 border-t bg-chrome px-3 text-xs select-none [--wails-draggable:drag]">
+<footer
+	class="flex h-7 shrink-0 items-center gap-2.5 border-t bg-chrome px-3 text-[11.5px] text-muted-foreground select-none [--wails-draggable:drag]"
+>
 	<!-- Where the keystrokes go, always first: the one thing a keyboard-driven UI must not hide. -->
 	{#if keys.leader}
-		<Badge variant="signal" class="measured font-semibold">LEADER</Badge>
+		<span class={modeChip}>LEADER</span>
 	{:else if keys.zone}
-		<Badge variant="signal" class="measured font-semibold uppercase" title="Your keys go here">⌨ {keys.zone}</Badge>
+		<span class={modeChip} title="Your keys go here">⌨ {keys.zone}</span>
 		{#if hint}
 			<span class="hidden shrink-0 text-muted-foreground lg:inline">{hint}</span>
 		{/if}
@@ -70,19 +74,19 @@
 		<div class="flex min-w-0 items-center gap-2.5">
 			<span class="flex min-w-0 items-center gap-1.5">
 				<StatusDot status={ws.statuses[alias]} />
-				<span class="truncate font-medium">{alias}</span>
+				<span class="truncate text-foreground">{alias}</span>
 			</span>
 			{#if ws.active}
 				{@render divider()}
-				<Badge class="uppercase">{ws.active.kind}</Badge>
+				<span class="shrink-0 text-[11px] font-medium tracking-[0.08em] text-muted-foreground/80 uppercase">{ws.active.kind}</span>
 			{/if}
 			{#if ws.where}
 				{@render divider()}
-				<span class="measured min-w-0 truncate text-muted-foreground" title={ws.where}>{ws.where}</span>
+				<span class="measured min-w-0 truncate" title={ws.where}>{ws.where}</span>
 			{/if}
 			{#if host}
 				{@render divider()}
-				<span class="measured min-w-0 truncate text-muted-foreground">{addressOf(host)}</span>
+				<span class="measured min-w-0 truncate">{addressOf(host)}</span>
 			{/if}
 		</div>
 
@@ -90,10 +94,10 @@
 		<button
 			type="button"
 			title="Tunnels for {alias}"
-			class="[--wails-draggable:no-drag]"
+			class="measured shrink-0 transition-colors duration-(--dur-micro) [--wails-draggable:no-drag] hover:text-foreground {tunnels > 0 ? 'text-cool' : ''}"
 			onclick={() => (ws.tunnelsFor = alias)}
 		>
-			<Badge variant={tunnels > 0 ? "cool" : "default"} class="measured hover:bg-hover">⇄ {tunnels}</Badge>
+			⇄ {tunnels}
 		</button>
 
 		{#if connected && latency !== undefined}

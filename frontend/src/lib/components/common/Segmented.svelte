@@ -24,12 +24,12 @@
 	type="single"
 	bind:value={() => value, (v) => v && onchange(v as T)}
 	aria-label={label}
-	class={cn("grid w-full auto-cols-fr grid-flow-col rounded-lg bg-chrome p-0.5 shadow-[inset_0_0_0_1px_var(--color-rule)]", className)}
+	class={cn("grid w-full auto-cols-fr grid-flow-col rounded-lg bg-foreground/[0.05] p-0.5 shadow-[inset_0_1px_2px_rgb(0_0_0/0.12)]", className)}
 >
 	{#each options as o (o.value)}
 		<ToggleGroup.Item
 			value={o.value}
-			class="h-7 rounded-md! px-2 text-[13px] font-normal text-muted-foreground hover:bg-transparent hover:text-foreground data-[state=on]:bg-raised data-[state=on]:font-medium data-[state=on]:text-foreground data-[state=on]:shadow-[0_1px_2px_rgb(0_0_0/0.2),inset_0_0_0_1px_var(--color-rule)]"
+			class="h-7 rounded-md! px-2.5 text-[13px] font-normal text-muted-foreground transition-[background-color,color,box-shadow] duration-(--dur-short) hover:bg-transparent hover:text-foreground data-[state=on]:bg-raised data-[state=on]:font-medium data-[state=on]:text-foreground data-[state=on]:shadow-[0_1px_3px_rgb(0_0_0/0.25),0_0_0_1px_rgb(0_0_0/0.06),inset_0_1px_0_rgb(255_255_255/0.06)]"
 		>
 			{o.label}
 		</ToggleGroup.Item>

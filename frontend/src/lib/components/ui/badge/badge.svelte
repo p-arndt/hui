@@ -2,14 +2,14 @@
 	import { type VariantProps, tv } from 'tailwind-variants';
 
 	export const badgeVariants = tv({
-		base: 'inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-[var(--radius-chip)] border px-1.5 text-xs leading-none font-medium whitespace-nowrap transition-[color,background-color,border-color] [&>svg]:pointer-events-none [&>svg]:size-3!',
+		base: 'inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-[var(--radius-chip)] px-1.5 text-[11px] leading-none font-medium whitespace-nowrap transition-[color,background-color,border-color] [&>svg]:pointer-events-none [&>svg]:size-3!',
 		variants: {
 			variant: {
-				default: 'border-rule-2 text-muted-foreground',
-				signal: 'border-signal/45 bg-signal-soft text-foreground',
-				ok: 'border-ok/45 bg-ok-soft text-foreground',
-				cool: 'border-cool/45 bg-cool-soft text-foreground',
-				bad: 'border-bad/40 bg-bad-soft text-bad'
+				default: 'bg-foreground/[0.07] text-muted-foreground',
+				signal: 'bg-signal-soft text-signal-text',
+				ok: 'bg-ok-soft text-ok',
+				cool: 'bg-cool-soft text-cool',
+				bad: 'bg-bad-soft text-bad'
 			}
 		},
 		defaultVariants: {

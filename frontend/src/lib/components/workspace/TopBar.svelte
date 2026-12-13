@@ -49,7 +49,7 @@
 	<div class="flex shrink-0 items-baseline gap-1.5">
 		<span class="text-[15px] font-semibold tracking-tight">hui</span>
 		{#if updater.version}
-			<span class="measured text-xs text-muted-foreground">{updater.isDev ? "dev" : `v${updater.version}`}</span>
+			<span class="measured text-[11px] text-muted-foreground/80">{updater.isDev ? "dev" : `v${updater.version}`}</span>
 		{/if}
 	</div>
 
@@ -57,14 +57,14 @@
 	<nav aria-label="Location" class="flex min-w-0 flex-1 basis-0 items-center gap-1.5 text-sm">
 		{#if alias}
 			<StatusDot status={ws.statuses[alias]} />
-			<span class="shrink-0 truncate font-medium">{alias}</span>
+			<span class="shrink-0 truncate font-medium text-foreground">{alias}</span>
 			{#if ws.active}
-				<ChevronRightIcon class="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-				<span class="shrink-0 text-muted-foreground">{ws.active.kind}</span>
+				<ChevronRightIcon class="size-3 shrink-0 text-muted-foreground/50" aria-hidden="true" />
+				<span class="shrink-0 text-[12px] text-muted-foreground">{ws.active.kind}</span>
 			{/if}
 			{#if ws.where}
-				<ChevronRightIcon class="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-				<span class="measured min-w-0 truncate text-left text-xs text-muted-foreground [direction:rtl]" title={ws.where}>
+				<ChevronRightIcon class="size-3 shrink-0 text-muted-foreground/50" aria-hidden="true" />
+				<span class="measured min-w-0 truncate text-left text-[12px] text-muted-foreground [direction:rtl]" title={ws.where}>
 					<bdo dir="ltr">{ws.where}</bdo>
 				</span>
 			{/if}
@@ -75,7 +75,7 @@
 
 	<button
 		type="button"
-		class="flex h-7 w-[420px] max-w-[40%] min-w-40 shrink items-center gap-2 rounded-lg border bg-raised/60 px-2.5 text-[13px] text-muted-foreground transition-[border-color,color] duration-(--dur-micro) [--wails-draggable:no-drag] hover:border-rule-2 hover:text-foreground"
+		class="flex h-8 w-[420px] max-w-[40%] min-w-40 shrink items-center gap-2 rounded-lg bg-foreground/[0.05] px-2.5 text-[13px] text-muted-foreground/80 transition-colors duration-(--dur-micro) [--wails-draggable:no-drag] hover:bg-foreground/[0.07]"
 		onclick={() => (ws.paletteOpen = true)}
 	>
 		<SearchIcon class="size-3.5 shrink-0" />

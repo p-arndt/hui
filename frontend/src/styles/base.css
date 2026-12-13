@@ -67,6 +67,25 @@ pre {
 	font-family: var(--font-outlier);
 	font-variant-numeric: tabular-nums slashed-zero;
 }
+/* Chrome is not a document: clicking a nav item or a tab must not start a text selection. */
+button,
+[role='tab'],
+[role='option'],
+[role='menuitem'],
+label {
+	user-select: none;
+	-webkit-user-select: none;
+}
+/* The OS stepper arrows break the design; arrow keys still step the value. */
+input[type='number'] {
+	appearance: textfield;
+	-moz-appearance: textfield;
+}
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+	-webkit-appearance: none;
+	margin: 0;
+}
 [hidden] {
 	display: none !important;
 }

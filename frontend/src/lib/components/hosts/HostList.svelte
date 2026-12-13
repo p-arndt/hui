@@ -7,7 +7,6 @@
 	import { cn } from "$lib/utils";
 	import { ws } from "$lib/state/workspace.svelte";
 	import { asStatus } from "$lib/status";
-	import { Badge } from "$lib/components/ui/badge";
 	import { Button } from "$lib/components/ui/button";
 	import { Input } from "$lib/components/ui/input";
 	import { Skeleton } from "$lib/components/ui/skeleton";
@@ -286,13 +285,13 @@
 <div class="flex h-full min-h-0 flex-col text-sm" {onkeydown}>
 	<!-- Header -->
 	<div class="flex h-9 shrink-0 items-center gap-2 px-3">
-		<span class="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">Hosts</span>
-		<Badge class="measured h-4 text-[10px]">{ws.hosts.length}</Badge>
+		<span class="text-[11px] font-medium tracking-[0.08em] text-muted-foreground/80 uppercase">Hosts</span>
+		<span class="measured text-[10px] text-muted-foreground/60">{ws.hosts.length}</span>
 		<div class="ml-auto flex items-center gap-0.5">
-			<IconButton label="Import ~/.ssh/config" size="icon-xs" onclick={() => void ws.importConfig()}>
+			<IconButton label="Import ~/.ssh/config" size="icon-xs" class="text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground" onclick={() => void ws.importConfig()}>
 				<DownloadIcon />
 			</IconButton>
-			<IconButton label="New host" size="icon-xs" onclick={() => ws.editHost(null)}>
+			<IconButton label="New host" size="icon-xs" class="text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground" onclick={() => ws.editHost(null)}>
 				<PlusIcon />
 			</IconButton>
 		</div>
@@ -312,7 +311,8 @@
 				autocomplete="off"
 				spellcheck={false}
 				aria-label="Filter hosts"
-				class="bg-raised/60 pr-7 pl-8 text-[13px]"
+				style="outline: none"
+				class="h-8 rounded-lg border-0 bg-foreground/[0.05] pr-7 pl-8 text-[13px] placeholder:text-muted-foreground/70 focus:ring-1 focus:ring-signal/40"
 			/>
 			{#if query}
 				<Button
@@ -354,7 +354,7 @@
 			}}
 		>
 			{#if !ws.hostsLoaded}
-				<div class="flex flex-col gap-px" aria-busy="true">
+				<div class="flex flex-col gap-0.5" aria-busy="true">
 					{#each [60, 45, 72, 52, 38] as w, i (i)}
 						<div class="flex h-8 items-center gap-2 px-2">
 							<Skeleton class="size-2 shrink-0 rounded-full" />
@@ -385,21 +385,22 @@
 			{:else}
 				{#each sections as s (s.key)}
 					<Disclosure
-						class="mb-1"
+						class="mb-2"
 						tabindex={-1}
-						triggerClass="h-6 gap-1 rounded-md px-2"
+						triggerClass="h-6 gap-1 rounded-md px-2 tracking-[0.08em] text-muted-foreground/80"
 						bind:open={() => !isCollapsed(s.key), () => toggle(s.key)}
 					>
 						{#snippet label()}
 							{#if s.pinned}<PinIcon class="size-3 shrink-0" />{/if}
 							<span class="min-w-0 truncate">{s.title}</span>
-							<span class="measured ml-auto text-[10px] font-normal normal-case">{s.items.length}</span>
+							<span class="measured ml-auto text-[10px] font-normal tabular-nums normal-case text-muted-foreground/60">{s.items.length}</span>
 						{/snippet}
-						<div class="flex flex-col gap-px">
+						<div class="flex flex-col gap-0.5">
 							{#each s.items as { host: h, hit } (h.alias)}
 								{@const selected = ws.selected === h.alias}
 								{@const tunnels = ws.runningTunnels(h.alias)}
 								{@const connected = asStatus(ws.statuses[h.alias]) === "connected"}
+								{@const idle = asStatus(ws.statuses[h.alias]) === "idle"}
 								{@const address = addressOf(h)}
 								<!-- Options take no focus; the listbox handles the keys (arrows, j/k, Enter). -->
 								<!-- svelte-ignore a11y_click_events_have_key_events -->
@@ -411,9 +412,10 @@
 									data-alias={h.alias}
 									title={targetOf(h)}
 									class={cn(
-										"group relative flex h-8 cursor-default items-center gap-2 rounded-md pr-1 pl-2 transition-colors duration-(--dur-micro) hover:bg-hover/80",
-										// Same marker as the open tabs: a bar, filled while the list has the keyboard.
-										selected && (listFocused && !tabCursor ? "bg-signal-soft hover:bg-signal-soft" : "bg-hover/50"),
+										"group relative flex h-8 cursor-default items-center gap-2.5 rounded-md px-2.5 transition-colors duration-(--dur-micro) hover:bg-foreground/[0.05]",
+										// Tonal fill, not a colour block; the ring shows the list has the keyboard, as in the open tabs.
+										selected && "bg-foreground/[0.08] text-foreground hover:bg-foreground/[0.08]",
+										selected && listFocused && !tabCursor && "ring-1 ring-signal/40 ring-inset",
 									)}
 									onclick={() => {
 										tabCursorId = null;
@@ -433,7 +435,8 @@
 											aria-hidden="true"
 										></span>
 									{/if}
-									<StatusDot status={ws.statuses[h.alias]} />
+									<!-- Idle dots stay dim, so only live connections draw the eye. -->
+									<StatusDot status={ws.statuses[h.alias]} class={idle ? "opacity-50" : undefined} />
 									<!-- Connected hosts read brighter, so the list shows where you are logged in. -->
 									<span
 										class={cn(
@@ -447,7 +450,7 @@
 										<span class="measured shrink-0 text-[10px] text-cool" title="{tunnels} running tunnel{tunnels === 1 ? '' : 's'}">⇄{tunnels}</span>
 									{/if}
 									{#if address}
-										<span class="measured max-w-[45%] shrink truncate text-[11px] text-muted-foreground group-hover:hidden">{address}</span>
+										<span class="measured ml-auto max-w-[45%] shrink truncate text-right text-[11.5px] text-muted-foreground/70 group-hover:hidden">{address}</span>
 									{/if}
 									<Button
 										variant="ghost"
