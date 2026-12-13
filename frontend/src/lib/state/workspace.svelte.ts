@@ -19,10 +19,14 @@ export type TabKind = "shell" | "editor" | "files";
 export interface Tab {
   /** Backend shell id for shell/editor tabs; a local id for files tabs. */
   id: string;
+  /** Stays the same when id is swapped (connect, reconnect), so the tab's view is kept. */
+  key?: string;
   kind: TabKind;
   alias: string;
   title: string;
   exited: boolean;
+  /** Shell tabs: shown before the shell exists, while the host connects; id is still local. */
+  connecting?: boolean;
   /** Shell tabs: the working directory reported by the remote shell (OSC 7), if known. */
   cwd?: string;
   /** Editor tabs: the file; files tabs: the directory shown. */
@@ -185,7 +189,7 @@ class Workspace {
         this.statuses = { ...this.statuses, [e.alias]: e.status };
         if (e.status === ConnStatus.StatusLost) {
           this.tabs = this.tabs.map((t) =>
-            t.alias === e.alias && t.kind !== "files" ? { ...t, exited: true } : t,
+            t.alias === e.alias && t.kind !== "files" && !t.connecting ? { ...t, exited: true } : t,
           );
           toast.error(`Connection to ${e.alias} lost`, {
             description: e.error || undefined,
@@ -348,7 +352,9 @@ class Workspace {
   async disconnect(alias: string): Promise<void> {
     try {
       await SessionService.Disconnect(alias);
-      this.tabs = this.tabs.map((t) => (t.alias === alias && t.kind !== "files" ? { ...t, exited: true } : t));
+      this.tabs = this.tabs.map((t) =>
+        t.alias === alias && t.kind !== "files" && !t.connecting ? { ...t, exited: true } : t,
+      );
     } catch (e) {
       toast.error(errMsg(e));
     }
@@ -371,7 +377,7 @@ class Workspace {
   }
 
   private async reopenTabs(alias: string): Promise<void> {
-    for (const tab of this.tabs.filter((t) => t.alias === alias && t.exited && t.kind !== "files")) {
+    for (const tab of this.tabs.filter((t) => t.alias === alias && t.exited && t.kind !== "files" && !t.connecting)) {
       try {
         const id =
           tab.kind === "editor" && tab.path
@@ -379,11 +385,7 @@ class Workspace {
             : await SessionService.OpenShell(alias, 120, 32);
         if (tab.kind === "shell" && tab.cwd && !hasControlChars(tab.cwd))
           await SessionService.Write(id, `cd -- ${shq(tab.cwd)}\r`);
-        this.tabs = this.tabs.map((t) => (t.id === tab.id ? { ...t, id, exited: false } : t));
-        for (const g of Object.values(this.groups)) {
-          g.tabIds = g.tabIds.map((x) => (x === tab.id ? id : x));
-          if (g.activeId === tab.id) g.activeId = id;
-        }
+        this.swapId(tab.id, id, { exited: false });
       } catch (e) {
         toast.error(errMsg(e));
       }
@@ -412,20 +414,34 @@ class Workspace {
     this.tabs = flat;
   }
 
-  /** Opens a new shell on alias (connecting first), optionally starting in dir. */
+  /**
+   * Opens a new shell on alias (connecting first), optionally starting in dir. The tab shows up
+   * at once as a placeholder and takes the shell's id once it is open.
+   */
   async openShell(alias: string, dir?: string): Promise<void> {
-    if (!(await this.ensureConnected(alias, () => this.openShell(alias, dir)))) return;
+    const key = localId();
+    this.push({ id: key, key, kind: "shell", alias, title: this.title(alias, "shell"), exited: false, connecting: true });
+    this.selected = alias;
+    if (!(await this.ensureConnected(alias, () => this.openShell(alias, dir)))) {
+      this.removeTab(key);
+      return;
+    }
     try {
       const id = await SessionService.OpenShell(alias, 120, 32);
+      // Closed while it was connecting: the shell has nowhere to go.
+      if (!this.tabs.some((t) => t.id === key)) {
+        SessionService.CloseShell(id).catch(() => {});
+        return;
+      }
       const host = this.hosts.find((h) => h.alias === alias);
       const requested = dir ?? host?.defaultDir;
       const unsafe = !!requested && hasControlChars(requested);
       const start = unsafe ? undefined : requested;
       if (unsafe) toast.warning("Not changing into a directory whose name holds control characters");
       if (start) await SessionService.Write(id, ` cd -- ${shq(start)} && clear\r`);
-      this.push({ id, kind: "shell", alias, title: this.title(alias, "shell"), exited: false, cwd: start || undefined });
-      this.selected = alias;
+      this.swapId(key, id, { connecting: false, cwd: start || undefined });
     } catch (e) {
+      this.removeTab(key);
       toast.error(errMsg(e));
     }
   }
@@ -476,7 +492,21 @@ class Workspace {
   closeTab(id: string): void {
     const tab = this.tabs.find((t) => t.id === id);
     if (!tab) return;
-    if (tab.kind !== "files" && !tab.exited) SessionService.CloseShell(id).catch(() => {});
+    if (tab.kind !== "files" && !tab.exited && !tab.connecting) SessionService.CloseShell(id).catch(() => {});
+    this.removeTab(id);
+  }
+
+  /** Points a tab, and every group holding it, at a new id. */
+  private swapId(from: string, to: string, patch: Partial<Tab> = {}): void {
+    this.tabs = this.tabs.map((t) => (t.id === from ? { ...t, ...patch, id: to } : t));
+    for (const g of Object.values(this.groups)) {
+      g.tabIds = g.tabIds.map((x) => (x === from ? to : x));
+      if (g.activeId === from) g.activeId = to;
+    }
+  }
+
+  /** Takes a tab out of its group and the tab list; its shell is the caller's business. */
+  private removeTab(id: string): void {
     const gid = this.groupOf(id);
     if (gid) {
       const g = this.groups[gid];

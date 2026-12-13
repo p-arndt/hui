@@ -13,7 +13,7 @@
   import { Button } from "$lib/components/ui/button";
   import { terminalTheme, terminalThemeFor } from "./theme";
 
-  let { tab, active }: { tab: Tab; active: boolean } = $props();
+  let { tab, active, onready }: { tab: Tab; active: boolean; onready?: () => void } = $props();
 
   const FONT = '"Atkinson Hyperlegible Mono", "Cascadia Code", Consolas, ui-monospace, monospace';
 
@@ -60,8 +60,15 @@
     };
     refit = doFit;
 
+    // The first output (the prompt) is the moment the shell is worth looking at.
+    let ready = false;
     const offData = onShellData((e) => {
-      if (e.id === tab.id) t.write(b64ToBytes(e.data));
+      if (e.id !== tab.id) return;
+      t.write(b64ToBytes(e.data), () => {
+        if (ready) return;
+        ready = true;
+        onready?.();
+      });
     });
     const offExit = onShellExit((e) => {
       if (e.id !== tab.id) return;

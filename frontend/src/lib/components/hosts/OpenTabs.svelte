@@ -61,7 +61,7 @@
 				<span class="min-w-0 flex-1 truncate text-[13px] font-medium text-foreground">{g.alias}</span>
 			</div>
 			<div class="flex flex-col gap-px">
-				{#each g.tabs as t (t.id)}
+				{#each g.tabs as t (t.key ?? t.id)}
 					{@const focused = ws.activeTab === t.id}
 					{@const visible = shown.has(t.id)}
 					{@const Icon = TAB_ICON[t.kind]}

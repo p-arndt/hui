@@ -123,7 +123,7 @@
 		ondragleave={onStripDragLeave}
 		ondrop={onStripDrop}
 	>
-		{#each tabs as tab, index (tab.id)}
+		{#each tabs as tab, index (tab.key ?? tab.id)}
 			{@const active = tab.id === activeId}
 			<div
 				data-tab-id={tab.id}

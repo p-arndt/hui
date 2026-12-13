@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { tick } from "svelte";
-	import Terminal from "$lib/components/terminal/Terminal.svelte";
+	import ShellPane from "$lib/components/terminal/ShellPane.svelte";
 	import FileBrowser from "$lib/components/files/FileBrowser.svelte";
 	import { ws } from "$lib/state/workspace.svelte";
 	import { cn } from "$lib/utils";
@@ -39,7 +39,7 @@
 	}
 </script>
 
-<!-- The tab bodies live in one flat layer over this area, keyed by tab id, so moving a tab between
+<!-- The tab bodies live in one flat layer over this area, keyed by tab key, so moving a tab between
      groups never re-parents its terminal (that would lose the scrollback). -->
 <div
 	data-body-origin
@@ -54,7 +54,7 @@
 	</div>
 
 	<div class="pointer-events-none absolute inset-0">
-		{#each ws.tabs as tab (tab.id)}
+		{#each ws.tabs as tab (tab.key ?? tab.id)}
 			{@const gid = ws.groupOf(tab.id)}
 			{@const rect = gid ? rects[gid] : undefined}
 			{@const shown = !!gid && !!rect && ws.groups[gid]?.activeId === tab.id}
@@ -74,8 +74,8 @@
 					<!-- Files only refresh when shown; focus stays with the focused group. -->
 					<FileBrowser {tab} active={shown} />
 				{:else}
-					<!-- Terminal's active also focuses it, so only the focused group's tab gets it. -->
-					<Terminal {tab} active={here} />
+					<!-- The terminal's active also focuses it, so only the focused group's tab gets it. -->
+					<ShellPane {tab} active={here} />
 				{/if}
 			</div>
 		{/each}
