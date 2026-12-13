@@ -4,6 +4,26 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.4.0 - 2026-12-13
+
+### Added
+
+- Every IdentityFile line of a host is tried, including those from Host *, and a failed login says why no key was offered
+- Every shortcut and leader key can be rebound in Settings → Keyboard by pressing the new keys, or in keybindings.json, which applies as soon as it is saved; rebound shortcuts work inside a terminal too
+- The terminal has a Style setting: always dark, matching the app (light or dark, tinted by the background), or glass, where the background shows through.
+
+### Changed
+
+- The Glass slider is gone; panels have one fixed frosted look.
+- The remote editor setting offers vim, nvim, nano, hx and other common editors to pick from, and still takes any command typed into it
+- The sign-in dialog shows whether it unlocks a key on this computer or answers a question from the server
+
+### Fixed
+
+- Backgrounds, their accent colour and glass now work in light mode too, instead of only in dark mode.
+- Hosts whose key has a passphrase now connect without a running ssh-agent: hui asks for the passphrase instead of failing with  attempted methods [none]
+- Tooltips no longer pop up and stay on a button after the dialog it opened is closed.
+
 ## 0.3.0 - 2026-12-12
 
 ### Added
