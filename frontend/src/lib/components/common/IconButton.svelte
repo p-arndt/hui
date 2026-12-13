@@ -1,3 +1,11 @@
+<script lang="ts" module>
+	let lastKeyWasTab = false;
+	if (typeof window !== "undefined") {
+		window.addEventListener("keydown", (e) => (lastKeyWasTab = e.key === "Tab"), true);
+		window.addEventListener("pointerdown", () => (lastKeyWasTab = false), true);
+	}
+</script>
+
 <script lang="ts">
 	// A ghost icon button with its label as tooltip (and aria-label), plus an optional shortcut.
 	import type { Snippet } from "svelte";
@@ -19,10 +27,19 @@
 		side?: "top" | "bottom" | "left" | "right";
 		children: Snippet;
 	} = $props();
+
+	let open = $state(false);
+	let trigger = $state<HTMLElement | null>(null);
+
+	// Focus also lands here when a dialog or menu this button opened closes again. Only Tab is
+	// someone looking for the button; otherwise the tooltip pops up and stays after Esc.
+	function onOpenChange(next: boolean) {
+		if (next && !lastKeyWasTab && !trigger?.matches(":hover")) open = false;
+	}
 </script>
 
-<Tooltip.Root>
-	<Tooltip.Trigger>
+<Tooltip.Root bind:open {onOpenChange}>
+	<Tooltip.Trigger bind:ref={trigger}>
 		{#snippet child({ props })}
 			<Button {...props} {...rest} {variant} {size} aria-label={label}>
 				{@render children()}
