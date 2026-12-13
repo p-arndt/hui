@@ -1,9 +1,8 @@
 import { APPEARANCE_KEY, parseAppearance, type Appearance } from '$lib/appearance';
 
-/** The user's backdrop and glass settings (the accent follows the backdrop), persisted in localStorage. */
+/** The user's backdrop (the accent follows the backdrop), persisted in localStorage. */
 export class AppearanceState implements Appearance {
 	background = $state<Appearance['background']>('aurora');
-	glass = $state(0);
 	image = $state('');
 	/** Set when the settings could not be saved, usually because the image is too big. */
 	error = $state('');
@@ -16,7 +15,6 @@ export class AppearanceState implements Appearance {
 		Object.assign(this, patch);
 		const saved: Appearance = {
 			background: this.background,
-			glass: this.glass,
 			image: this.image
 		};
 		try {
@@ -30,7 +28,6 @@ export class AppearanceState implements Appearance {
 	/** Mirrors the settings onto <html>, where the stylesheet picks them up. */
 	apply(root: HTMLElement) {
 		root.dataset.background = this.background;
-		root.style.setProperty('--glass', String(this.glass / 100));
 		root.style.setProperty('--custom-background', this.image ? `url("${this.image}")` : 'none');
 	}
 }

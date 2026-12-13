@@ -18,7 +18,7 @@
 	import VersionBadge from "./VersionBadge.svelte";
 	import Segmented from "$lib/components/common/Segmented.svelte";
 	import { ws } from "$lib/state/workspace.svelte";
-	import { settings, type CursorStyle, type SidebarStyle } from "$lib/state/settings.svelte";
+	import { settings, type CursorStyle, type SidebarStyle, type TerminalStyle } from "$lib/state/settings.svelte";
 	import ShortcutsEditor from "./ShortcutsEditor.svelte";
 	import ComboInput from "$lib/components/common/ComboInput.svelte";
 	import { appearance } from "$lib/state/appearance.svelte";
@@ -41,6 +41,11 @@
 		{ value: "dark", label: "Dark" },
 		{ value: "light", label: "Light" },
 	] as const;
+	const TERMINAL_LOOKS: { value: TerminalStyle; label: string }[] = [
+		{ value: "dark", label: "Dark" },
+		{ value: "match", label: "Match app" },
+		{ value: "glass", label: "Glass" },
+	];
 	const CURSORS: { value: CursorStyle; label: string }[] = [
 		{ value: "block", label: "Block" },
 		{ value: "bar", label: "Bar" },
@@ -70,7 +75,6 @@
 	let fileError = $state("");
 	let fileInput = $state<HTMLInputElement | null>(null);
 	const error = $derived(fileError || appearance.error);
-	const isDark = $derived(settings.theme === "dark");
 
 	function chooseImage(event: Event) {
 		const input = event.currentTarget as HTMLInputElement;
@@ -208,22 +212,8 @@
 								onchange={(sidebarStyle: SidebarStyle) => settings.set({ sidebarStyle })}
 							/>
 						{/snippet}
-						{#snippet glassCtl()}
-							<Slider
-								type="single"
-								aria-label="Glass"
-								class="w-40"
-								min={0}
-								max={100}
-								step={5}
-								disabled={!isDark || appearance.background === "none"}
-								value={appearance.glass}
-								onValueChange={(glass) => appearance.set({ glass })}
-							/>
-							<span class="measured w-9 text-right text-xs text-muted-foreground">{appearance.glass}%</span>
-						{/snippet}
 						{#snippet generalRows()}
-							{@render row("Theme", "The terminal itself always stays dark.", themeCtl)}
+							{@render row("Theme", "Light or dark chrome. The terminal has its own style.", themeCtl)}
 							{@render row("Sidebar", "Show the open tabs above the host list.", sidebarCtl)}
 						{/snippet}
 						{@render group("General", generalRows)}
@@ -232,7 +222,7 @@
 							<div class="flex items-baseline justify-between px-1">
 								<h3 class="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">Background</h3>
 								<span class="text-xs text-muted-foreground">
-									{isDark ? "The accent colour follows it." : "Shown in dark mode."}
+									The accent colour follows it.
 								</span>
 							</div>
 							<div class="rounded-lg border bg-raised/40 p-4">
@@ -255,9 +245,6 @@
 								{/if}
 								<input bind:this={fileInput} class="hidden" type="file" accept="image/png,image/jpeg,image/webp" onchange={chooseImage} />
 							</div>
-							<div class="rounded-lg border bg-raised/40">
-								{@render row("Glass", "How much of the backdrop shows through the panels.", glassCtl)}
-							</div>
 							{#if error}<p role="alert" class="px-1 text-xs text-bad">{error}</p>{/if}
 						</section>
 						</div>
@@ -277,6 +264,9 @@
 								onValueChange={(fontSize) => settings.set({ fontSize })}
 							/>
 							<span class="measured w-9 text-right text-xs text-muted-foreground">{settings.fontSize}px</span>
+						{/snippet}
+						{#snippet styleCtl()}
+							<Segmented class="w-60" label="Terminal style" options={TERMINAL_LOOKS} value={settings.terminalStyle} onchange={(terminalStyle) => settings.set({ terminalStyle })} />
 						{/snippet}
 						{#snippet cursorCtl()}
 							<Segmented class="w-60" label="Cursor style" options={CURSORS} value={settings.cursorStyle} onchange={(cursorStyle) => settings.set({ cursorStyle })} />
@@ -307,6 +297,7 @@
 							/>
 						{/snippet}
 						{#snippet lookRows()}
+							{@render row("Style", "Dark always, follow the app, or let the backdrop show through.", styleCtl)}
 							{@render row("Font size", undefined, fontCtl)}
 							{@render row("Cursor", undefined, cursorCtl)}
 							{@render row("Blink cursor", undefined, blinkCtl, "setting-cursorBlink")}

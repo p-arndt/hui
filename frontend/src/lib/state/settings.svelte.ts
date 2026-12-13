@@ -1,4 +1,4 @@
-// Terminal and editor preferences, persisted in localStorage. Appearance (backdrop, glass)
+// Terminal and editor preferences, persisted in localStorage. Appearance (backdrop)
 // lives in appearance.svelte.ts.
 
 const KEY = "hui.settings";
@@ -18,6 +18,11 @@ export type ShortcutOverrides = Record<string, ShortcutOverride>;
 export type SidebarStyle = "activity" | "compact";
 export const SIDEBAR_STYLES: SidebarStyle[] = ["activity", "compact"];
 
+/** dark: graphite whatever the chrome; match: follows light/dark and the backdrop's tint;
+ *  glass: like match, but the backdrop shows through. */
+export type TerminalStyle = "dark" | "match" | "glass";
+export const TERMINAL_STYLES: TerminalStyle[] = ["dark", "match", "glass"];
+
 export interface Settings {
   /** Terminal font size in px. */
   fontSize: number;
@@ -27,7 +32,8 @@ export interface Settings {
   scrollback: number;
   /** Editor run *on the server* when a file is opened from the file browser. */
   editor: string;
-  /** Light or dark chrome. The terminal itself is always dark. */
+  terminalStyle: TerminalStyle;
+  /** Light or dark chrome. */
   theme: "dark" | "light";
   /** j/k/h/l, gg/G, Ctrl+D/U in the host list, file tree and palette. */
   vimKeys: boolean;
@@ -52,6 +58,7 @@ export const settingsDefaults: Settings = {
   scrollback: 10000,
   editor: "vim",
   theme: "dark",
+  terminalStyle: "dark",
   vimKeys: true,
   editorVim: true,
   shortcuts: {},
@@ -67,6 +74,7 @@ function load(): Settings {
     s.scrollback = Math.min(100000, Math.max(500, Number(s.scrollback) || settingsDefaults.scrollback));
     if (!["block", "bar", "underline"].includes(s.cursorStyle)) s.cursorStyle = "block";
     if (s.theme !== "light") s.theme = "dark";
+    if (!TERMINAL_STYLES.includes(s.terminalStyle)) s.terminalStyle = settingsDefaults.terminalStyle;
     s.vimKeys = s.vimKeys !== false;
     s.editorVim = s.editorVim !== false;
     s.autoSave = s.autoSave === true;
@@ -138,6 +146,7 @@ class SettingsState implements Settings {
   scrollback = $state(settingsDefaults.scrollback);
   editor = $state(settingsDefaults.editor);
   theme = $state<"dark" | "light">(settingsDefaults.theme);
+  terminalStyle = $state<TerminalStyle>(settingsDefaults.terminalStyle);
   vimKeys = $state(settingsDefaults.vimKeys);
   editorVim = $state(settingsDefaults.editorVim);
   shortcuts = $state<ShortcutOverrides>({});
@@ -162,6 +171,7 @@ class SettingsState implements Settings {
       scrollback: this.scrollback,
       editor: this.editor,
       theme: this.theme,
+      terminalStyle: this.terminalStyle,
       vimKeys: this.vimKeys,
       editorVim: this.editorVim,
       shortcuts: {},

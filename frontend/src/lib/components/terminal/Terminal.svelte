@@ -9,14 +9,19 @@
   import { b64ToBytes, onShellData, onShellExit } from "$lib/events";
   import { ws, hasControlChars, type Tab } from "$lib/state/workspace.svelte";
   import { settings } from "$lib/state/settings.svelte";
+  import { appearance } from "$lib/state/appearance.svelte";
   import { Button } from "$lib/components/ui/button";
-  import { terminalTheme } from "./theme";
+  import { terminalTheme, terminalThemeFor } from "./theme";
 
   let { tab, active }: { tab: Tab; active: boolean } = $props();
 
   const FONT = '"Atkinson Hyperlegible Mono", "Cascadia Code", Consolas, ui-monospace, monospace';
 
   let container: HTMLDivElement | undefined = $state();
+  // dark keeps the graphite frame in both app themes; match takes the surface; glass shows the backdrop.
+  const wrapperBg = $derived(
+    settings.terminalStyle === "dark" ? "bg-[#111418]" : settings.terminalStyle === "glass" ? "bg-transparent" : "bg-work",
+  );
   let term = $state.raw<Terminal | undefined>();
   // Plain (non-reactive) helpers, set once the terminal exists.
   let refit: (() => void) | undefined;
@@ -32,6 +37,7 @@
       cursorBlink: settings.cursorBlink,
       scrollback: settings.scrollback,
       allowProposedApi: true,
+      allowTransparency: true,
       theme: terminalTheme,
     });
     const f = new FitAddon();
@@ -166,6 +172,21 @@
     refit?.();
   });
 
+  // Colors follow the terminal style and the app theme/backdrop. Resolved in a frame, because the
+  // <html> classes and CSS variables are updated by another effect in the same tick.
+  $effect(() => {
+    const t = term;
+    const host = container;
+    const style = settings.terminalStyle;
+    const appTheme = settings.theme;
+    void appearance.background;
+    if (!t || !host) return;
+    const frame = requestAnimationFrame(() => {
+      t.options.theme = terminalThemeFor(style, appTheme, host);
+    });
+    return () => cancelAnimationFrame(frame);
+  });
+
   // A reconnect swaps the shell id; the new shell opens at 120x32, so resend our size.
   $effect(() => {
     void tab.id;
@@ -190,7 +211,10 @@
   });
 </script>
 
-<div class="relative h-full w-full bg-work pl-3 pt-2">
+<div
+  class="relative h-full w-full pl-3 pt-2 {wrapperBg}"
+  data-terminal-glass={settings.terminalStyle === "glass" ? "" : undefined}
+>
   <div bind:this={container} class="h-full w-full"></div>
 
   {#if tab.exited}

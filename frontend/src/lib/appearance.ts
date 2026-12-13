@@ -15,13 +15,11 @@ export type Art = Exclude<Background, 'none' | 'custom'>;
 
 export interface Appearance {
 	background: Background;
-	/** 0..100: how much of the backdrop shows through the panels' chrome. */
-	glass: number;
 	/** A data: URL, only for the custom background. */
 	image: string;
 }
 
-export const defaults: Appearance = { background: 'aurora', glass: 60, image: '' };
+export const defaults: Appearance = { background: 'aurora', image: '' };
 
 const IMAGE_URL = /^data:image\/(png|jpeg|webp);base64,[a-z0-9+/]*={0,2}$/i;
 
@@ -42,10 +40,6 @@ export function parseAppearance(value: string | null): Appearance {
 	if (background === 'custom' && !image) background = defaults.background;
 	return {
 		background,
-		glass:
-			typeof data.glass === 'number' && Number.isFinite(data.glass)
-				? Math.max(0, Math.min(100, Math.round(data.glass)))
-				: defaults.glass,
 		image
 	};
 }
