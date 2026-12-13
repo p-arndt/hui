@@ -24,6 +24,11 @@ export class AuthPrompt {
     "host": string;
     "jump": boolean;
 
+    /**
+     * Local is a question hui asks itself, the passphrase of a key on this machine; a server cannot set it.
+     */
+    "local": boolean;
+
     /** Creates a new AuthPrompt instance. */
     constructor($$source: Partial<AuthPrompt> = {}) {
         if (!("id" in $$source)) {
@@ -49,6 +54,9 @@ export class AuthPrompt {
         }
         if (!("jump" in $$source)) {
             this["jump"] = false;
+        }
+        if (!("local" in $$source)) {
+            this["local"] = false;
         }
 
         Object.assign(this, $$source);

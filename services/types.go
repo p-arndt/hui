@@ -78,6 +78,8 @@ type AuthPrompt struct {
 	User string `json:"user"`
 	Host string `json:"host"`
 	Jump bool   `json:"jump"`
+	// Local is a question hui asks itself, the passphrase of a key on this machine; a server cannot set it.
+	Local bool `json:"local"`
 }
 
 // FileEntry is one row of an SFTP directory listing.

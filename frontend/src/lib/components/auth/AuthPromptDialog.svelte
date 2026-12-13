@@ -37,7 +37,11 @@
 				<Dialog.Header>
 					<Dialog.Title class="flex items-center gap-2">
 						<KeyRoundIcon class="size-4 text-muted-foreground" />
-						<span>Sign in to <span class="measured">{head.jump ? `${head.user}@${head.host}` : head.alias}</span></span>
+						{#if head.local}
+							<span>Unlock key for <span class="measured">{head.jump ? `${head.user}@${head.host}` : head.alias}</span></span>
+						{:else}
+							<span>Sign in to <span class="measured">{head.jump ? `${head.user}@${head.host}` : head.alias}</span></span>
+						{/if}
 					</Dialog.Title>
 					<!-- Behind a ProxyJump the bastion asks first; it must not look like the target. -->
 					{#if head.host}
@@ -48,6 +52,15 @@
 								<span class="measured">{head.user}@{head.host}</span>
 							{/if}
 						</p>
+					{/if}
+					<!-- Only the SSH engine sets local, so a server asking the same words never gets this line. -->
+					{#if head.local}
+						<Dialog.Description>
+							This passphrase unlocks a key on this computer. It is never sent to the server.
+						</Dialog.Description>
+					{:else}
+						<!-- A server can word its question like a key prompt; this says where the answer goes. -->
+						<p class="text-xs text-muted-foreground">The server is asking. Your answers are sent to it.</p>
 					{/if}
 					{#if head.name || head.instruction}
 						<Dialog.Description class="grid gap-1">
@@ -78,7 +91,7 @@
 					</p>
 					<div class="flex gap-2">
 						<Button type="button" variant="outline" onclick={cancel}>Cancel</Button>
-						<Button type="submit">Sign in</Button>
+						<Button type="submit">{head.local ? "Unlock" : "Sign in"}</Button>
 					</div>
 				</Dialog.Footer>
 			</form>
