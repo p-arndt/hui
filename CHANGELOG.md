@@ -4,6 +4,20 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.5.0 - 2026-12-13
+
+### Added
+
+- Opening a shell shows its tab at once with a short connecting animation, which hands over smoothly to the terminal once the prompt arrives
+
+### Changed
+
+- A calmer, more deliberate look across the sidebar, tabs, top and status bars, settings and the start screen: tonal surfaces instead of outlines, a clearer type hierarchy, quieter keycaps and badges
+
+### Fixed
+
+- Open tabs in the sidebar can be reached with j/k and the arrow keys: Enter or l jumps into the tab, Delete closes it
+
 ## 0.4.0 - 2026-12-13
 
 ### Added
