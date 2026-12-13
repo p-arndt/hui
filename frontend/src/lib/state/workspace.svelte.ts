@@ -182,7 +182,7 @@ class Workspace {
     void this.reloadHosts();
     SessionService.Status()
       .then((s) => (this.statuses = { ...((s ?? {}) as Record<string, string>) }))
-      .catch((e) => toast.error(errMsg(e)));
+      .catch((e) => toast.error("Could not load session status", { description: errMsg(e) }));
 
     const offs = [
       onConn((e) => {
@@ -209,7 +209,7 @@ class Workspace {
         const i = list.findIndex((x) => x.forward.id === t.forward.id);
         const next = i < 0 ? [...list, t] : list.map((x, j) => (j === i ? t : x));
         this.tunnels = { ...this.tunnels, [t.alias]: next };
-        if (t.error) toast.error(`Tunnel on ${t.alias}: ${t.error}`);
+        if (t.error) toast.error(`Tunnel on ${t.alias} failed`, { description: t.error });
       }),
       onTransfer((t) => {
         const i = this.transfers.findIndex((x) => x.id === t.id);
@@ -250,7 +250,7 @@ class Workspace {
     try {
       this.hosts = (await HostService.List()) ?? [];
     } catch (e) {
-      toast.error(errMsg(e));
+      toast.error("Could not load hosts", { description: errMsg(e) });
     } finally {
       this.hostsLoaded = true;
     }
@@ -270,7 +270,7 @@ class Workspace {
       await this.reloadHosts();
       toast.success(`Deleted ${alias}`);
     } catch (e) {
-      toast.error(errMsg(e));
+      toast.error(`Could not delete ${alias}`, { description: errMsg(e) });
     }
   }
 
@@ -279,7 +279,7 @@ class Workspace {
       await HostService.SetPinned(alias, pinned);
       await this.reloadHosts();
     } catch (e) {
-      toast.error(errMsg(e));
+      toast.error(`Could not update pin for ${alias}`, { description: errMsg(e) });
     }
   }
 
@@ -289,7 +289,7 @@ class Workspace {
       toast.success(`Imported ${n} host${n === 1 ? "" : "s"} from ~/.ssh/config`);
       await this.reloadHosts();
     } catch (e) {
-      toast.error(errMsg(e));
+      toast.error("Could not import SSH config", { description: errMsg(e) });
     }
   }
 
@@ -338,7 +338,7 @@ class Workspace {
         return;
       }
     } catch (e) {
-      toast.error(errMsg(e));
+      toast.error("Could not trust host key", { description: errMsg(e) });
       return;
     }
     await then?.();
@@ -356,7 +356,7 @@ class Workspace {
         t.alias === alias && t.kind !== "files" && !t.connecting ? { ...t, exited: true } : t,
       );
     } catch (e) {
-      toast.error(errMsg(e));
+      toast.error(`Could not disconnect from ${alias}`, { description: errMsg(e) });
     }
   }
 
@@ -387,7 +387,7 @@ class Workspace {
           await SessionService.Write(id, `cd -- ${shq(tab.cwd)}\r`);
         this.swapId(tab.id, id, { exited: false });
       } catch (e) {
-        toast.error(errMsg(e));
+        toast.error(`Could not reopen a tab on ${alias}`, { description: errMsg(e) });
       }
     }
   }
@@ -442,7 +442,7 @@ class Workspace {
       this.swapId(key, id, { connecting: false, cwd: start || undefined });
     } catch (e) {
       this.removeTab(key);
-      toast.error(errMsg(e));
+      toast.error(`Could not open a shell on ${alias}`, { description: errMsg(e) });
     }
   }
 
@@ -467,7 +467,7 @@ class Workspace {
       const id = await SessionService.OpenCommand(alias, `${settings.editor} ${shq(path)}`, 120, 32);
       this.push({ id, kind: "editor", alias, title: this.title(alias, "editor", path), exited: false, path });
     } catch (e) {
-      toast.error(errMsg(e));
+      toast.error(`Could not open ${path}`, { description: errMsg(e) });
     }
   }
 
@@ -637,7 +637,7 @@ class Workspace {
     try {
       await SessionService.AnswerPrompt(head.id, answers, cancel);
     } catch (e) {
-      toast.error(errMsg(e));
+      toast.error("Could not answer the prompt", { description: errMsg(e) });
     } finally {
       this.authQueue = this.authQueue.filter((p) => p.id !== head.id);
     }
@@ -649,7 +649,7 @@ class Workspace {
     try {
       await SessionService.CancelTransfer(id);
     } catch (e) {
-      toast.error(errMsg(e));
+      toast.error("Could not cancel the transfer", { description: errMsg(e) });
     }
   }
 
@@ -659,7 +659,7 @@ class Workspace {
     try {
       this.tunnels = { ...this.tunnels, [alias]: (await SessionService.Tunnels(alias)) ?? [] };
     } catch (e) {
-      toast.error(errMsg(e));
+      toast.error(`Could not load tunnels for ${alias}`, { description: errMsg(e) });
     }
   }
 
@@ -668,7 +668,7 @@ class Workspace {
     try {
       await SessionService.StartTunnel(alias, id);
     } catch (e) {
-      toast.error(errMsg(e));
+      toast.error(`Could not start tunnel on ${alias}`, { description: errMsg(e) });
     }
     await this.loadTunnels(alias);
   }
@@ -677,7 +677,7 @@ class Workspace {
     try {
       await SessionService.StopTunnel(alias, id);
     } catch (e) {
-      toast.error(errMsg(e));
+      toast.error(`Could not stop tunnel on ${alias}`, { description: errMsg(e) });
     }
     await this.loadTunnels(alias);
   }

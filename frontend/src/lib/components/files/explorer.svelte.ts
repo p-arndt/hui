@@ -26,7 +26,7 @@ const remoteName = (p: string) => p.slice(p.lastIndexOf("/") + 1);
 /** Toasts a failed transfer, except one the user cancelled (the status bar already says so). */
 const transferError = (e: unknown) => {
   const msg = errMsg(e);
-  if (!/cancelled/i.test(msg)) toast.error(msg);
+  if (!/cancelled/i.test(msg)) toast.error("Transfer failed", { description: msg });
 };
 
 export class Explorer {
@@ -210,7 +210,7 @@ export class Explorer {
       }
       return true;
     } catch (e) {
-      toast.error(errMsg(e));
+      toast.error("Could not save the name", { description: errMsg(e) });
       return false;
     }
   }
@@ -231,7 +231,7 @@ export class Explorer {
       toast.success(`Deleted ${node.name}`);
       this.toDelete = null;
     } catch (e) {
-      toast.error(errMsg(e));
+      toast.error(`Could not delete ${node.name}`, { description: errMsg(e) });
     } finally {
       this.deleting = false;
     }
@@ -263,7 +263,7 @@ export class Explorer {
         : ((await SessionService.PickUploadFiles(dir)) ?? []);
       await this.uploadPaths(dir, picked.filter(Boolean));
     } catch (e) {
-      toast.error(errMsg(e));
+      toast.error("Could not upload", { description: errMsg(e) });
     }
   }
 
@@ -323,7 +323,7 @@ export class Explorer {
       this.select(to);
       toast.success(`Moved ${name}`, { description: to });
     } catch (e) {
-      toast.error(errMsg(e));
+      toast.error(`Could not move ${name}`, { description: errMsg(e) });
     }
   }
 

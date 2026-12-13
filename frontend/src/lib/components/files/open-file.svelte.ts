@@ -71,7 +71,7 @@ export class OpenFile {
       if (!quiet) toast.success(`Saved ${node.name}`);
       this.hooks.onsaved(node);
     } catch (e) {
-      toast.error(errMsg(e));
+      toast.error(`Could not save ${node.name}`, { description: errMsg(e) });
       throw e;
     } finally {
       this.saving = false;
