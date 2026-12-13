@@ -1,24 +1,12 @@
-// The keyboard grammar, after hop's: a leader (Ctrl+O by default, see settings.leaderKey) that does nothing on its own and waits
+// The keyboard grammar, after hop's: a leader (Ctrl+O by default, rebindable as "leader") that does nothing on its own and waits
 // without a timeout for one more key; a fast double Esc in a terminal hands the keyboard to the
 // sidebar (the first Esc still reaches the shell). Everything is handled in the window's
 // capture phase, so the terminal never sees a key the app took.
+import { toast } from "svelte-sonner";
 import { ConnStatus } from "$bindings/hui/services/index";
 import { ws } from "$lib/state/workspace.svelte";
 import { settings } from "$lib/state/settings.svelte";
-
-function isLeader(e: KeyboardEvent): boolean {
-  if (!e.ctrlKey || e.shiftKey || e.altKey || e.metaKey) return false;
-  switch (settings.leaderKey) {
-    case "ctrl+o":
-      return e.key.toLowerCase() === "o";
-    case "ctrl+b":
-      return e.key.toLowerCase() === "b";
-    case "ctrl+space":
-      return e.code === "Space";
-    default:
-      return false;
-  }
-}
+import { chordKeyFromEvent, comboFromEvent, formatCombo } from "$lib/combo";
 
 export interface Chord {
   keys: string[];
@@ -48,6 +36,35 @@ export function focusContent(): void {
 
 const current = () => ws.active?.alias ?? ws.selected;
 const isConnected = (a: string | null) => !!a && ws.statuses[a] === ConnStatus.StatusConnected;
+
+/**
+ * One thing the keyboard can do. keys are direct combos (comboFromEvent's names), chord the keys
+ * after the leader; both are defaults the user can rebind in Settings (settings.shortcuts).
+ */
+export interface Action {
+  id: string;
+  label: string;
+  group: "App" | "Tabs" | "Hosts" | "Layout";
+  keys: string[];
+  chord: string[];
+  run: () => void;
+  /** For the leader menu: hidden when it would do nothing right now. */
+  when?: () => boolean;
+  /** After a chord, put the keyboard into the tab it landed on. */
+  focusAfter?: boolean;
+}
+
+function needHost(fn: (alias: string) => void): () => void {
+  return () => {
+    const a = current();
+    if (a) fn(a);
+    else toast.info("Select a host first");
+  };
+}
+
+/** The leader is a binding too, with no action of its own: it opens the chord menu. */
+export const LEADER_ID = "leader";
+export const LEADER_DEFAULT = ["ctrl+o"];
 
 /** Where keystrokes go right now, for the status bar. */
 export type Zone = "hosts" | "files" | "editor" | "terminal" | "palette" | null;
@@ -92,53 +109,121 @@ class Keys {
     });
   }
 
-  readonly chords: Chord[] = [
-    { keys: ["o"], label: "Hosts", run: focusSidebar },
-    { keys: ["n"], label: "New shell", run: () => void (current() && ws.openShell(current()!)), when: () => !!current() },
+  /** Every rebindable action, in the order Settings and the key card list them. */
+  readonly actions: Action[] = [
+    { id: "app.palette", label: "Command palette", group: "App", keys: ["ctrl+shift+p", "ctrl+shift+k"], chord: ["p"], run: () => (ws.paletteOpen = true) },
+    { id: "app.settings", label: "Settings", group: "App", keys: ["ctrl+comma"], chord: [","], run: () => (ws.settingsOpen = true) },
+    { id: "app.keys", label: "All keys", group: "App", keys: [], chord: ["?"], run: () => (this.cardOpen = true) },
     {
-      keys: ["f"],
-      label: "Files here",
-      // From a shell, the browser opens at the directory the shell is standing in.
-      run: () => {
-        const a = current();
-        if (a) void ws.openFiles(a, ws.active?.kind === "shell" ? ws.active.cwd : undefined);
-      },
+      id: "tab.new-shell",
+      label: "New shell",
+      group: "Tabs",
+      keys: ["ctrl+shift+t"],
+      chord: ["n"],
+      run: needHost((a) => void ws.openShell(a)),
       when: () => !!current(),
     },
-    { keys: ["w", "q"], label: "Close tab", run: () => ws.activeTab && ws.closeTab(ws.activeTab), when: () => !!ws.activeTab },
-    { keys: ["l", "→"], label: "Next tab", run: () => ws.cycle(1), when: () => ws.tabs.length > 1 },
-    { keys: ["h", "←"], label: "Previous tab", run: () => ws.cycle(-1), when: () => ws.tabs.length > 1 },
     {
-      keys: ["Tab"],
+      id: "tab.files",
+      label: "Files here",
+      group: "Tabs",
+      keys: ["ctrl+shift+f"],
+      chord: ["f"],
+      // From a shell, the browser opens at the directory the shell is standing in.
+      run: needHost((a) => void ws.openFiles(a, ws.active?.kind === "shell" ? ws.active.cwd : undefined)),
+      when: () => !!current(),
+    },
+    {
+      id: "tab.close",
+      label: "Close tab",
+      group: "Tabs",
+      keys: ["ctrl+shift+w"],
+      chord: ["w", "q"],
+      run: () => ws.activeTab && ws.closeTab(ws.activeTab),
+      when: () => !!ws.activeTab,
+    },
+    { id: "tab.next", label: "Next tab", group: "Tabs", keys: ["ctrl+tab"], chord: ["l", "→"], run: () => ws.cycle(1), when: () => ws.tabs.length > 1, focusAfter: true },
+    { id: "tab.prev", label: "Previous tab", group: "Tabs", keys: ["ctrl+shift+tab"], chord: ["h", "←"], run: () => ws.cycle(-1), when: () => ws.tabs.length > 1, focusAfter: true },
+    {
+      id: "tab.last",
       label: "Last tab",
+      group: "Tabs",
+      keys: [],
+      chord: ["Tab"],
       run: () => {
         if (this.lastTab && ws.tabs.some((t) => t.id === this.lastTab)) ws.activate(this.lastTab);
       },
       when: () => !!this.lastTab && ws.tabs.some((t) => t.id === this.lastTab),
+      focusAfter: true,
     },
-    { keys: ["1…9"], label: "Tab n", run: () => {}, when: () => ws.tabs.length > 0 },
-    { keys: ["t"], label: "Tunnels", run: () => (ws.tunnelsFor = current()), when: () => !!current() },
+    { id: "host.list", label: "Go to the host list", group: "Hosts", keys: [], chord: ["o"], run: focusSidebar },
+    { id: "host.tunnels", label: "Tunnels", group: "Hosts", keys: [], chord: ["t"], run: needHost((a) => (ws.tunnelsFor = a)), when: () => !!current() },
     {
-      keys: ["r"],
+      id: "host.reconnect",
       label: "Reconnect",
-      run: () => void (current() && ws.reconnect(current()!)),
+      group: "Hosts",
+      keys: ["ctrl+shift+r"],
+      chord: ["r"],
+      run: needHost((a) => void ws.reconnect(a)),
       when: () => !!current() && ws.statuses[current()!] === ConnStatus.StatusLost,
     },
     {
-      keys: ["d"],
+      id: "host.disconnect",
       label: "Disconnect",
-      run: () => void (current() && ws.disconnect(current()!)),
+      group: "Hosts",
+      keys: [],
+      chord: ["d"],
+      run: needHost((a) => void ws.disconnect(a)),
       when: () => isConnected(current()),
     },
-    { keys: ["b"], label: "Toggle sidebar", run: () => (ws.sidebarOpen = !ws.sidebarOpen) },
-    { keys: ["p"], label: "Command palette", run: () => (ws.paletteOpen = true) },
-    { keys: [","], label: "Settings", run: () => (ws.settingsOpen = true) },
-    { keys: ["?"], label: "All keys", run: () => (this.cardOpen = true) },
+    { id: "layout.sidebar", label: "Toggle sidebar", group: "Layout", keys: ["ctrl+shift+b"], chord: ["b"], run: () => (ws.sidebarOpen = !ws.sidebarOpen) },
+    { id: "layout.split-right", label: "Split right", group: "Layout", keys: ["ctrl+backslash"], chord: [], run: () => ws.splitFocused("right") },
+    { id: "layout.split-down", label: "Split down", group: "Layout", keys: ["ctrl+shift+backslash"], chord: [], run: () => ws.splitFocused("bottom") },
+    { id: "layout.group-next", label: "Next group", group: "Layout", keys: ["ctrl+alt+right"], chord: [], run: () => ws.cycleGroup(1) },
+    { id: "layout.group-prev", label: "Previous group", group: "Layout", keys: ["ctrl+alt+left"], chord: [], run: () => ws.cycleGroup(-1) },
   ];
+
+  /** Set while Settings records a shortcut, so the keys being recorded do not also fire. */
+  recording = $state(false);
+
+  /** The direct combos bound to id right now (the leader's under LEADER_ID). */
+  keysOf(id: string): string[] {
+    const o = settings.shortcuts[id]?.keys;
+    if (o) return o;
+    if (id === LEADER_ID) return LEADER_DEFAULT;
+    return this.actions.find((a) => a.id === id)?.keys ?? [];
+  }
+
+  /** The keys after the leader bound to id right now. */
+  chordOf(id: string): string[] {
+    return settings.shortcuts[id]?.chord ?? this.actions.find((a) => a.id === id)?.chord ?? [];
+  }
+
+  /** "Ctrl+Shift+T" for id's first direct combo, or "" when it has none. */
+  label(id: string): string {
+    const k = this.keysOf(id)[0];
+    return k ? formatCombo(k) : "";
+  }
+
+  /** The leader's label, or "" when it is unbound. */
+  get leaderLabel(): string {
+    return this.label(LEADER_ID);
+  }
+
+  /** The leader menu's rows: every action with a chord key, and tabs 1–9. */
+  get chords(): Chord[] {
+    const rows: Chord[] = [];
+    for (const a of this.actions) {
+      const k = this.chordOf(a.id);
+      if (k.length) rows.push({ keys: k, label: a.label, run: a.run, when: a.when });
+    }
+    rows.push({ keys: ["1…9"], label: "Tab n", run: () => {}, when: () => ws.tabs.length > 0 });
+    return rows;
+  }
 
   /** Window keydown, capture phase. Returns nothing; swallows what it handles. */
   handle = (e: KeyboardEvent): void => {
-    if (e.isComposing) return;
+    if (e.isComposing || this.recording) return;
 
     // Focus is nowhere (fresh start, last tab closed, a click on empty chrome): list keys are
     // meant for the host list, so take it there instead of dropping them.
@@ -166,14 +251,27 @@ class Keys {
       return;
     }
 
-    if (isLeader(e)) {
+    const combo = comboFromEvent(e);
+    if (combo && this.keysOf(LEADER_ID).includes(combo)) {
       if (document.querySelector("[role='dialog'], [role='alertdialog']")) return;
-      // In the editor's vim mode Ctrl+O is vim's jump back; the Ctrl+Shift shortcuts work there.
-      if (settings.editorVim && settings.leaderKey === "ctrl+o" && (e.target as HTMLElement | null)?.closest?.(".cm-editor")) return;
+      // In the editor's vim mode Ctrl+O is vim's jump back; the direct shortcuts work there.
+      if (settings.editorVim && combo === "ctrl+o" && (e.target as HTMLElement | null)?.closest?.(".cm-editor")) return;
       e.preventDefault();
       e.stopPropagation();
       this.leader = true;
       return;
+    }
+
+    // Direct shortcuts. Matched here, in the capture phase, so they work inside a terminal too:
+    // xterm never sees a combo the app has taken, whatever the user bound.
+    if (combo) {
+      const action = this.actions.find((a) => this.keysOf(a.id).includes(combo));
+      if (action) {
+        e.preventDefault();
+        e.stopPropagation();
+        action.run();
+        return;
+      }
     }
 
     // Double Esc in a terminal: the first goes to the shell, the second (fast) is ours.
@@ -202,12 +300,13 @@ class Keys {
       focusContent();
       return;
     }
-    const key = e.key === "ArrowRight" ? "→" : e.key === "ArrowLeft" ? "←" : e.key;
-    const chord = this.chords.find((c) => c.keys.includes(key) && (c.when?.() ?? true));
-    if (!chord) return;
-    chord.run();
+    const key = chordKeyFromEvent(e);
+    if (!key) return;
+    const action = this.actions.find((a) => this.chordOf(a.id).includes(key) && (a.when?.() ?? true));
+    if (!action) return;
+    action.run();
     // Tab switches land in the tab, ready to type.
-    if (["l", "h", "→", "←", "Tab"].includes(key)) focusContent();
+    if (action.focusAfter) focusContent();
   }
 }
 

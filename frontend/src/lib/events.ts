@@ -4,6 +4,7 @@ import type {
   AuthPrompt,
   ConnEvent,
   FilesDropped,
+  KeybindingsFile,
   ShellData,
   ShellExit,
   Transfer,
@@ -18,6 +19,7 @@ export const EV = {
   tunnel: "tunnel:status",
   transfer: "transfer:progress",
   filesDropped: "files:dropped",
+  keybindings: "keybindings:changed",
 } as const;
 
 type Unsub = () => void;
@@ -52,4 +54,9 @@ export function b64ToBytes(b64: string): Uint8Array {
   const out = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
   return out;
+}
+
+/** keybindings.json was edited outside hui. */
+export function onKeybindings(fn: (e: KeybindingsFile) => void): Unsub {
+  return Events.On(EV.keybindings, (ev: { data: KeybindingsFile }) => fn(ev.data));
 }

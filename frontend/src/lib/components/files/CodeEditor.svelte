@@ -14,7 +14,7 @@
   import { onMount, untrack } from "svelte";
   import { basicSetup } from "codemirror";
   import { EditorView, keymap } from "@codemirror/view";
-  import { Compartment, EditorState, Prec } from "@codemirror/state";
+  import { Compartment, EditorState, Prec, type Extension } from "@codemirror/state";
   import { indentWithTab } from "@codemirror/commands";
   import { HighlightStyle, LanguageDescription, StreamLanguage, syntaxHighlighting } from "@codemirror/language";
   import { languages } from "@codemirror/language-data";
@@ -28,6 +28,8 @@
     vimMode = false,
     autoSave = false,
     fontSize = 13,
+    lineWrap = false,
+    extensions = [],
     ondirty,
     onsave,
   }: {
@@ -38,6 +40,10 @@
     /** Save on its own AUTO_SAVE_MS after the last edit. */
     autoSave?: boolean;
     fontSize?: number;
+    /** Wrap long lines instead of scrolling sideways; for short config files shown in a panel. */
+    lineWrap?: boolean;
+    /** Extra CodeMirror extensions, e.g. completion and lint for a file the app knows the shape of. */
+    extensions?: Extension[];
     ondirty?: (dirty: boolean) => void;
     /** Called with the current text; resolve when it is on the server. quiet: an auto save. */
     onsave: (text: string, quiet?: boolean) => Promise<void>;
@@ -107,6 +113,8 @@
     if (lower === ".env" || lower.startsWith(".env.") || lower.endsWith(".env") || lower.endsWith(".properties")) {
       return StreamLanguage.define(properties);
     }
+    // JSON with comments (tsconfig, VS Code's settings, hui's keybindings): JavaScript colours them right.
+    if (/\.(jsonc|json5)$/.test(lower)) return (await LanguageDescription.matchLanguageName(languages, "javascript")?.load()) ?? [];
     const desc =
       LanguageDescription.matchFilename(languages, name) ??
       (lower.startsWith("dockerfile") || lower.endsWith(".dockerfile") ? LanguageDescription.matchLanguageName(languages, "dockerfile") : null) ??
@@ -174,6 +182,8 @@
             ]),
           ),
           lang.of([]),
+          ...(untrack(() => lineWrap) ? [EditorView.lineWrapping] : []),
+          ...untrack(() => extensions),
           sizeC.of(sizeExt(fontSize)),
           syntaxHighlighting(highlight),
           theme,

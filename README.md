@@ -159,6 +159,30 @@ line tools.
 The terminal gets every key except the few below, so `vim`, `tmux` and readline on the server
 keep working. Press `?` after the leader for the full card inside the app.
 
+Every shortcut and leader key below is a default: **Settings → Keyboard** rebinds them by
+pressing the new keys. A shortcut needs `Ctrl`, `Alt` or a function key, and plain `Ctrl+letter`
+stays with the shell. Copy and paste, `Alt+1…9` and the list keys are fixed.
+
+### keybindings.json
+
+Settings keeps every rebinding in `keybindings.json`, next to the rest of hui's config
+(`%APPDATA%\hui` on Windows, `~/Library/Application Support/hui` on macOS,
+`~/.config/hui` on Linux). **Edit as JSON** in Settings → Keyboard opens it. A saved edit applies
+at once, without a restart, and an entry hui cannot use is skipped and shown in Settings while
+the rest still apply. Only what differs from the defaults belongs in it:
+
+```jsonc
+{
+  "leader": "ctrl+b",                              // "" turns the leader off
+  "tab.new-shell": "ctrl+shift+y",                 // replaces the default shortcut
+  "tab.close": ["ctrl+shift+w", "f4"],             // several
+  "tab.files": { "keys": [], "afterLeader": ["e"] } // no shortcut; leader, then e
+}
+```
+
+Hover an action in Settings for its id. Comments and trailing commas are fine, but Settings
+rewrites the file without them when you change a binding there.
+
 ### Anywhere
 
 | Key | |
@@ -175,7 +199,7 @@ keep working. Press `?` after the leader for the full card inside the app.
 
 As in hop, the leader does nothing on its own and has no timeout: a menu of what's possible
 appears, and the next key picks. Any other key closes it, and nothing leaks to the shell.
-`Ctrl+Space`, `Ctrl+B` or *off* in Settings → Terminal. In the editor's vim mode `Ctrl+O`
+Rebind it, or remove it, in Settings → Keyboard. In the editor's vim mode `Ctrl+O`
 stays vim's jump back.
 
 | after the leader | |

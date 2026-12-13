@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { keys } from "$lib/keys.svelte";
 	import { Window } from "@wailsio/runtime";
 	import PanelLeftIcon from "@lucide/svelte/icons/panel-left";
 	import Settings2Icon from "@lucide/svelte/icons/settings-2";
@@ -36,7 +37,7 @@
 
 	<IconButton
 		label={ws.sidebarOpen ? "Hide sidebar" : "Show sidebar"}
-		shortcut="Ctrl+Shift+B"
+		shortcut={keys.label("layout.sidebar")}
 		class="[--wails-draggable:no-drag] aria-expanded:text-foreground"
 		aria-expanded={ws.sidebarOpen}
 		aria-controls="sidebar"
@@ -79,12 +80,12 @@
 	>
 		<SearchIcon class="size-3.5 shrink-0" />
 		<span class="truncate">Search hosts and actions…</span>
-		<Kbd class="ml-auto">Ctrl+Shift+P</Kbd>
+		{#if keys.label("app.palette")}<Kbd class="ml-auto">{keys.label("app.palette")}</Kbd>{/if}
 	</button>
 
 	<IconButton
 		label="Settings"
-		shortcut="Ctrl+,"
+		shortcut={keys.label("app.settings")}
 		class="[--wails-draggable:no-drag]"
 		onclick={() => (ws.settingsOpen = true)}
 	>

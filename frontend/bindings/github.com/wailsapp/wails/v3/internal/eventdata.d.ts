@@ -15,6 +15,7 @@ declare module "@wailsio/runtime" {
             "auth:prompt": services$0.AuthPrompt;
             "conn:status": services$0.ConnEvent;
             "files:dropped": services$0.FilesDropped;
+            "keybindings:changed": services$0.KeybindingsFile;
             "shell:data": services$0.ShellData;
             "shell:exit": services$0.ShellExit;
             "transfer:progress": services$0.Transfer;

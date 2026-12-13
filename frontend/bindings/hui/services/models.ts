@@ -361,6 +361,38 @@ export class Host {
 }
 
 /**
+ * KeybindingsFile is the file as it stands; Exists is false before anything was written.
+ */
+export class KeybindingsFile {
+    "path": string;
+    "exists": boolean;
+    "content": string;
+
+    /** Creates a new KeybindingsFile instance. */
+    constructor($$source: Partial<KeybindingsFile> = {}) {
+        if (!("path" in $$source)) {
+            this["path"] = "";
+        }
+        if (!("exists" in $$source)) {
+            this["exists"] = false;
+        }
+        if (!("content" in $$source)) {
+            this["content"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new KeybindingsFile instance from a string or object.
+     */
+    static createFrom($$source: any = {}): KeybindingsFile {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new KeybindingsFile($$parsedSource as Partial<KeybindingsFile>);
+    }
+}
+
+/**
  * PromptQuestion is one question of an interactive auth round; Echo false = mask the input.
  */
 export class PromptQuestion {

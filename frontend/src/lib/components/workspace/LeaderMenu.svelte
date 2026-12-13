@@ -4,11 +4,12 @@
   import { fly, fade } from "svelte/transition";
   import { prefersReducedMotion } from "svelte/motion";
   import { keys } from "$lib/keys.svelte";
-  import { LEADER_LABEL, settings } from "$lib/state/settings.svelte";
+  import { formatCombo } from "$lib/combo";
+  import { settings } from "$lib/state/settings.svelte";
   import * as Dialog from "$lib/components/ui/dialog";
   import { Kbd, KbdGroup } from "$lib/components/ui/kbd";
 
-  const leader = $derived(LEADER_LABEL[settings.leaderKey]);
+  const leader = $derived(keys.leaderLabel);
 
   const available = $derived(keys.leader ? keys.chords.filter((c) => c.when?.() ?? true) : []);
 
@@ -16,16 +17,12 @@
     {
       title: "Anywhere",
       rows: [
-        ...(settings.leaderKey === "off" ? [] : ([[[leader], "Leader — then one key"]] as [string[], string][])),
-        [["Ctrl+Shift+R"], "Reconnect"],
-        [["Ctrl+Shift+F"], "Files"],
-        [["Ctrl+Shift+B"], "Toggle sidebar"],
-        [["Ctrl+Shift+P"], "Command palette"],
-        [["Ctrl+Shift+T"], "New shell"],
-        [["Ctrl+Shift+W"], "Close tab"],
-        [["Ctrl+Tab"], "Next tab"],
+        ...(leader ? ([[[leader], "Leader — then one key"]] as [string[], string][]) : []),
+        // What is bound right now, so a rebinding shows here as soon as it is made.
+        ...keys.actions
+          .filter((a) => keys.keysOf(a.id).length)
+          .map((a) => [keys.keysOf(a.id).map(formatCombo), a.label] as [string[], string]),
         [["Alt+1…9"], "Tab n"],
-        [["Ctrl+,"], "Settings"],
       ],
     },
     {

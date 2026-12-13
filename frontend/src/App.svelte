@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { onMount } from "svelte";
-	import { toast } from "svelte-sonner";
 	import * as Resizable from "$lib/components/ui/resizable";
 	import * as Tooltip from "$lib/components/ui/tooltip";
 	import { Toaster } from "$lib/components/ui/sonner";
@@ -22,6 +21,7 @@
 	import { ws } from "$lib/state/workspace.svelte";
 	import { keys } from "$lib/keys.svelte";
 	import { updater } from "$lib/state/updater.svelte";
+	import { keybindings } from "$lib/state/keybindings.svelte";
 	import LeaderMenu from "$lib/components/workspace/LeaderMenu.svelte";
 	import Bunny from "$lib/components/easter/Bunny.svelte";
 	import { bunny } from "$lib/state/bunny.svelte";
@@ -33,6 +33,7 @@
 
 	onMount(() => ws.init());
 	onMount(() => updater.start());
+	onMount(() => void keybindings.init());
 
 	// The sidebar pane follows ws.sidebarOpen; dragging it closed writes back through onCollapse.
 	let sidebarPane = $state<ReturnType<typeof Resizable.Pane> | null>(null);
@@ -45,19 +46,6 @@
 		else if (!open && !pane.isCollapsed()) pane.collapse();
 	});
 
-	function newShell() {
-		const alias = ws.currentAlias;
-		if (alias) void ws.openShell(alias);
-		else toast.info("Select a host first");
-	}
-
-	function filesForCurrent() {
-		const alias = ws.currentAlias;
-		// From a shell, the files open at the directory it is standing in (OSC 7), as Ctrl+O f does.
-		if (alias) void ws.openFiles(alias, ws.active?.kind === "shell" ? ws.active.cwd : undefined);
-		else toast.info("Select a host first");
-	}
-
 	/** Alt+digit: the focused group's tabs, 9 is the last one. */
 	function jumpTo(n: number) {
 		const list = ws.groupTabs(ws.focusedId);
@@ -65,36 +53,11 @@
 		if (tab) ws.activate(tab.id);
 	}
 
-	/**
-	 * Split and group-focus keys. Capture phase, because the terminal forwards Ctrl+\ and
-	 * Ctrl+Alt+arrows to the shell in its own handler and would stop them at the bubble phase.
-	 */
-	function onLayoutKey(e: KeyboardEvent) {
-		if (keys.leader || !e.ctrlKey || e.metaKey) return;
-		if (e.code === "Backslash" || e.code === "IntlBackslash") {
-			if (e.altKey) return;
-			e.preventDefault();
-			e.stopPropagation();
-			ws.splitFocused(e.shiftKey ? "bottom" : "right");
-		} else if (e.altKey && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
-			e.preventDefault();
-			e.stopPropagation();
-			ws.cycleGroup(e.key === "ArrowRight" ? 1 : -1);
-		}
-	}
-
-	/**
-	 * Global shortcuts. Ctrl combos always win, including inside terminals (which forward
-	 * Ctrl+Shift combos to the window); Alt+digit jumps to a tab.
-	 */
-	// The leader and double-Esc must see keys before xterm does: capture phase on window.
+	// Every rebindable shortcut, the leader and double Esc are matched in keys.handle, in the
+	// capture phase, so they work inside a terminal too (xterm never sees what the app takes).
 	onMount(() => {
 		window.addEventListener("keydown", keys.handle, { capture: true });
-		window.addEventListener("keydown", onLayoutKey, { capture: true });
-		return () => {
-			window.removeEventListener("keydown", keys.handle, { capture: true });
-			window.removeEventListener("keydown", onLayoutKey, { capture: true });
-		};
+		return () => window.removeEventListener("keydown", keys.handle, { capture: true });
 	});
 
 	// WebView2 would show the browser's own menu (Back, Reload, Inspect) on any right-click that
@@ -107,39 +70,11 @@
 		e.preventDefault();
 	}
 
+	/** Alt+1…9 jumps to a tab; fixed, like Ctrl+O 1…9. */
 	function onKey(e: KeyboardEvent) {
 		if (e.altKey && !e.ctrlKey && !e.metaKey && /^[1-9]$/.test(e.key)) {
 			e.preventDefault();
 			jumpTo(Number(e.key));
-			return;
-		}
-		if (!e.ctrlKey || e.altKey || e.metaKey) return;
-
-		const key = e.key.toLowerCase();
-		if (key === "tab") {
-			e.preventDefault();
-			ws.cycle(e.shiftKey ? -1 : 1);
-		} else if (e.shiftKey && (key === "p" || key === "k")) {
-			e.preventDefault();
-			ws.paletteOpen = true;
-		} else if (e.shiftKey && key === "t") {
-			e.preventDefault();
-			newShell();
-		} else if (e.shiftKey && key === "w") {
-			e.preventDefault();
-			if (ws.activeTab) ws.closeTab(ws.activeTab);
-		} else if (e.shiftKey && key === "f") {
-			e.preventDefault();
-			filesForCurrent();
-		} else if (e.shiftKey && key === "r") {
-			e.preventDefault();
-			if (ws.currentAlias) void ws.reconnect(ws.currentAlias);
-		} else if (e.shiftKey && key === "b") {
-			e.preventDefault();
-			ws.sidebarOpen = !ws.sidebarOpen;
-		} else if (!e.shiftKey && key === ",") {
-			e.preventDefault();
-			ws.settingsOpen = true;
 		}
 	}
 
@@ -157,7 +92,6 @@
 					variant={appearance.background}
 					class="ambient-art absolute top-0 left-0 h-[640px] w-[1100px]"
 				/>
-				<div class="ambient-glow absolute -right-16 -bottom-52 h-[600px] w-[900px]"></div>
 				<BackdropArt
 					variant={appearance.background}
 					class="header-art absolute top-0 left-0 h-[440px] max-h-[65%] w-[560px]"

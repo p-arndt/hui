@@ -1,0 +1,1 @@
+Every shortcut and leader key can be rebound in Settings → Keyboard by pressing the new keys, or in keybindings.json, which applies as soon as it is saved; rebound shortcuts work inside a terminal too

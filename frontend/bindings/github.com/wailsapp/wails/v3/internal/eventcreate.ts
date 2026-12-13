@@ -15,10 +15,11 @@ function configure() {
         "auth:prompt": $$createType0,
         "conn:status": $$createType1,
         "files:dropped": $$createType2,
-        "shell:data": $$createType3,
-        "shell:exit": $$createType4,
-        "transfer:progress": $$createType5,
-        "tunnel:status": $$createType6,
+        "keybindings:changed": $$createType3,
+        "shell:data": $$createType4,
+        "shell:exit": $$createType5,
+        "transfer:progress": $$createType6,
+        "tunnel:status": $$createType7,
     }));
 }
 
@@ -26,9 +27,10 @@ function configure() {
 const $$createType0 = services$0.AuthPrompt.createFrom;
 const $$createType1 = services$0.ConnEvent.createFrom;
 const $$createType2 = services$0.FilesDropped.createFrom;
-const $$createType3 = services$0.ShellData.createFrom;
-const $$createType4 = services$0.ShellExit.createFrom;
-const $$createType5 = services$0.Transfer.createFrom;
-const $$createType6 = services$0.TunnelInfo.createFrom;
+const $$createType3 = services$0.KeybindingsFile.createFrom;
+const $$createType4 = services$0.ShellData.createFrom;
+const $$createType5 = services$0.ShellExit.createFrom;
+const $$createType6 = services$0.Transfer.createFrom;
+const $$createType7 = services$0.TunnelInfo.createFrom;
 
 configure();

@@ -132,6 +132,7 @@ const (
 	EventTunnel       = "tunnel:status"
 	EventTransfer     = "transfer:progress"
 	EventFilesDropped = "files:dropped"
+	EventKeybindings  = "keybindings:changed"
 )
 
 func init() {
@@ -142,4 +143,5 @@ func init() {
 	application.RegisterEvent[TunnelInfo](EventTunnel)
 	application.RegisterEvent[Transfer](EventTransfer)
 	application.RegisterEvent[FilesDropped](EventFilesDropped)
+	application.RegisterEvent[KeybindingsFile](EventKeybindings)
 }

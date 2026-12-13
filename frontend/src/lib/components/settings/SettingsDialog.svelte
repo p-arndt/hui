@@ -4,6 +4,8 @@
 	import SquareTerminalIcon from "@lucide/svelte/icons/square-terminal";
 	import KeyboardIcon from "@lucide/svelte/icons/keyboard";
 	import InfoIcon from "@lucide/svelte/icons/info";
+	import Maximize2Icon from "@lucide/svelte/icons/maximize-2";
+	import Minimize2Icon from "@lucide/svelte/icons/minimize-2";
 	import type { Snippet } from "svelte";
 	import * as Dialog from "$lib/components/ui/dialog";
 	import * as Tabs from "$lib/components/ui/tabs";
@@ -16,7 +18,8 @@
 	import VersionBadge from "./VersionBadge.svelte";
 	import Segmented from "$lib/components/common/Segmented.svelte";
 	import { ws } from "$lib/state/workspace.svelte";
-	import { LEADER_LABEL, settings, type CursorStyle, type LeaderKey, type SidebarStyle } from "$lib/state/settings.svelte";
+	import { settings, type CursorStyle, type SidebarStyle } from "$lib/state/settings.svelte";
+	import ShortcutsEditor from "./ShortcutsEditor.svelte";
 	import { appearance } from "$lib/state/appearance.svelte";
 	import { updater } from "$lib/state/updater.svelte";
 	import type { Art, Background } from "$lib/appearance";
@@ -42,18 +45,16 @@
 		{ value: "bar", label: "Bar" },
 		{ value: "underline", label: "Underline" },
 	];
-	const LEADERS = (["ctrl+o", "ctrl+space", "ctrl+b", "off"] as const).map((k) => ({
-		value: k,
-		label: LEADER_LABEL[k],
-	}));
 	const SECTIONS = [
 		{ value: "appearance", label: "Appearance", hint: "Theme, sidebar and the backdrop behind the panels.", icon: PaletteIcon },
 		{ value: "terminal", label: "Terminal", hint: "How shells look and what opens files on the server.", icon: SquareTerminalIcon },
-		{ value: "keyboard", label: "Keyboard", hint: "The leader chord and vim-style keys.", icon: KeyboardIcon },
+		{ value: "keyboard", label: "Keyboard", hint: "Shortcuts, the leader chord and vim-style keys.", icon: KeyboardIcon },
 		{ value: "about", label: "About", hint: "Version and updates.", icon: InfoIcon },
 	] as const;
 
 	let section = $state<string>("appearance");
+	/** Maximised: the whole window, for the shortcut table and keybindings.json. */
+	let wide = $state(false);
 	const current = $derived(SECTIONS.find((x) => x.value === section) ?? SECTIONS[0]);
 	let fileError = $state("");
 	let fileInput = $state<HTMLInputElement | null>(null);
@@ -140,7 +141,12 @@
 <Dialog.Root bind:open={ws.settingsOpen}>
 	<!-- Opening must not land the focus ring on the first section; the panel takes focus instead. -->
 	<Dialog.Content
-		class="h-[min(600px,calc(100vh-4rem))] gap-0 overflow-hidden p-0 sm:max-w-[820px]"
+		class={[
+			"gap-0 overflow-hidden p-0 transition-[width,height,max-width] duration-200 ease-out",
+			wide
+				? "h-[calc(100vh-2rem)] w-[calc(100vw-2rem)] sm:max-w-[calc(100vw-2rem)]"
+				: "h-[min(720px,calc(100vh-4rem))] sm:max-w-[min(980px,calc(100vw-4rem))]",
+		]}
 		onOpenAutoFocus={(e) => e.preventDefault()}
 	>
 		<Tabs.Root bind:value={section} orientation="vertical" class="min-h-0 flex-1 gap-0">
@@ -163,9 +169,21 @@
 
 			<!-- Content: fixed height, so switching sections does not resize the dialog. -->
 			<div class="flex min-h-0 min-w-0 flex-1 flex-col">
-				<header class="shrink-0 px-7 pt-6 pb-4">
-					<h2 class="text-base font-semibold text-foreground">{current.label}</h2>
-					<Dialog.Description class="mt-0.5 text-xs">{current.hint} Changes apply right away.</Dialog.Description>
+				<header class="flex shrink-0 items-start gap-3 py-6 pr-16 pb-4 pl-7">
+					<div class="min-w-0 flex-1">
+						<h2 class="text-base font-semibold text-foreground">{current.label}</h2>
+						<Dialog.Description class="mt-0.5 text-xs">{current.hint} Changes apply right away.</Dialog.Description>
+					</div>
+					<!-- Sits left of the close button: room for the shortcut table and the JSON editor. -->
+					<button
+						type="button"
+						class="absolute top-3 right-12 grid size-8 place-items-center rounded-md text-muted-foreground hover:bg-hover hover:text-foreground"
+						aria-label={wide ? "Restore Settings size" : "Maximise Settings"}
+						title={wide ? "Restore size" : "Maximise"}
+						onclick={() => (wide = !wide)}
+					>
+						{#if wide}<Minimize2Icon class="size-3.5" />{:else}<Maximize2Icon class="size-3.5" />{/if}
+					</button>
 				</header>
 
 				<div class="min-h-0 flex-1 overflow-y-auto px-7 pb-7">
@@ -299,26 +317,20 @@
 						</div>
 					</Tabs.Content>
 
-					<Tabs.Content value="keyboard" class="outline-none">
-						<div class="flex flex-col gap-6">
-						{#snippet leaderCtl()}
-							<Segmented class="w-80" label="Leader key" options={LEADERS} value={settings.leaderKey} onchange={(leaderKey: LeaderKey) => settings.set({ leaderKey })} />
-						{/snippet}
+					<Tabs.Content value="keyboard" class="min-w-0 outline-none">
+						<div class="flex min-w-0 flex-col gap-6">
 						{#snippet vimListCtl()}
 							<Switch id="setting-vimKeys" checked={settings.vimKeys} onCheckedChange={(vimKeys) => settings.set({ vimKeys })} />
 						{/snippet}
 						{#snippet vimEditorCtl()}
 							<Switch id="setting-editorVim" checked={settings.editorVim} onCheckedChange={(editorVim) => settings.set({ editorVim })} />
 						{/snippet}
-						{#snippet leaderRows()}
-							{@render row("Leader key", "Then one key opens a menu of actions. Ctrl+Shift shortcuts always work.", leaderCtl)}
-						{/snippet}
 						{#snippet vimRows()}
 							{@render row("Vim keys in lists", "j k h l, gg G and Ctrl+D/U in the host list, file tree and palette.", vimListCtl, "setting-vimKeys")}
 							{@render row("Vim mode in the editor", ":w saves. Ctrl+O stays vim's jump back.", vimEditorCtl, "setting-editorVim")}
 						{/snippet}
-						{@render group("Leader", leaderRows)}
 						{@render group("Vim", vimRows)}
+						<ShortcutsEditor />
 						</div>
 					</Tabs.Content>
 

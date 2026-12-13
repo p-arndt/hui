@@ -27,6 +27,10 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	keybindings, err := services.NewKeybindingsService()
+	if err != nil {
+		log.Fatal(err)
+	}
 
 	app := application.New(application.Options{
 		Name:        "hui",
@@ -35,6 +39,7 @@ func main() {
 			application.NewService(services.NewHostService(st)),
 			application.NewService(sessions),
 			application.NewService(updates),
+			application.NewService(keybindings),
 		},
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),

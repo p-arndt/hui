@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { keys } from "$lib/keys.svelte";
 	import { fly, fade } from "svelte/transition";
 	import { flip } from "svelte/animate";
 	import { prefersReducedMotion } from "svelte/motion";
@@ -186,7 +187,7 @@
 				<button
 					type="button"
 					aria-label="Close {tab.title}"
-					title="Close tab (Ctrl+Shift+W)"
+					title={keys.label("tab.close") ? `Close tab (${keys.label("tab.close")})` : "Close tab"}
 					class={cn(
 						"flex size-5 shrink-0 items-center justify-center rounded-md text-muted-foreground opacity-0 transition-[opacity,background-color,color] duration-(--dur-micro) group-hover:opacity-100 hover:bg-hover hover:text-foreground focus-visible:opacity-100",
 						active && "opacity-100",
@@ -210,7 +211,7 @@
 	<div class="flex shrink-0 items-center gap-0.5 [--wails-draggable:no-drag]">
 		<IconButton
 			label={current ? `New shell on ${current}` : "New shell"}
-			shortcut="Ctrl+Shift+T"
+			shortcut={keys.label("tab.new-shell")}
 			disabled={!current}
 			onclick={() => current && ws.openShell(current)}
 		>

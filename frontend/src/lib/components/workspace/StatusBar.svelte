@@ -8,7 +8,7 @@
 	import { Separator } from "$lib/components/ui/separator";
 	import StatusDot from "$lib/components/common/StatusDot.svelte";
 	import { keys, type Zone } from "$lib/keys.svelte";
-	import { LEADER_LABEL, settings } from "$lib/state/settings.svelte";
+	import { settings } from "$lib/state/settings.svelte";
 	import { isCancelled, ws } from "$lib/state/workspace.svelte";
 	import { humanSize } from "$lib/components/files/format";
 	import { addressOf } from "$lib/status";
@@ -31,7 +31,7 @@
 	const hint = $derived.by(() => {
 		const z = keys.zone;
 		if (!z || ((z === "hosts" || z === "files") && !settings.vimKeys)) return "";
-		const leader = z === "terminal" && settings.leaderKey !== "off" ? ` · ${LEADER_LABEL[settings.leaderKey]} leader` : "";
+		const leader = z === "terminal" && keys.leaderLabel ? ` · ${keys.leaderLabel} leader` : "";
 		return HINT[z] + leader;
 	});
 
@@ -136,7 +136,7 @@
 			class="flex shrink-0 items-center gap-1.5 text-muted-foreground transition-colors duration-(--dur-micro) [--wails-draggable:no-drag] hover:text-foreground"
 			onclick={() => (ws.paletteOpen = true)}
 		>
-			<Kbd>Ctrl+Shift+P</Kbd>
+			{#if keys.label("app.palette")}<Kbd>{keys.label("app.palette")}</Kbd>{/if}
 			<span>palette</span>
 		</button>
 	</div>

@@ -4,13 +4,15 @@
 const KEY = "hui.settings";
 
 export type CursorStyle = "block" | "bar" | "underline";
-export type LeaderKey = "ctrl+o" | "ctrl+space" | "ctrl+b" | "off";
-export const LEADER_LABEL: Record<LeaderKey, string> = {
-  "ctrl+o": "Ctrl+O",
-  "ctrl+space": "Ctrl+Space",
-  "ctrl+b": "Ctrl+B",
-  off: "Off",
-};
+
+/** One action's rebinding; a missing field keeps that part's default, an empty list unbinds it. */
+export interface ShortcutOverride {
+  /** Direct combos, e.g. "ctrl+shift+t". */
+  keys?: string[];
+  /** Keys after the leader, e.g. "n". */
+  chord?: string[];
+}
+export type ShortcutOverrides = Record<string, ShortcutOverride>;
 
 /** activity: open tabs on top of the host list; compact: the host list only. */
 export type SidebarStyle = "activity" | "compact";
@@ -31,8 +33,12 @@ export interface Settings {
   vimKeys: boolean;
   /** Vim mode in the built-in editor (:w saves). */
   editorVim: boolean;
-  /** The leader chord; "off" leaves only the Ctrl+Shift shortcuts. */
-  leaderKey: LeaderKey;
+  /**
+   * Rebound shortcuts by action id (see keys.svelte.ts); only what differs from the defaults.
+   * Kept in keybindings.json, not here (see keybindings.svelte.ts); localStorage only ever held
+   * them before that file existed, and is read once to carry them over.
+   */
+  shortcuts: ShortcutOverrides;
   /** Whether the sidebar lists the open tabs above the hosts. */
   sidebarStyle: SidebarStyle;
   /** Save files in the built-in editor shortly after typing stops. */
@@ -48,7 +54,7 @@ export const settingsDefaults: Settings = {
   theme: "dark",
   vimKeys: true,
   editorVim: true,
-  leaderKey: "ctrl+o",
+  shortcuts: {},
   sidebarStyle: "activity",
   autoSave: false,
 };
@@ -64,12 +70,64 @@ function load(): Settings {
     s.vimKeys = s.vimKeys !== false;
     s.editorVim = s.editorVim !== false;
     s.autoSave = s.autoSave === true;
-    if (!(s.leaderKey in LEADER_LABEL)) s.leaderKey = "ctrl+o";
+    s.shortcuts = {};
     if (!SIDEBAR_STYLES.includes(s.sidebarStyle)) s.sidebarStyle = settingsDefaults.sidebarStyle;
     if (typeof s.editor !== "string" || !s.editor.trim()) s.editor = settingsDefaults.editor;
     return s;
   } catch {
     return { ...settingsDefaults };
+  }
+}
+
+/** Keeps only well-formed overrides: anything else in storage is dropped, not trusted. */
+function cleanOverrides(raw: unknown): ShortcutOverrides {
+  const out: ShortcutOverrides = {};
+  if (!raw || typeof raw !== "object") return out;
+  const strings = (v: unknown) => (Array.isArray(v) && v.every((x) => typeof x === "string") ? [...(v as string[])] : undefined);
+  for (const [id, o] of Object.entries(raw as Record<string, unknown>)) {
+    if (!o || typeof o !== "object") continue;
+    const keys = strings((o as ShortcutOverride).keys);
+    const chord = strings((o as ShortcutOverride).chord);
+    if (keys || chord) out[id] = { ...(keys ? { keys } : {}), ...(chord ? { chord } : {}) };
+  }
+  return out;
+}
+
+function storedLegacy(): ShortcutOverrides {
+  try {
+    return cleanOverrides(JSON.parse(localStorage.getItem(KEY) ?? "{}")?.shortcuts);
+  } catch {
+    return {};
+  }
+}
+
+/** Shortcuts as localStorage held them before keybindings.json; read once, for the move. */
+export function legacyShortcuts(): ShortcutOverrides {
+  const s = storedLegacy();
+  // Before shortcuts were rebindable, the leader was a choice of three; carry an old choice over.
+  const oldLeader = (() => {
+    try {
+      return JSON.parse(localStorage.getItem(KEY) ?? "{}")?.leaderKey as string | undefined;
+    } catch {
+      return undefined;
+    }
+  })();
+  if (!s.leader && oldLeader && oldLeader !== "ctrl+o") {
+    if (oldLeader === "off") s.leader = { keys: [] };
+    else if (oldLeader === "ctrl+space" || oldLeader === "ctrl+b") s.leader = { keys: [oldLeader] };
+  }
+  return s;
+}
+
+/** Drops the old copies once keybindings.json holds them. */
+export function clearLegacyShortcuts(): void {
+  try {
+    const raw = JSON.parse(localStorage.getItem(KEY) ?? "{}") ?? {};
+    delete raw.shortcuts;
+    delete raw.leaderKey;
+    localStorage.setItem(KEY, JSON.stringify(raw));
+  } catch {
+    // Nothing stored to clear.
   }
 }
 
@@ -82,16 +140,21 @@ class SettingsState implements Settings {
   theme = $state<"dark" | "light">(settingsDefaults.theme);
   vimKeys = $state(settingsDefaults.vimKeys);
   editorVim = $state(settingsDefaults.editorVim);
-  leaderKey = $state<LeaderKey>(settingsDefaults.leaderKey);
+  shortcuts = $state<ShortcutOverrides>({});
   sidebarStyle = $state<SidebarStyle>(settingsDefaults.sidebarStyle);
   autoSave = $state(settingsDefaults.autoSave);
 
+  /** Called with every shortcut change made in the app; keybindings.svelte.ts writes the file. */
+  onShortcuts: ((s: ShortcutOverrides) => void) | null = null;
+
   constructor() {
-    Object.assign(this, load());
+    // Shortcuts start at the defaults and arrive from keybindings.json a moment later.
+    Object.assign(this, { ...load(), shortcuts: {} });
   }
 
   set(patch: Partial<Settings>): void {
     Object.assign(this, patch);
+    if (patch.shortcuts) this.onShortcuts?.($state.snapshot(this.shortcuts));
     const saved: Settings = {
       fontSize: this.fontSize,
       cursorStyle: this.cursorStyle,
@@ -101,11 +164,19 @@ class SettingsState implements Settings {
       theme: this.theme,
       vimKeys: this.vimKeys,
       editorVim: this.editorVim,
-      leaderKey: this.leaderKey,
+      shortcuts: {},
       sidebarStyle: this.sidebarStyle,
       autoSave: this.autoSave,
     };
-    localStorage.setItem(KEY, JSON.stringify(saved));
+    // What an older hui stored for shortcuts is left as found, until keybindings.json takes it over.
+    let legacy: { shortcuts?: unknown; leaderKey?: unknown } = {};
+    try {
+      const prev = JSON.parse(localStorage.getItem(KEY) ?? "{}") ?? {};
+      legacy = { shortcuts: prev.shortcuts, leaderKey: prev.leaderKey };
+    } catch {
+      // Unreadable: nothing to keep.
+    }
+    localStorage.setItem(KEY, JSON.stringify({ ...saved, ...legacy }));
   }
 
   apply(root: HTMLElement): void {

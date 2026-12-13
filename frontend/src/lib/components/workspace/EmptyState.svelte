@@ -6,6 +6,7 @@
 	import { Kbd } from "$lib/components/ui/kbd";
 	import StatusDot from "$lib/components/common/StatusDot.svelte";
 	import { addressOf } from "$lib/status";
+	import { keys } from "$lib/keys.svelte";
 
 	/** Pinned hosts first, then the most recently used. */
 	const recent = $derived(
@@ -14,12 +15,14 @@
 			.slice(0, 5),
 	);
 
-	const hints = [
-		{ keys: "Ctrl+Shift+P", label: "Command palette" },
-		{ keys: "Ctrl+Shift+T", label: "New shell" },
-		{ keys: "Ctrl+Shift+F", label: "Files" },
-		{ keys: "Ctrl+Tab", label: "Next tab" },
-	];
+	const hints = $derived(
+		[
+			{ keys: keys.label("app.palette"), label: "Command palette" },
+			{ keys: keys.label("tab.new-shell"), label: "New shell" },
+			{ keys: keys.label("tab.files"), label: "Files" },
+			{ keys: keys.label("tab.next"), label: "Next tab" },
+		].filter((h) => h.keys),
+	);
 </script>
 
 <div class="flex h-full flex-col items-center justify-center px-10 pb-[10vh]">

@@ -24,6 +24,11 @@ export const ConnStatus = "conn:status";
 export const FilesDropped = "files:dropped";
 
 /**
+ * Name of the custom event "keybindings:changed".
+ */
+export const KeybindingsChanged = "keybindings:changed";
+
+/**
  * Name of the custom event "shell:data".
  */
 export const ShellData = "shell:data";
