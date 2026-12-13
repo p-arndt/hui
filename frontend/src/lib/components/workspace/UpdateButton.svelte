@@ -56,7 +56,7 @@
 			</Dialog.Description>
 		</Dialog.Header>
 		{#if updater.error}
-			<p role="alert" class="rounded-md border border-bad/30 bg-bad-soft px-2.5 py-2 text-xs break-words text-bad">
+			<p role="alert" class="rounded-lg bg-bad/[0.08] px-2.5 py-2 text-xs break-words text-bad">
 				{updater.error}
 			</p>
 		{/if}

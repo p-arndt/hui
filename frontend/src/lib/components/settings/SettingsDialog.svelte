@@ -129,7 +129,7 @@
 
 {#snippet group(title: string, rows: Snippet)}
 	<section class="flex flex-col gap-2">
-		<h3 class="px-1 text-[11px] font-medium tracking-[0.08em] text-muted-foreground/80 uppercase">{title}</h3>
+		<h3 class="section-label px-1">{title}</h3>
 		<div class="rounded-xl bg-foreground/[0.035] ring-1 ring-foreground/[0.04]">{@render rows()}</div>
 	</section>
 {/snippet}
@@ -221,7 +221,7 @@
 
 						<section class="flex flex-col gap-2">
 							<div class="flex items-baseline justify-between gap-3 px-1">
-								<h3 class="text-[11px] font-medium tracking-[0.08em] text-muted-foreground/80 uppercase">Background</h3>
+								<h3 class="section-label">Background</h3>
 								<span class="text-[12px] text-muted-foreground">
 									The accent colour follows it.
 								</span>
@@ -282,7 +282,7 @@
 								min="500"
 								max="100000"
 								step="500"
-								class="measured h-8 w-28 rounded-md border-0 bg-foreground/[0.05] px-2.5 text-right text-[13px] shadow-none transition-shadow duration-(--dur-micro) focus-visible:ring-1 focus-visible:ring-signal/40"
+								class="measured w-28 text-right"
 								value={settings.scrollback}
 								onchange={setScrollback}
 							/>

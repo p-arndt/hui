@@ -11,6 +11,7 @@
 	import type { Snippet } from "svelte";
 	import { Button, type ButtonProps } from "$lib/components/ui/button";
 	import { Kbd } from "$lib/components/ui/kbd";
+	import { cn } from "$lib/utils";
 	import * as Tooltip from "$lib/components/ui/tooltip";
 
 	let {
@@ -41,7 +42,7 @@
 <Tooltip.Root bind:open {onOpenChange}>
 	<Tooltip.Trigger bind:ref={trigger}>
 		{#snippet child({ props })}
-			<Button {...props} {...rest} {variant} {size} aria-label={label}>
+			<Button {...props} {...rest} class={cn("hover:bg-hover hover:text-foreground", rest.class)} {variant} {size} aria-label={label}>
 				{@render children()}
 			</Button>
 		{/snippet}

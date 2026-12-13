@@ -19,6 +19,7 @@
 	import * as Dialog from "$lib/components/ui/dialog";
 	import { Button } from "$lib/components/ui/button";
 	import { Kbd } from "$lib/components/ui/kbd";
+	import { keys } from "$lib/keys.svelte";
 	import StatusDot from "$lib/components/common/StatusDot.svelte";
 	import { addressOf } from "$lib/status";
 	import { ws, type TabKind } from "$lib/state/workspace.svelte";
@@ -33,6 +34,8 @@
 		detail?: string;
 		/** What Enter does, shown on the selected row. */
 		hint?: string;
+		/** Keybinding id: the row shows the shortcut that runs the same action. */
+		keyId?: string;
 		icon: typeof SearchIcon;
 		/** Hosts: a status dot for the connection state. */
 		status?: string;
@@ -49,7 +52,18 @@
 		Actions: "Actions",
 	};
 
-	const TAB_ICONS: Record<TabKind, typeof SearchIcon> = {
+	/** Palette actions that already have a keybinding; the row shows its current shortcut. */
+const ACTION_KEY_IDS: Partial<Record<string, string>> = {
+	settings: "app.settings",
+	sidebar: "layout.sidebar",
+	"shell-here": "tab.new-shell",
+	"files-here": "tab.files",
+	"close-tab": "tab.close",
+	disconnect: "host.disconnect",
+	reconnect: "host.reconnect",
+};
+
+const TAB_ICONS: Record<TabKind, typeof SearchIcon> = {
 		shell: SquareTerminalIcon,
 		files: FolderOpenIcon,
 		editor: FileTextIcon,
@@ -146,7 +160,7 @@
 		}
 
 		const action = (key: string, label: string, icon: typeof SearchIcon, run: () => void, detail?: string) =>
-			actions.push({ key: `action:${key}`, kind: "Actions", label, detail, hint: "Run", icon, run });
+			actions.push({ key: `action:${key}`, kind: "Actions", label, detail, hint: "Run", icon, run, keyId: ACTION_KEY_IDS[key] });
 
 		action("new-host", "New host", PlusIcon, () => ws.editHost(null));
 		action("import", "Import ~/.ssh/config", DownloadIcon, () => void ws.importConfig());
@@ -250,7 +264,7 @@
 		onCloseAutoFocus={restoreFocus}
 	>
 		<Dialog.Title class="sr-only">Command palette</Dialog.Title>
-		<div class="flex items-center gap-3 border-b px-4">
+		<div class="relative flex items-center gap-3 px-4 after:absolute after:inset-x-4 after:bottom-0 after:h-px after:bg-foreground/[0.06]">
 			<SearchIcon class="size-4 shrink-0 text-muted-foreground" />
 			<!-- svelte-ignore a11y_autofocus -->
 			<input
@@ -275,7 +289,7 @@
 			<div
 				aria-hidden="true"
 				class={[
-					"pointer-events-none absolute inset-x-1.5 z-0 rounded-lg bg-hover transition-[top,height,opacity] duration-150 ease-out",
+					"pointer-events-none absolute inset-x-1.5 z-0 rounded-lg bg-hover transition-[top,height,opacity] duration-(--dur-micro) ease-(--ease-out)",
 					!indicator.on && "opacity-0",
 				]}
 				style="top: {indicator.top}px; height: {indicator.height}px"
@@ -284,7 +298,7 @@
 				{@const Icon = item.icon}
 				{@const active = index === selected}
 				{#if index === 0 || results[index - 1].kind !== item.kind}
-					<div class="px-2.5 pt-3 pb-1 text-xs font-medium text-muted-foreground" role="presentation">
+					<div class="section-label px-2.5 pt-3 pb-1" role="presentation">
 						{GROUP_TITLES[item.kind]}
 					</div>
 				{/if}
@@ -315,6 +329,9 @@
 							{item.hint}<Kbd>↵</Kbd>
 						</span>
 					{/if}
+					{#if item.keyId && keys.label(item.keyId)}
+						<Kbd class="shrink-0">{keys.label(item.keyId)}</Kbd>
+					{/if}
 				</button>
 			{:else}
 				<div class="px-3 py-10 text-center text-[13px] text-muted-foreground">
@@ -325,9 +342,7 @@
 				</div>
 			{/each}
 		</div>
-		<div class="flex items-center gap-4 border-t px-4 py-2 text-xs text-muted-foreground">
-			<span class="flex items-center gap-1.5"><Kbd>↑</Kbd><Kbd>↓</Kbd> navigate</span>
-			<span class="flex items-center gap-1.5"><Kbd>↵</Kbd> open</span>
+		<div class="relative flex items-center gap-4 px-4 py-2 text-xs text-muted-foreground before:absolute before:inset-x-4 before:top-0 before:h-px before:bg-foreground/[0.06]">
 			<span class="flex items-center gap-1.5"><Kbd>esc</Kbd> close</span>
 		</div>
 	</Dialog.Content>

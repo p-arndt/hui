@@ -41,7 +41,7 @@
   {/if}
 
   {#if !revealed}
-    <div class={cn("absolute inset-0 z-10", frame)} out:fade={{ duration: reduce ? 0 : 320, easing: cubicOut }}>
+    <div class={cn("absolute inset-0 z-10", frame)} out:fade={{ duration: reduce ? 0 : 220, easing: cubicOut }}>
       <Connecting {tab} />
     </div>
   {/if}
@@ -50,14 +50,14 @@
 <style>
   .shell {
     transition:
-      opacity 560ms var(--ease-out),
-      transform 560ms var(--ease-out),
-      filter 560ms var(--ease-out);
+      opacity var(--dur-long) var(--ease-out),
+      transform var(--dur-long) var(--ease-out),
+      filter var(--dur-long) var(--ease-out);
   }
   .concealed {
     opacity: 0;
-    transform: scale(0.985);
-    filter: blur(6px);
+    transform: scale(0.99);
+    filter: blur(4px);
   }
 
   @media (prefers-reduced-motion: reduce) {

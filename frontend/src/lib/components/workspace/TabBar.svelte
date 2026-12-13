@@ -23,8 +23,6 @@
 	let { groupId }: { groupId: string } = $props();
 
 	let strip = $state<HTMLDivElement | null>(null);
-	/** Sliding underline under the active tab, in strip coordinates. */
-	let indicator = $state({ x: 0, w: 0, on: false });
 
 	const tabs = $derived(ws.groupTabs(groupId));
 	const activeId = $derived(ws.groups[groupId]?.activeId ?? null);
@@ -34,19 +32,14 @@
 	/** Insertion point shown while a dragged tab hovers this bar. */
 	const dropIndex = $derived(drag.bar?.groupId === groupId ? drag.bar.index : null);
 
-	// Keep the underline and the active tab in sync with the layout.
+	// Keep the active tab in view when the layout changes.
 	$effect(() => {
 		void tabs;
 		const id = activeId;
+		if (!id) return;
 		void tick().then(() => {
-			if (!strip || !id) {
-				indicator = { ...indicator, on: false };
-				return;
-			}
-			const el = strip.querySelector<HTMLElement>(`[data-tab-id="${CSS.escape(id)}"]`);
-			if (!el) return;
-			indicator = { x: el.offsetLeft, w: el.offsetWidth, on: true };
-			el.scrollIntoView({ block: "nearest", inline: "nearest" });
+			const el = strip?.querySelector<HTMLElement>(`[data-tab-id="${CSS.escape(id)}"]`);
+			el?.scrollIntoView({ block: "nearest", inline: "nearest" });
 		});
 	});
 
@@ -112,7 +105,7 @@
 	}
 </script>
 
-<div class="flex h-10 shrink-0 items-center gap-1 border-b pr-1.5 pl-1.5">
+<div class="flex h-10 shrink-0 items-center gap-1 pr-1.5 pl-1.5">
 	<div
 		bind:this={strip}
 		role="tablist"
@@ -129,9 +122,9 @@
 				data-tab-id={tab.id}
 				role="presentation"
 				draggable="true"
-				in:fly={{ y: 4, duration: reduce ? 0 : 180 }}
-				out:fade={{ duration: reduce ? 0 : 100 }}
-				animate:flip={{ duration: reduce ? 0 : 200 }}
+				in:fly={{ y: 4, duration: reduce ? 0 : 220 }}
+				out:fade={{ duration: reduce ? 0 : 120 }}
+				animate:flip={{ duration: reduce ? 0 : 220 }}
 				ondragstart={(e) => onDragStart(e, tab)}
 				ondragend={endDrag}
 				ondragover={(e) => onTabDragOver(e, index)}
@@ -140,10 +133,9 @@
 					"group relative flex h-7 max-w-64 shrink-0 items-center gap-1.5 rounded-lg pr-0.5 pl-2.5 text-[13px] transition-[background-color,color,box-shadow] duration-(--dur-micro) [--wails-draggable:no-drag]",
 					// The lifted pill marks the focused group's tab. An unfocused group keeps its active
 					// tab visible, just quieter, and drops the lift so only one pill reads as current.
-					active && focused &&
-						"bg-foreground/[0.09] text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.25),inset_0_1px_0_rgb(255_255_255/0.05)]",
+					active && focused && "bg-foreground/[0.09] text-foreground shadow-(--shadow-raise)",
 					active && !focused && "bg-foreground/[0.05] text-foreground/70",
-					!active && "text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground",
+					!active && "text-muted-foreground hover:bg-hover hover:text-foreground",
 					drag.tabId === tab.id && "opacity-50",
 				)}
 			>
@@ -175,14 +167,15 @@
 				{#if tab.exited && tab.kind !== "files"}
 					<button
 						type="button"
-						class="flex h-5 shrink-0 items-center gap-1 rounded-md px-1.5 text-xs text-signal-text transition-[background-color] duration-(--dur-micro) hover:bg-foreground/[0.06]"
+						class="flex size-5 shrink-0 items-center justify-center rounded-md text-signal-text transition-[background-color] duration-(--dur-micro) hover:bg-hover"
 						title="Reconnect to {tab.alias}"
+						aria-label="Reconnect to {tab.alias}"
 						onclick={(e) => {
 							e.stopPropagation();
 							void ws.reconnect(tab.alias);
 						}}
 					>
-						<RotateCwIcon class="size-3" />Reconnect
+						<RotateCwIcon class="size-3.5" />
 					</button>
 				{/if}
 
@@ -191,23 +184,15 @@
 					aria-label="Close {tab.title}"
 					title={keys.label("tab.close") ? `Close tab (${keys.label("tab.close")})` : "Close tab"}
 					class={cn(
-						"flex size-5 shrink-0 items-center justify-center rounded-md text-muted-foreground opacity-0 transition-[opacity,background-color,color] duration-(--dur-micro) group-hover:opacity-100 hover:bg-foreground/[0.08] hover:text-foreground focus-visible:opacity-100",
+						"flex size-5 shrink-0 items-center justify-center rounded-md text-muted-foreground opacity-0 transition-[opacity,background-color,color] duration-(--dur-micro) group-hover:opacity-100 hover:bg-hover hover:text-foreground focus-visible:opacity-100",
 						active && "opacity-100",
 					)}
 					onclick={() => ws.closeTab(tab.id)}
 				>
-					<XIcon class="size-3" />
+					<XIcon class="size-3.5" />
 				</button>
 			</div>
 		{/each}
-
-		{#if indicator.on && focused}
-			<span
-				class="pointer-events-none absolute bottom-0 left-0 h-0.5 rounded-full bg-signal transition-transform duration-200 ease-out"
-				style="width: {indicator.w}px; transform: translateX({indicator.x}px)"
-				aria-hidden="true"
-			></span>
-		{/if}
 	</div>
 
 	<div class="flex shrink-0 items-center gap-0.5 [--wails-draggable:no-drag]">
@@ -215,7 +200,7 @@
 			label={current ? `New shell on ${current}` : "New shell"}
 			shortcut={keys.label("tab.new-shell")}
 			disabled={!current}
-			class="text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground"
+			class="text-muted-foreground hover:bg-hover hover:text-foreground"
 			onclick={() => current && ws.openShell(current)}
 		>
 			<PlusIcon />
@@ -230,7 +215,7 @@
 						variant="ghost"
 						aria-label="More actions"
 						title="More actions"
-						class="text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground"
+						class="text-muted-foreground hover:bg-hover hover:text-foreground"
 					>
 						<ChevronDownIcon />
 					</Button>

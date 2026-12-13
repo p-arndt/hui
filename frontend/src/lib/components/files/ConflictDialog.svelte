@@ -32,7 +32,7 @@
         {/if}
       </Dialog.Description>
     </Dialog.Header>
-    <div class="measured max-h-40 overflow-auto rounded-md bg-muted px-3 py-2 text-xs break-all">
+    <div class="measured max-h-40 overflow-auto rounded-xl bg-foreground/[0.035] px-3 py-2 text-xs break-all">
       {#each shown as name (name)}
         <div class="truncate">{name}</div>
       {/each}
@@ -41,9 +41,9 @@
       {/if}
     </div>
     <Dialog.Footer>
-      <Button variant="ghost" onclick={() => onchoose("cancel")}>Cancel</Button>
-      <Button variant="secondary" onclick={() => onchoose("skip")}>Skip existing</Button>
-      <Button variant="destructive" onclick={() => onchoose("overwrite")}>Overwrite</Button>
+      <Button size="sm" variant="ghost" onclick={() => onchoose("cancel")}>Cancel</Button>
+      <Button size="sm" variant="secondary" onclick={() => onchoose("skip")}>Skip existing</Button>
+      <Button size="sm" variant="destructive" onclick={() => onchoose("overwrite")}>Overwrite</Button>
     </Dialog.Footer>
   </Dialog.Content>
 </Dialog.Root>

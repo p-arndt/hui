@@ -206,7 +206,7 @@
      the JSON editor would otherwise push the whole section past the dialog's edge. -->
 <section class="flex min-w-0 flex-col gap-3">
 	<div class="flex items-center gap-3 px-1">
-		<h3 class="flex-1 text-[11px] font-medium tracking-[0.08em] text-muted-foreground/80 uppercase">Shortcuts</h3>
+		<h3 class="section-label flex-1">Shortcuts</h3>
 		{#if view === "table"}
 			<Button variant="ghost" size="sm" class="h-7 shrink-0 px-2 text-xs" disabled={!Object.keys(settings.shortcuts).length} onclick={resetAll}>
 				Reset all
@@ -289,7 +289,7 @@
 				<span></span>
 			</div>
 			{#each GROUPS as g (g)}
-				<div class="px-4 pt-3 pb-1 text-[10.5px] font-medium tracking-[0.08em] text-muted-foreground/80 uppercase">{g}</div>
+				<div class="section-label px-4 pt-3 pb-1">{g}</div>
 				{#each keys.actions.filter((a: Action) => a.group === g) as a (a.id)}
 					<div class={["group/row grid min-h-11 items-center gap-x-4 px-4 py-1.5 transition-colors duration-(--dur-micro) hover:bg-foreground/[0.05]", cols]}>
 						<div class="min-w-0">
@@ -317,7 +317,7 @@
 				{/each}
 			{/each}
 			<!-- Shown so the table is the whole keyboard, but not rebindable: see the note below. -->
-			<div class="px-4 pt-3 pb-1 text-[10.5px] font-medium tracking-[0.08em] text-muted-foreground/80 uppercase">Built in</div>
+			<div class="section-label px-4 pt-3 pb-1">Built in</div>
 			{#each BUILT_IN as b (b.label)}
 				<div class={["grid min-h-10 items-center gap-x-4 px-4 py-1.5", cols]}>
 					<div class="min-w-0" title={b.note}>

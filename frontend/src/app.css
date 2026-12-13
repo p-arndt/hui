@@ -121,8 +121,14 @@
 	outline: 2px solid var(--color-focus);
 	outline-offset: 2px;
 }
-:is(input, textarea, select, [role='grid'], [role='tab']):focus-visible {
+:is([role='grid'], [role='tab']):focus-visible {
 	outline-offset: -2px;
+}
+/* Fields sit on tonal fills; a full-strength 2px ring inside them is louder than the text.
+ * The :not() only lifts specificity above the global rule's. */
+:is(input, textarea, select):focus-visible:not(.cm-content) {
+	outline: 1.5px solid color-mix(in oklab, var(--color-focus) 70%, transparent);
+	outline-offset: -1px;
 }
 /* The palette's field is the only thing in its panel that takes text, focus is a given there. */
 [data-palette-input]:focus-visible {
@@ -135,6 +141,26 @@
 		font-family: var(--font-outlier);
 		font-variant-numeric: tabular-nums slashed-zero;
 	}
+	/* Headings over a group of rows: sidebar sections, palette groups, settings sections. */
+	.section-label {
+		font-size: 11px;
+		font-weight: 500;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: color-mix(in oklab, var(--color-muted) 80%, transparent);
+	}
+	/* Everything that floats over the window shares one surface: no drawn border, a lit top
+	 * edge and a soft drop shadow. */
+	.popover-surface {
+		border-color: transparent;
+		background: var(--color-paper-2);
+		box-shadow: var(--shadow-float);
+	}
+}
+
+.dark:not([data-background='none']) .popover-surface {
+	background: color-mix(in oklab, var(--color-paper-2) 88%, transparent);
+	backdrop-filter: blur(24px) saturate(1.5);
 }
 
 /* Each backdrop brings its own accent hue, so selection and focus belong to the
@@ -312,7 +338,7 @@ html:not(.dark)[data-background='custom'] .header-art .custom-art {
 	/* Opaque control fills turn into dark boxes on glass; light and shade in white and black
 	 * keep the art's colour. The shadcn aliases resolve on :root, so they are set again here. */
 	--color-paper-2: rgb(255 255 255 / 0.1);
-	--color-hover: rgb(255 255 255 / 0.14);
+	--color-hover: rgb(255 255 255 / 0.07);
 	--color-rule: rgb(255 255 255 / 0.11);
 	--color-rule-2: rgb(255 255 255 / 0.2);
 	--color-field-edge: rgb(255 255 255 / 0.24);
@@ -323,7 +349,7 @@ html:not(.dark)[data-background='custom'] .header-art .custom-art {
 	/* Resolved here, before the glass card swaps them, so grids and editors can take the
 	 * solid colours back: their sticky headers must not let rows show through. */
 	--solid-paper-2: var(--color-paper-2);
-	--solid-hover: var(--color-hover);
+	--solid-hover: var(--color-hover-solid);
 	--solid-rule: var(--color-rule);
 	--solid-rule-2: var(--color-rule-2);
 }

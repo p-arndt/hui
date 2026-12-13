@@ -54,7 +54,7 @@
     in:fly={{ y: prefersReducedMotion.current ? 0 : 8, duration: 160 }}
     out:fade={{ duration: 90 }}
   >
-    <div class="palette pointer-events-auto w-full max-w-[680px] rounded-xl border bg-popover p-3 shadow-lg">
+    <div class="palette popover-surface pointer-events-auto w-full max-w-[680px] rounded-xl p-3">
       <div class="mb-2 flex items-center gap-2 px-1 text-xs text-muted-foreground">
         <Kbd>{leader}</Kbd>
         <span>then</span>
@@ -85,7 +85,7 @@
     <div class="grid gap-6 sm:grid-cols-3">
       {#each CARD as group (group.title)}
         <section>
-          <h3 class="mb-2 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">{group.title}</h3>
+          <h3 class="section-label mb-2">{group.title}</h3>
           <dl class="grid gap-1.5 text-[13px]">
             {#each group.rows as [ks, label] (label)}
               {#if group.title !== "In lists" || settings.vimKeys || !/^[jhg]|Ctrl\+D/.test(ks[0])}

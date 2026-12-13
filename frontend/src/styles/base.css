@@ -14,6 +14,33 @@ body {
 html {
 	scrollbar-color: var(--color-rule-2) transparent;
 }
+/* Thin, rounded thumbs that only firm up on hover; the transparent border insets the thumb. */
+* {
+	scrollbar-width: thin;
+}
+::-webkit-scrollbar {
+	width: 10px;
+	height: 10px;
+}
+::-webkit-scrollbar-track {
+	background: transparent;
+}
+::-webkit-scrollbar-thumb {
+	border: 3px solid transparent;
+	border-radius: 999px;
+	background-clip: padding-box;
+	background-color: color-mix(in oklab, var(--color-ink) 16%, transparent);
+}
+::-webkit-scrollbar-thumb:hover {
+	background-color: color-mix(in oklab, var(--color-ink) 30%, transparent);
+}
+::-webkit-scrollbar-corner {
+	background: transparent;
+}
+/* One stroke weight for every icon; lucide's default 2 reads heavy next to 13px text. */
+.lucide-icon {
+	stroke-width: 1.75;
+}
 body {
 	margin: 0;
 	background: var(--color-paper);
@@ -28,14 +55,7 @@ body {
 ::selection {
 	background: var(--syntax-selection);
 }
-:focus-visible {
-	outline: 2px solid var(--color-focus);
-	outline-offset: 2px;
-}
-input:focus-visible,
-textarea:focus-visible,
-select:focus-visible,
-[role='grid']:focus-visible,
+/* Focus rings live in app.css, unlayered, so no utility can remove them. */
 [role='treeitem']:focus-visible {
 	outline-offset: -2px;
 }

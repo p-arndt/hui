@@ -45,7 +45,7 @@ get along, so we shut typescript up by casting `value` to `never`.
 			<SliderPrimitive.Thumb
 				data-slot="slider-thumb"
 				index={thumb.index}
-				class="ring-signal/30 relative size-3.5 rounded-full bg-foreground shadow-[0_1px_3px_rgb(0_0_0/0.4)] transition-[color,box-shadow] after:absolute after:-inset-2 hover:ring-3 focus-visible:ring-3 focus-visible:outline-hidden active:ring-3 block shrink-0 select-none disabled:pointer-events-none disabled:opacity-50"
+				class="ring-signal/30 relative size-3.5 rounded-full bg-white shadow-(--shadow-raise) transition-[color,box-shadow] after:absolute after:-inset-2 hover:ring-3 active:ring-3 block shrink-0 select-none disabled:pointer-events-none disabled:opacity-50"
 			/>
 		{/each}
 	{/snippet}

@@ -18,6 +18,8 @@
 	--ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 	--dur-micro: 120ms;
 	--dur-short: 220ms;
+	/* Reveals and panel changes, the slowest the UI ever moves. */
+	--dur-long: 320ms;
 
 	--z-dropdown: 100;
 	--z-modal: 400;
@@ -29,8 +31,11 @@
 	/* raised: menus, dialogs, popovers */
 	--color-paper-2: oklch(99.4% 0.003 85);
 	/* work: the editor and the result grid */
-	--color-paper-3: oklch(99.5% 0.002 85);
-	--color-hover: oklch(92.6% 0.009 85);
+	--color-paper-3: oklch(98.2% 0.003 85);
+	/* Hover is a tint of ink, so it reads the same on chrome, glass and raised surfaces. */
+	--color-hover: color-mix(in oklab, var(--color-ink) 6%, transparent);
+	/* Opaque twin for sticky headers, which must not let rows show through. */
+	--color-hover-solid: oklch(92.6% 0.009 85);
 
 	--color-ink: oklch(19% 0.01 60);
 	--color-ink-2: oklch(32% 0.01 60);
@@ -81,6 +86,13 @@
 	--rule-hair: 1px;
 
 	--shadow-panel: 0 1px 2px oklch(19% 0.01 60 / 6%), 0 0 0 1px oklch(19% 0.01 60 / 3%);
+	/* A control lifted off its track: the active segment, the focused tab, a switch thumb. */
+	--shadow-raise: 0 1px 2px rgb(0 0 0 / 0.12), 0 0 0 1px rgb(0 0 0 / 0.05);
+	/* Anything floating over the window: menus, tooltips, dialogs, toasts. */
+	--shadow-float:
+		inset 0 1px 0 rgb(255 255 255 / 0.7),
+		0 0 0 1px rgb(0 0 0 / 0.07),
+		0 12px 32px -8px rgb(0 0 0 / 0.2);
 }
 
 .dark {
@@ -89,7 +101,8 @@
 	--color-paper: oklch(15.5% 0.008 260);
 	--color-paper-2: oklch(22.5% 0.01 260);
 	--color-paper-3: oklch(19% 0.009 260);
-	--color-hover: oklch(25% 0.011 260);
+	--color-hover: color-mix(in oklab, var(--color-ink) 7%, transparent);
+	--color-hover-solid: oklch(25% 0.011 260);
 
 	--color-ink: oklch(95% 0.005 250);
 	--color-ink-2: oklch(83% 0.008 250);
@@ -127,4 +140,9 @@
 	--syntax-selection: oklch(68% 0.15 264 / 26%);
 
 	--shadow-panel: 0 1px 3px oklch(5% 0.006 260 / 45%);
+	--shadow-raise: 0 1px 3px rgb(0 0 0 / 0.3), 0 0 0 1px rgb(0 0 0 / 0.08), inset 0 1px 0 rgb(255 255 255 / 0.06);
+	--shadow-float:
+		inset 0 1px 0 rgb(255 255 255 / 0.06),
+		0 0 0 1px rgb(0 0 0 / 0.4),
+		0 12px 32px -8px rgb(0 0 0 / 0.6);
 }

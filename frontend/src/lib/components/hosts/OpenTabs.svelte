@@ -52,7 +52,7 @@
 
 {#if ws.tabs.length}
 	<section class="mb-2" aria-label="Open tabs">
-		<div class="flex h-6 items-center gap-1.5 px-2.5 text-[11px] font-medium tracking-[0.08em] text-muted-foreground/80 uppercase">
+		<div class="section-label flex h-6 items-center gap-1.5 px-2.5">
 			<span>Open</span>
 			<span class="measured ml-auto text-[10px] font-normal tabular-nums normal-case text-muted-foreground/60">{ws.tabs.length}</span>
 		</div>
@@ -81,7 +81,7 @@
 							tabindex={-1}
 							title={t.title}
 							class={cn(
-								"h-8 w-full justify-start gap-2 rounded-md pr-7 pl-6 text-[13px] font-normal text-ink-2 transition-colors duration-(--dur-micro) hover:bg-foreground/[0.05] hover:text-foreground",
+								"h-8 w-full justify-start gap-2 rounded-md pr-7 pl-6 text-[13px] font-normal text-ink-2 transition-colors duration-(--dur-micro) hover:bg-hover hover:text-foreground",
 								focused && "bg-foreground/[0.08] font-medium text-foreground hover:bg-foreground/[0.08]",
 								atCursor && (listFocused ? "bg-foreground/[0.05] text-foreground ring-1 ring-signal/40 ring-inset" : "bg-foreground/[0.05]"),
 								t.exited && "text-muted-foreground italic",

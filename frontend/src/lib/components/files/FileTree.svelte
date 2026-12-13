@@ -29,7 +29,7 @@
     onmenu: (node: TreeNode | null, ev: MouseEvent) => void;
   } = $props();
 
-  const ROW_HEIGHT = 22;
+  const ROW_HEIGHT = 24;
   const INDENT = 12;
   /** Left padding of a row at this depth. */
   const indent = (depth: number) => `${8 + depth * INDENT}px`;
@@ -201,13 +201,13 @@
 
 {#snippet newRow(depth: number)}
   {@const isFile = explorer.creatingKind === "file"}
-  <div class="relative flex h-[22px] items-center pr-2" style:padding-left={indent(depth)}>
-    <span class="size-4 shrink-0"></span>
+  <div class="relative mx-1 flex h-6 items-center pr-2" style:padding-left={indent(depth)}>
+    <span class="size-3.5 shrink-0"></span>
     {#if isFile}
-      <FilePlus class="mr-1.5 ml-0.5 size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
+      <FilePlus class="mr-1.5 ml-0.5 size-3.5 shrink-0 text-muted-foreground" />
       {@render nameInput("New file name", "File name")}
     {:else}
-      <Folder class="mr-1.5 ml-0.5 size-4 shrink-0 text-signal-text" strokeWidth={1.75} />
+      <Folder class="mr-1.5 ml-0.5 size-3.5 shrink-0 text-signal-text" />
       {@render nameInput("New folder name", "Folder name")}
     {/if}
   </div>
@@ -236,7 +236,10 @@
     data-drop-dir={node.isDir ? node.path : parentPath(node.path)}
     draggable={!explorer.editing}
     class={[
-      "row group/row relative flex h-[22px] cursor-pointer items-center pr-2 text-[13px] select-none",
+      "row group/row relative mx-1 flex h-6 cursor-pointer items-center rounded-md pr-2 text-[13px] select-none",
+      selected ? "bg-foreground/[0.08] text-foreground hover:bg-foreground/[0.08]" : "hover:bg-hover",
+      // The keyboard cursor, shown only while the tree itself has focus.
+      selected && focused && "ring-1 ring-signal/40 ring-inset",
       { selected, dropping: dropHover === node.path },
     ]}
     style:padding-left={indent(node.depth)}
@@ -252,16 +255,18 @@
     onkeydown={() => {}}
   >
     {#each { length: node.depth } as _, d (d)}
-      <span class="guide" style:left="calc({indent(d)} + 7px)"></span>
+      <span class="guide" style:left="calc({indent(d)} + 3px)"></span>
     {/each}
-    <span class="flex size-4 shrink-0 items-center justify-center">
+    {#if selected}
+      <span class="absolute inset-y-1 left-0 w-0.5 rounded-full bg-signal" aria-hidden="true"></span>
+    {/if}
+    <span class="flex size-3.5 shrink-0 items-center justify-center">
       {#if node.isDir}
         <ChevronRight class={["size-3.5 text-muted-foreground transition-transform duration-(--dur-micro)", isOpen && "rotate-90"]} />
       {/if}
     </span>
     <Icon
-      class={["mr-1.5 ml-0.5 size-4 shrink-0", node.isDir ? "text-signal-text" : "text-muted-foreground"]}
-      strokeWidth={1.75}
+      class={["mr-1.5 ml-0.5 size-3.5 shrink-0", node.isDir ? "text-signal-text" : "text-muted-foreground"]}
     />
     {#if explorer.renaming === node.path}
       {@render nameInput("New name")}
@@ -322,7 +327,7 @@
       {/each}
     </div>
   {:else if explorer.errors.has(explorer.root) && !explorer.children.has(explorer.root)}
-    <div class="m-3 rounded-md bg-bad-soft p-3 text-xs">
+    <div class="m-3 rounded-xl bg-bad/[0.08] p-3 text-xs">
       <p class="font-medium text-bad">Can't read this folder</p>
       <p class="measured mt-1 break-words text-ink-2">{explorer.errors.get(explorer.root)}</p>
       <Button size="xs" variant="secondary" class="mt-2" onclick={() => void explorer.openRoot(explorer.root)}>Retry</Button>
@@ -347,18 +352,6 @@
 </div>
 
 <style>
-  /* VS Code's tree: hover tint, selection tint, a focus outline on the selected row only while
-   * the tree has focus, and indent guides that show while the pointer is over the tree. */
-  .row:hover {
-    background: var(--color-hover);
-  }
-  .row.selected {
-    background: var(--color-accent-soft);
-  }
-  .explorer.focused .row.selected {
-    outline: 1px solid var(--color-focus);
-    outline-offset: -1px;
-  }
   /* A drop target under the pointer: an OS file drag (Wails sets the class) or an in-tree move. */
   .row.dropping,
   .row.file-drop-target-active,
@@ -368,6 +361,7 @@
     outline: 1px dashed var(--color-focus);
     outline-offset: -1px;
   }
+  /* Indent guides show while the pointer is over the tree or the tree has focus. */
   .guide {
     position: absolute;
     top: 0;

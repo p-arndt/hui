@@ -186,7 +186,7 @@
 
 			<div class="flex max-h-[50vh] flex-col gap-2 overflow-y-auto pr-1">
 				{#if list.length === 0}
-					<div class="rounded-lg border border-dashed px-4 py-8 text-center">
+					<div class="rounded-xl bg-foreground/[0.035] px-4 py-8 text-center text-muted-foreground">
 						<p class="text-[13px] text-ink-2">No tunnels on {alias}</p>
 						<p class="mt-1 text-xs text-muted-foreground">
 							Forward a remote port to your machine, e.g. Postgres on 5432.
@@ -194,9 +194,10 @@
 					</div>
 				{/if}
 
-				{#each list as t (t.forward.id)}
+				<div class="flex flex-col rounded-xl bg-foreground/[0.035]">
+					{#each list as t (t.forward.id)}
 					{@const f = t.forward}
-					<div class="flex items-start gap-3 rounded-lg border px-3 py-2.5">
+					<div class="relative flex items-start gap-3 px-3 py-2.5 before:absolute before:inset-x-3 before:top-0 before:h-px before:bg-foreground/[0.06] first:before:hidden">
 						<Badge variant={f.kind === "local" ? "signal" : "cool"} class="mt-0.5" title={EXPLAIN[f.kind as Kind] ?? ""}>
 							<span class="font-semibold">{f.kind === "local" ? "L" : "R"}</span>
 							{f.kind}
@@ -245,10 +246,11 @@
 						</div>
 					</div>
 				{/each}
+				</div>
 				{#if rowError}<p role="alert" class="text-xs text-bad">{rowError}</p>{/if}
 			</div>
 
-			<div class="flex flex-col gap-3 border-t pt-4">
+			<div class="relative flex flex-col gap-3 pt-4 before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-foreground/[0.06]">
 				<Disclosure bind:open={adding} triggerClass="self-start text-[13px] font-normal tracking-normal normal-case text-ink-2">
 					{#snippet label()}<PlusIcon class="size-4" />Add tunnel{/snippet}
 					<form onsubmit={add} class="flex flex-col gap-4 pt-3">

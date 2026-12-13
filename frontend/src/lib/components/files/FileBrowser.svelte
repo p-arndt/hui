@@ -143,10 +143,10 @@
       <Dialog.Description>Your edits are not on {alias} yet. Without saving they are lost.</Dialog.Description>
     </Dialog.Header>
     <Dialog.Footer>
-      <Button variant="ghost" onclick={() => void resolvePending("cancel")}>Cancel</Button>
-      <Button variant="secondary" onclick={() => void resolvePending("discard")}>Don't save</Button>
+      <Button size="sm" variant="ghost" onclick={() => void resolvePending("cancel")}>Cancel</Button>
+      <Button size="sm" variant="secondary" onclick={() => void resolvePending("discard")}>Don't save</Button>
       <!-- svelte-ignore a11y_autofocus -->
-      <Button autofocus onclick={() => void resolvePending("save")}>Save</Button>
+      <Button size="sm" autofocus onclick={() => void resolvePending("save")}>Save</Button>
     </Dialog.Footer>
   </Dialog.Content>
 </Dialog.Root>

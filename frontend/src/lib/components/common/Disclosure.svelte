@@ -27,7 +27,7 @@
 	<Collapsible.Trigger
 		{tabindex}
 		class={cn(
-			"flex w-full items-center gap-1.5 text-left text-[11px] font-medium tracking-wider text-muted-foreground uppercase transition-colors duration-(--dur-micro) hover:text-foreground",
+			"section-label flex w-full items-center gap-1.5 text-left transition-colors duration-(--dur-micro) hover:text-foreground",
 			triggerClass,
 		)}
 	>
@@ -39,7 +39,7 @@
 	<Collapsible.Content forceMount>
 		{#snippet child({ props, open })}
 			{#if open}
-				<div {...props} transition:slide={{ duration: 200 }}>
+				<div {...props} transition:slide={{ duration: 220 }}>
 					{@render children()}
 				</div>
 			{/if}

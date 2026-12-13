@@ -13,10 +13,13 @@
 <Sonner
 	theme={mode.current}
 	class="toaster group"
-	style="--normal-bg: var(--color-paper-2); --normal-text: var(--color-ink); --normal-border: var(--color-rule-2); --success-bg: var(--color-ok-soft); --success-text: var(--color-ink); --success-border: color-mix(in oklab, var(--color-ok) 45%, transparent); --error-bg: var(--color-bad-soft); --error-text: var(--color-ink); --error-border: color-mix(in oklab, var(--color-bad) 45%, transparent); --info-bg: var(--color-cool-soft); --info-text: var(--color-ink); --info-border: color-mix(in oklab, var(--color-cool) 45%, transparent); --warning-bg: var(--color-accent-soft); --warning-text: var(--color-ink); --warning-border: color-mix(in oklab, var(--color-accent) 45%, transparent); --border-radius: var(--radius-card); font-family: var(--font-body);"
+	offset={40}
+	style="--normal-bg: var(--color-paper-2); --normal-text: var(--color-ink); --normal-border: transparent; --success-bg: var(--color-paper-2); --success-text: var(--color-ink); --success-border: transparent; --error-bg: var(--color-paper-2); --error-text: var(--color-ink); --error-border: transparent; --info-bg: var(--color-paper-2); --info-text: var(--color-ink); --info-border: transparent; --warning-bg: var(--color-paper-2); --warning-text: var(--color-ink); --warning-border: transparent; --border-radius: 10px; font-family: var(--font-body);"
 	toastOptions={{
 		classes: {
-			toast: 'cn-toast'
+			toast: 'cn-toast shadow-(--shadow-float)!',
+			title: 'text-[13px] font-medium',
+			description: 'text-[12px] text-muted-foreground'
 		}
 	}}
 	{...restProps}
@@ -25,15 +28,15 @@
 		<Loader2Icon class="size-4 animate-spin" />
 	{/snippet}
 	{#snippet successIcon()}
-		<CircleCheckIcon class="size-4" />
+		<CircleCheckIcon class="size-4 text-ok" />
 	{/snippet}
 	{#snippet errorIcon()}
-		<OctagonXIcon class="size-4" />
+		<OctagonXIcon class="size-4 text-bad" />
 	{/snippet}
 	{#snippet infoIcon()}
-		<InfoIcon class="size-4" />
+		<InfoIcon class="size-4 text-signal-text" />
 	{/snippet}
 	{#snippet warningIcon()}
-		<TriangleAlertIcon class="size-4" />
+		<TriangleAlertIcon class="size-4 text-warn" />
 	{/snippet}
 </Sonner>

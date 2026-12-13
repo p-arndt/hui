@@ -285,13 +285,13 @@
 <div class="flex h-full min-h-0 flex-col text-sm" {onkeydown}>
 	<!-- Header -->
 	<div class="flex h-9 shrink-0 items-center gap-2 px-3">
-		<span class="text-[11px] font-medium tracking-[0.08em] text-muted-foreground/80 uppercase">Hosts</span>
+		<span class="section-label">Hosts</span>
 		<span class="measured text-[10px] text-muted-foreground/60">{ws.hosts.length}</span>
 		<div class="ml-auto flex items-center gap-0.5">
-			<IconButton label="Import ~/.ssh/config" size="icon-xs" class="text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground" onclick={() => void ws.importConfig()}>
+			<IconButton label="Import ~/.ssh/config" size="icon-xs" class="text-muted-foreground hover:bg-hover hover:text-foreground" onclick={() => void ws.importConfig()}>
 				<DownloadIcon />
 			</IconButton>
-			<IconButton label="New host" size="icon-xs" class="text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground" onclick={() => ws.editHost(null)}>
+			<IconButton label="New host" size="icon-xs" class="text-muted-foreground hover:bg-hover hover:text-foreground" onclick={() => ws.editHost(null)}>
 				<PlusIcon />
 			</IconButton>
 		</div>
@@ -311,8 +311,7 @@
 				autocomplete="off"
 				spellcheck={false}
 				aria-label="Filter hosts"
-				style="outline: none"
-				class="h-8 rounded-lg border-0 bg-foreground/[0.05] pr-7 pl-8 text-[13px] placeholder:text-muted-foreground/70 focus:ring-1 focus:ring-signal/40"
+				class="pr-7 pl-8 placeholder:text-muted-foreground/70"
 			/>
 			{#if query}
 				<Button
@@ -412,7 +411,7 @@
 									data-alias={h.alias}
 									title={targetOf(h)}
 									class={cn(
-										"group relative flex h-8 cursor-default items-center gap-2.5 rounded-md px-2.5 transition-colors duration-(--dur-micro) hover:bg-foreground/[0.05]",
+										"group relative flex h-8 cursor-default items-center gap-2.5 rounded-md px-2.5 transition-colors duration-(--dur-micro) hover:bg-hover",
 										// Tonal fill, not a colour block; the ring shows the list has the keyboard, as in the open tabs.
 										selected && "bg-foreground/[0.08] text-foreground hover:bg-foreground/[0.08]",
 										selected && listFocused && !tabCursor && "ring-1 ring-signal/40 ring-inset",

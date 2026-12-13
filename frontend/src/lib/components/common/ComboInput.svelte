@@ -38,13 +38,13 @@
 
 <div
 	class={cn(
-		"flex h-8 items-center rounded-md border border-input bg-transparent shadow-xs transition-[border-color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50",
+		"flex h-8 items-center rounded-md border-0 bg-foreground/[0.05] transition-colors duration-(--dur-micro) hover:bg-foreground/[0.07]",
 		className,
 	)}
 >
 	<input
 		{id}
-		class="measured h-full min-w-0 flex-1 bg-transparent pl-2.5 text-sm outline-none"
+		class="measured h-full min-w-0 flex-1 bg-transparent pl-2.5 text-[13px]"
 		autocomplete="off"
 		spellcheck={false}
 		bind:value={text}
@@ -61,7 +61,7 @@
 		>
 			<ChevronDownIcon class="size-3.5" />
 		</DropdownMenu.Trigger>
-		<DropdownMenu.Content align="end" class="w-64">
+		<DropdownMenu.Content align="end" class="popover-surface w-64">
 			{#each options as o (o.value)}
 				<DropdownMenu.Item
 					class="gap-2"

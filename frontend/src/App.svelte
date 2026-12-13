@@ -165,7 +165,7 @@
 		It is removed from ~/.ssh/hop.config. Open shells and tunnels on it are not affected until they close.
 	</ConfirmDialog>
 
-	<Toaster position="bottom-right" />
+	<Toaster position="bottom-right" offset={40} />
 
 	{#if bunny.out}<Bunny />{/if}
 </Tooltip.Provider>

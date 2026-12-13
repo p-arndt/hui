@@ -50,7 +50,7 @@
 			</AlertDialog.Description>
 		</AlertDialog.Header>
 
-		<div class="flex items-start gap-2 rounded-md border bg-background px-2.5 py-2">
+		<div class="flex items-start gap-2 rounded-lg bg-foreground/[0.05] px-2.5 py-2">
 			<div class="grid min-w-0 flex-1 gap-1">
 				<span class="text-xs text-muted-foreground">{hk?.keyType ?? ""}</span>
 				<code class="measured text-xs leading-relaxed break-all text-ink-2 select-text">{hk?.fingerprint ?? ""}</code>

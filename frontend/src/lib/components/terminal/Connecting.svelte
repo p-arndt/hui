@@ -54,7 +54,7 @@
     gap: 1.75rem;
     color: var(--color-muted);
     /* Delayed, so a shell on an already connected host (open in a few ms) skips the graphic. */
-    animation: enter 420ms var(--ease-out) 160ms both;
+    animation: enter var(--dur-long) var(--ease-out) 160ms both;
   }
 
   .stage-row {

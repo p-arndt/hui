@@ -75,7 +75,7 @@
 
 	<button
 		type="button"
-		class="flex h-8 w-[420px] max-w-[40%] min-w-40 shrink items-center gap-2 rounded-lg bg-foreground/[0.05] px-2.5 text-[13px] text-muted-foreground/80 transition-colors duration-(--dur-micro) [--wails-draggable:no-drag] hover:bg-foreground/[0.07]"
+		class="flex h-8 w-[420px] max-w-[40%] min-w-40 shrink items-center gap-2 rounded-lg bg-foreground/[0.05] px-2.5 text-[13px] text-muted-foreground/80 transition-colors duration-(--dur-micro) [--wails-draggable:no-drag] hover:bg-hover"
 		onclick={() => (ws.paletteOpen = true)}
 	>
 		<SearchIcon class="size-3.5 shrink-0" />

@@ -58,8 +58,8 @@
   );
 </script>
 
-<div class="flex h-9 shrink-0 items-center gap-2 border-b px-3">
-  <Icon class="size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
+<div class="relative flex h-9 shrink-0 items-center gap-2 px-3 before:absolute before:inset-x-3 before:bottom-0 before:h-px before:bg-foreground/[0.06]">
+  <Icon class="size-3.5 shrink-0 text-muted-foreground" />
   <span class="truncate text-[13px] font-medium">{node.name}</span>
   {#if dirty}
     <span class="size-2 shrink-0 rounded-full bg-signal" title="Unsaved changes"></span>

@@ -26,7 +26,7 @@
 </script>
 
 <div class="group/title flex h-9 shrink-0 items-center gap-1 pr-1.5 pl-3">
-  <span class="text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">Explorer</span>
+  <span class="section-label">Explorer</span>
   <div
     class="ml-auto flex items-center opacity-60 transition-opacity duration-(--dur-micro) group-hover/title:opacity-100 focus-within:opacity-100"
   >
@@ -55,7 +55,7 @@
   </div>
 </div>
 
-<div class="flex h-7 shrink-0 items-center gap-1 border-y border-rule/70 pr-1.5 pl-2">
+<div class="mx-2 flex h-7 shrink-0 items-center gap-1 rounded-md bg-foreground/[0.04] pr-1.5 pl-2">
   {#if editingRoot}
     <!-- svelte-ignore a11y_autofocus -->
     <Input
@@ -72,7 +72,7 @@
   {:else}
     <button
       type="button"
-      class="flex min-w-0 flex-1 items-center gap-1.5 rounded-sm px-1 text-left text-xs font-semibold tracking-wide uppercase hover:bg-hover"
+      class="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-1 text-left text-xs font-medium tracking-wide uppercase hover:bg-hover"
       title="{explorer.root} — click to go to another folder"
       onclick={() => {
         rootInput = explorer.root;

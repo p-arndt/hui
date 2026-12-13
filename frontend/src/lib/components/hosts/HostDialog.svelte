@@ -140,10 +140,10 @@
 {#snippet field(
 	key: Field,
 	label: string,
-	opts: { placeholder?: string; hint?: string; mono?: boolean; wide?: boolean; autofocus?: boolean; numeric?: boolean } = {},
+	opts: { placeholder?: string; hint?: string; mono?: boolean; wide?: boolean; autofocus?: boolean; numeric?: boolean; required?: boolean } = {},
 )}
 	<FieldUI.Field class={cn("gap-1.5", opts.wide && "col-span-2")} data-invalid={invalid(key)}>
-		<FieldUI.Label for="h-{key}" class="text-xs font-normal text-muted-foreground">{label}</FieldUI.Label>
+		<FieldUI.Label for="h-{key}" class="text-xs font-normal text-muted-foreground">{label}{#if opts.required}<span class="ml-1 text-[11px] text-muted-foreground/70">required</span>{/if}</FieldUI.Label>
 		<Input
 			id="h-{key}"
 			class={cn(opts.mono !== false && "measured")}
@@ -164,7 +164,7 @@
 {/snippet}
 
 {#snippet heading(text: string)}
-	<h3 class="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">{text}</h3>
+	<h3 class="section-label">{text}</h3>
 {/snippet}
 
 <Dialog.Root bind:open={ws.hostDialogOpen}>
@@ -179,8 +179,8 @@
 			<section class="grid gap-3">
 				{@render heading("Connection")}
 				<div class="grid grid-cols-2 gap-3">
-					{@render field("alias", "Alias*", { placeholder: "prod-db", autofocus: true })}
-					{@render field("hostName", "Host name*", { placeholder: "db.example.com" })}
+					{@render field("alias", "Alias", { placeholder: "prod-db", autofocus: true, required: true })}
+					{@render field("hostName", "Host name", { placeholder: "db.example.com", required: true })}
 					{@render field("user", "User", { placeholder: "deploy" })}
 					{@render field("port", "Port", { numeric: true })}
 				</div>
@@ -210,7 +210,7 @@
 			</Disclosure>
 
 			{#if submitError}
-				<p role="alert" class="rounded-md border border-bad/30 bg-bad-soft px-2.5 py-2 text-xs break-words text-bad">
+				<p role="alert" class="rounded-lg bg-bad/[0.08] px-2.5 py-2 text-xs break-words text-bad">
 					{submitError}
 				</p>
 			{/if}

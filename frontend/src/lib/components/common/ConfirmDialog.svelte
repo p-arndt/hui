@@ -40,9 +40,9 @@
 			<AlertDialog.Description>{@render children()}</AlertDialog.Description>
 		</AlertDialog.Header>
 		<AlertDialog.Footer>
-			<AlertDialog.Cancel bind:ref={cancelEl} variant="ghost">Cancel</AlertDialog.Cancel>
+			<AlertDialog.Cancel bind:ref={cancelEl} variant="ghost" size="sm">Cancel</AlertDialog.Cancel>
 			<!-- A plain button: the dialog stays open while the action runs. -->
-			<Button variant="destructive" disabled={busy} onclick={onconfirm}>
+			<Button variant="destructive" size="sm" disabled={busy} onclick={onconfirm}>
 				{busy ? busyLabel : confirmLabel}
 			</Button>
 		</AlertDialog.Footer>
