@@ -20,6 +20,7 @@
 	import { ws } from "$lib/state/workspace.svelte";
 	import { settings, type CursorStyle, type SidebarStyle } from "$lib/state/settings.svelte";
 	import ShortcutsEditor from "./ShortcutsEditor.svelte";
+	import ComboInput from "$lib/components/common/ComboInput.svelte";
 	import { appearance } from "$lib/state/appearance.svelte";
 	import { updater } from "$lib/state/updater.svelte";
 	import type { Art, Background } from "$lib/appearance";
@@ -44,6 +45,16 @@
 		{ value: "block", label: "Block" },
 		{ value: "bar", label: "Bar" },
 		{ value: "underline", label: "Underline" },
+	];
+	/** The usual terminal editors; any other command can still be typed. */
+	const EDITORS = [
+		{ value: "vim", hint: "Vim" },
+		{ value: "nvim", hint: "Neovim" },
+		{ value: "nano", hint: "simple" },
+		{ value: "hx", hint: "Helix" },
+		{ value: "micro", hint: "desktop-style keys" },
+		{ value: "emacs -nw", hint: "Emacs" },
+		{ value: "vi", hint: "on every server" },
 	];
 	const SECTIONS = [
 		{ value: "appearance", label: "Appearance", hint: "Theme, sidebar and the backdrop behind the panels.", icon: PaletteIcon },
@@ -94,10 +105,6 @@
 		input.value = String(settings.scrollback);
 	}
 
-	function setEditor(e: Event) {
-		const value = (e.currentTarget as HTMLInputElement).value.trim();
-		settings.set({ editor: value || "vim" });
-	}
 </script>
 
 <!-- One setting: what it is on the left, its control on the right. -->
@@ -290,13 +297,13 @@
 							/>
 						{/snippet}
 						{#snippet editorCtl()}
-							<Input
+							<ComboInput
 								id="terminal-editor"
-								class="measured h-8 w-40"
-								autocomplete="off"
-								spellcheck={false}
+								class="w-48"
+								label="Common editors"
 								value={settings.editor}
-								onchange={setEditor}
+								options={EDITORS}
+								onchange={(editor) => settings.set({ editor: editor || "vim" })}
 							/>
 						{/snippet}
 						{#snippet lookRows()}
@@ -309,7 +316,7 @@
 						{/snippet}
 						{#snippet behaviourRows()}
 							{@render row("Scrollback", "Lines kept per terminal, 500 to 100 000.", scrollbackCtl, "terminal-scrollback")}
-							{@render row("Remote editor", "Runs on the server when you open a file, e.g. vim, nano, hx.", editorCtl, "terminal-editor")}
+							{@render row("Remote editor", "Runs on the server when you open a file. Pick one or type your own command.", editorCtl, "terminal-editor")}
 							{@render row("Auto save", "Saves a file in the built-in editor a second after you stop typing.", autoSaveCtl, "setting-autoSave")}
 						{/snippet}
 						{@render group("Look", lookRows)}
