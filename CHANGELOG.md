@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.6.0 - 2026-12-14
+
+### Added
+
+- A glass terminal has a Transparency slider: turned up, the background art or your own photo shows through clearly instead of blurred and dimmed
+- See the desktop (Windows and macOS): the desktop shows through the window, blurred, while the chosen background and its accent colour stay on top as a veil
+
+### Changed
+
+- Settings → Appearance now holds everything about the look, including the terminal style, its transparency and See the desktop; Settings → Terminal keeps font, cursor and behaviour
+- The selected host and the active open tab in the sidebar are raised like the active tab in the tab bar, instead of being marked with a bar at the side
+
 ## 0.5.0 - 2026-12-13
 
 ### Added
