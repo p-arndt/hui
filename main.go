@@ -65,6 +65,13 @@ func main() {
 			Backdrop:                application.MacBackdropTranslucent,
 			TitleBar:                application.MacTitleBarHiddenInset,
 		},
+		// Windows: always translucent with Acrylic behind the webview, so the "Desktop"
+		// background can switch on without a restart. Every other background paints the
+		// window opaque in CSS. Only on Windows: on Linux a non-solid type changes the visual.
+		BackgroundType: windowsBackground(),
+		Windows: application.WindowsWindow{
+			BackdropType: application.Acrylic,
+		},
 		// Graphite, the Console dark chrome colour, so nothing flashes white on start.
 		BackgroundColour: application.NewRGB(17, 19, 23),
 		URL:              "/",
@@ -90,4 +97,12 @@ func main() {
 	if err := app.Run(); err != nil {
 		log.Fatal(err)
 	}
+}
+
+// windowsBackground is translucent on Windows (see the window options) and solid elsewhere.
+func windowsBackground() application.BackgroundType {
+	if runtime.GOOS == "windows" {
+		return application.BackgroundTypeTranslucent
+	}
+	return application.BackgroundTypeSolid
 }

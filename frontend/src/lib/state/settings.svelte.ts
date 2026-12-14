@@ -49,7 +49,12 @@ export interface Settings {
   sidebarStyle: SidebarStyle;
   /** Save files in the built-in editor shortly after typing stops. */
   autoSave: boolean;
+  /** How much a glass terminal lets the background through, 0 to GLASS_MAX percent. */
+  glassTransparency: number;
 }
+
+/** Above this the text on a busy background stops being readable. */
+export const GLASS_MAX = 90;
 
 export const settingsDefaults: Settings = {
   fontSize: 13,
@@ -64,6 +69,7 @@ export const settingsDefaults: Settings = {
   shortcuts: {},
   sidebarStyle: "activity",
   autoSave: false,
+  glassTransparency: 70,
 };
 
 function load(): Settings {
@@ -78,6 +84,8 @@ function load(): Settings {
     s.vimKeys = s.vimKeys !== false;
     s.editorVim = s.editorVim !== false;
     s.autoSave = s.autoSave === true;
+    const glass = Number(s.glassTransparency);
+    s.glassTransparency = Number.isFinite(glass) ? Math.min(GLASS_MAX, Math.max(0, Math.round(glass))) : settingsDefaults.glassTransparency;
     s.shortcuts = {};
     if (!SIDEBAR_STYLES.includes(s.sidebarStyle)) s.sidebarStyle = settingsDefaults.sidebarStyle;
     if (typeof s.editor !== "string" || !s.editor.trim()) s.editor = settingsDefaults.editor;
@@ -152,6 +160,7 @@ class SettingsState implements Settings {
   shortcuts = $state<ShortcutOverrides>({});
   sidebarStyle = $state<SidebarStyle>(settingsDefaults.sidebarStyle);
   autoSave = $state(settingsDefaults.autoSave);
+  glassTransparency = $state(settingsDefaults.glassTransparency);
 
   /** Called with every shortcut change made in the app; keybindings.svelte.ts writes the file. */
   onShortcuts: ((s: ShortcutOverrides) => void) | null = null;
@@ -177,6 +186,7 @@ class SettingsState implements Settings {
       shortcuts: {},
       sidebarStyle: this.sidebarStyle,
       autoSave: this.autoSave,
+      glassTransparency: this.glassTransparency,
     };
     // What an older hui stored for shortcuts is left as found, until keybindings.json takes it over.
     let legacy: { shortcuts?: unknown; leaderKey?: unknown } = {};
@@ -191,6 +201,10 @@ class SettingsState implements Settings {
 
   apply(root: HTMLElement): void {
     root.classList.toggle("dark", this.theme === "dark");
+    // 0 to 0.9: the stylesheet derives the glass panel's fill, blur and the photo's dimming from
+    // it. Only a glass terminal uses the setting; otherwise the photo keeps its default dimming.
+    const t = this.terminalStyle === "glass" ? this.glassTransparency : settingsDefaults.glassTransparency;
+    root.style.setProperty("--glass-t", String(t / 100));
   }
 }
 

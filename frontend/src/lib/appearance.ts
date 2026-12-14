@@ -8,10 +8,15 @@ export const backgrounds = [
 	'tide',
 	'nebula',
 	'ember',
-	'custom'
+	'custom',
+	'desktop'
 ] as const;
 export type Background = (typeof backgrounds)[number];
-export type Art = Exclude<Background, 'none' | 'custom'>;
+export type Art = Exclude<Background, 'none' | 'custom' | 'desktop'>;
+
+/** The OS draws a blurred desktop behind the window: Acrylic on Windows, vibrancy on macOS. */
+export const canSeeDesktop =
+	typeof navigator !== 'undefined' && /Windows|Mac/.test(navigator.userAgent);
 
 export interface Appearance {
 	background: Background;
@@ -38,6 +43,7 @@ export function parseAppearance(value: string | null): Appearance {
 	let background = oneOf(backgrounds, data.background, defaults.background);
 	// A custom background without its image would be an empty window.
 	if (background === 'custom' && !image) background = defaults.background;
+	if (background === 'desktop' && !canSeeDesktop) background = defaults.background;
 	return {
 		background,
 		image

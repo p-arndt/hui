@@ -247,7 +247,7 @@
 	--color-field-edge: oklch(37.5% 0.02 35);
 }
 /* …and tinted paper in light. */
-:root:not(.dark)[data-background]:not([data-background='none'], [data-background='custom']) {
+:root:not(.dark)[data-background]:not([data-background='none'], [data-background='custom'], [data-background='desktop']) {
 	--color-paper: oklch(95% 0.014 var(--art-h));
 	--color-paper-2: oklch(99.4% 0.004 var(--art-h));
 	--color-paper-3: oklch(99.2% 0.006 var(--art-h));
@@ -311,13 +311,40 @@
 	max-height: none;
 	mask-image: none;
 }
+/* Up to the default transparency the photo is dimmed in full; beyond it the dimming eases
+ * off to 40 %, so a glass terminal turned up shows the photo, not a dark veil. */
+:root {
+	--glass-t: 0.7;
+	--photo-dim: clamp(0.4, 1 - 3 * (var(--glass-t) - 0.7), 1);
+}
 [data-background='custom'] .header-art .custom-art {
 	background-image:
-		linear-gradient(oklch(12% 0.01 260 / 0.45), oklch(12% 0.01 260 / 0.7)), var(--custom-background);
+		linear-gradient(
+			oklch(12% 0.01 260 / calc(0.45 * var(--photo-dim))),
+			oklch(12% 0.01 260 / calc(0.7 * var(--photo-dim)))
+		),
+		var(--custom-background);
 }
 html:not(.dark)[data-background='custom'] .header-art .custom-art {
 	background-image:
-		linear-gradient(oklch(97% 0.004 85 / 0.55), oklch(97% 0.004 85 / 0.8)), var(--custom-background);
+		linear-gradient(
+			oklch(97% 0.004 85 / calc(0.55 * var(--photo-dim))),
+			oklch(97% 0.004 85 / calc(0.8 * var(--photo-dim)))
+		),
+		var(--custom-background);
+}
+
+/* Desktop: the window itself is see-through (Acrylic on Windows, vibrancy on macOS), so
+ * nothing may paint it opaque; the chrome is a tint over the blurred desktop. Every other
+ * background keeps body and chrome solid, which hides the translucent window entirely. */
+html[data-background='desktop'] body {
+	background: transparent;
+}
+[data-background='desktop'] .app-root {
+	background: color-mix(in oklab, var(--color-chrome) 45%, transparent);
+}
+html:not(.dark)[data-background='desktop'] .app-root {
+	background: color-mix(in oklab, var(--color-chrome) 55%, transparent);
 }
 
 /* Frosted glass: the backdrop shows through the panels' chrome. Grids and editors keep their
@@ -395,11 +422,12 @@ html:not(.dark)[data-background='custom'] .header-art .custom-art {
 	background-color: rgb(255 255 255 / 0.6);
 }
 
-/* A glass terminal: the panel around a shown terminal thins out so the backdrop really shows,
- * the blur keeps the text on it readable. */
+/* A glass terminal: the panel around a shown terminal thins out so the backdrop really shows.
+ * --glass-t (0 to 0.9, the Transparency setting) sets the fill; the blur is 40px up to the
+ * default 0.7 and sharpens to 4px at the top, where the background should read clearly. */
 :root:not([data-background='none']) .glass-card:has([data-terminal-glass]:not(.hidden *)) {
-	background: color-mix(in oklab, var(--color-paper-3) 30%, transparent);
-	backdrop-filter: blur(40px) saturate(1.6);
+	background: color-mix(in oklab, var(--color-paper-3) calc((1 - var(--glass-t)) * 100%), transparent);
+	backdrop-filter: blur(clamp(4px, 4px + 180px * (0.9 - var(--glass-t)), 40px)) saturate(1.6);
 }
 
 /* xterm paints its viewport black under the cells; a glass terminal has nothing to cover it. */
@@ -413,6 +441,12 @@ html:not(.dark)[data-background='custom'] .header-art .custom-art {
 	border-radius: 8px;
 	box-shadow: inset 0 0 0 1px var(--color-rule-2);
 	transition: box-shadow var(--dur-micro);
+}
+/* The desktop tile: a hint of frosted glass, since there is no picture to preview. */
+.desktop-tile {
+	background:
+		linear-gradient(135deg, color-mix(in oklab, var(--color-accent) 22%, transparent), transparent 60%),
+		color-mix(in oklab, var(--color-ink) 6%, transparent);
 }
 .art-choice:hover .art-tile {
 	box-shadow:
