@@ -412,8 +412,9 @@
 									title={targetOf(h)}
 									class={cn(
 										"group relative flex h-8 cursor-default items-center gap-2.5 rounded-md px-2.5 transition-colors duration-(--dur-micro) hover:bg-hover",
-										// Tonal fill, not a colour block; the ring shows the list has the keyboard, as in the open tabs.
-										selected && "bg-foreground/[0.08] text-foreground hover:bg-foreground/[0.08]",
+										// Raised like the active tab in the tab bar: neutral, so it suits every theme, and
+										// lifted by a shadow so it reads over the art. The ring shows the list has the keyboard.
+										selected && "bg-foreground/[0.1] text-foreground shadow-(--shadow-raise) hover:bg-foreground/[0.12]",
 										selected && listFocused && !tabCursor && "ring-1 ring-signal/40 ring-inset",
 									)}
 									onclick={() => {
@@ -428,12 +429,6 @@
 										openMenu(h, e.clientX, e.clientY);
 									}}
 								>
-									{#if selected}
-										<span
-											class={cn("absolute inset-y-1.5 left-0 w-0.5 rounded-full", listFocused && !tabCursor ? "bg-signal" : "bg-muted-foreground/40")}
-											aria-hidden="true"
-										></span>
-									{/if}
 									<!-- Idle dots stay dim, so only live connections draw the eye. -->
 									<StatusDot status={ws.statuses[h.alias]} class={idle ? "opacity-50" : undefined} />
 									<!-- Connected hosts read brighter, so the list shows where you are logged in. -->

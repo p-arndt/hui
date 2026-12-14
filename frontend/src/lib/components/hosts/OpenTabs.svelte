@@ -68,13 +68,6 @@
 					{@const Icon = TAB_ICON[t.kind]}
 					{@const atCursor = cursor === t.id}
 					<div class="group relative pl-4" data-open-tab={t.id}>
-						{#if visible}
-							<!-- Bright bar: the tab with the keyboard; dim bar: on screen in another split. -->
-							<span
-								class={cn("absolute inset-y-1 left-4 w-0.5 rounded-full", focused ? "bg-signal" : "bg-muted-foreground/40")}
-								aria-hidden="true"
-							></span>
-						{/if}
 						<Button
 							variant="ghost"
 							size="sm"
@@ -82,7 +75,10 @@
 							title={t.title}
 							class={cn(
 								"h-8 w-full justify-start gap-2 rounded-md pr-7 pl-6 text-[13px] font-normal text-ink-2 transition-colors duration-(--dur-micro) hover:bg-hover hover:text-foreground",
-								focused && "bg-foreground/[0.08] font-medium text-foreground hover:bg-foreground/[0.08]",
+								// No side bar: the tab with the keyboard is raised like the active tab in the tab
+								// bar; one on screen in another split gets the fill without the lift.
+								focused && "bg-foreground/[0.1] font-medium text-foreground shadow-(--shadow-raise) hover:bg-foreground/[0.12]",
+								visible && !focused && "bg-foreground/[0.06] text-foreground",
 								atCursor && (listFocused ? "bg-foreground/[0.05] text-foreground ring-1 ring-signal/40 ring-inset" : "bg-foreground/[0.05]"),
 								t.exited && "text-muted-foreground italic",
 							)}
