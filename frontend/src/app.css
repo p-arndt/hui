@@ -247,7 +247,7 @@
 	--color-field-edge: oklch(37.5% 0.02 35);
 }
 /* …and tinted paper in light. */
-:root:not(.dark)[data-background]:not([data-background='none'], [data-background='custom'], [data-background='desktop']) {
+:root:not(.dark)[data-background]:not([data-background='none'], [data-background='custom']) {
 	--color-paper: oklch(95% 0.014 var(--art-h));
 	--color-paper-2: oklch(99.4% 0.004 var(--art-h));
 	--color-paper-3: oklch(99.2% 0.006 var(--art-h));
@@ -334,17 +334,27 @@ html:not(.dark)[data-background='custom'] .header-art .custom-art {
 		var(--custom-background);
 }
 
-/* Desktop: the window itself is see-through (Acrylic on Windows, vibrancy on macOS), so
- * nothing may paint it opaque; the chrome is a tint over the blurred desktop. Every other
- * background keeps body and chrome solid, which hides the translucent window entirely. */
-html[data-background='desktop'] body {
+/* See-through: the window itself is see-through (Acrylic on Windows, vibrancy on macOS), so
+ * nothing may paint it opaque. The theme stays: its tinted chrome becomes a veil over the
+ * blurred desktop and the art fades to a glow on it, so the desktop is never fully covered.
+ * Without the switch body and chrome stay solid and hide the translucent window entirely. */
+html[data-see-through] body {
 	background: transparent;
 }
-[data-background='desktop'] .app-root {
+[data-see-through] .app-root {
 	background: color-mix(in oklab, var(--color-chrome) 45%, transparent);
 }
-html:not(.dark)[data-background='desktop'] .app-root {
+html:not(.dark)[data-see-through] .app-root {
 	background: color-mix(in oklab, var(--color-chrome) 55%, transparent);
+}
+:root[data-see-through] .ambient-art {
+	opacity: 0.45;
+}
+:root[data-see-through] .header-art {
+	opacity: 0.6;
+}
+:root[data-see-through][data-background='custom'] .header-art {
+	opacity: 0.5;
 }
 
 /* Frosted glass: the backdrop shows through the panels' chrome. Grids and editors keep their
@@ -441,12 +451,6 @@ html:not(.dark)[data-background='desktop'] .app-root {
 	border-radius: 8px;
 	box-shadow: inset 0 0 0 1px var(--color-rule-2);
 	transition: box-shadow var(--dur-micro);
-}
-/* The desktop tile: a hint of frosted glass, since there is no picture to preview. */
-.desktop-tile {
-	background:
-		linear-gradient(135deg, color-mix(in oklab, var(--color-accent) 22%, transparent), transparent 60%),
-		color-mix(in oklab, var(--color-ink) 6%, transparent);
 }
 .art-choice:hover .art-tile {
 	box-shadow:

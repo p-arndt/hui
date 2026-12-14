@@ -1,6 +1,5 @@
 <script lang="ts">
 	import ImageUpIcon from "@lucide/svelte/icons/image-up";
-	import MonitorIcon from "@lucide/svelte/icons/monitor";
 	import PaletteIcon from "@lucide/svelte/icons/palette";
 	import SquareTerminalIcon from "@lucide/svelte/icons/square-terminal";
 	import KeyboardIcon from "@lucide/svelte/icons/keyboard";
@@ -47,25 +46,6 @@
 		{ value: "match", label: "Match app" },
 		{ value: "glass", label: "Glass" },
 	];
-	/** What a glass terminal shows through: the art, the user's photo, or the desktop itself. */
-	type Behind = "art" | "custom" | "desktop";
-	const BEHIND: { value: Behind; label: string }[] = [
-		{ value: "art", label: "Art" },
-		{ value: "custom", label: "Photo" },
-		...(canSeeDesktop ? [{ value: "desktop" as const, label: "Desktop" }] : []),
-	];
-	const behind = $derived<Behind>(
-		appearance.background === "custom" || appearance.background === "desktop" ? appearance.background : "art",
-	);
-	/** The last art picked, so switching back from photo or desktop restores it. */
-	let lastArt = $state<Art>(ARTS.some((a) => a.value === appearance.background) ? (appearance.background as Art) : "aurora");
-	$effect(() => {
-		const bg = appearance.background;
-		if (ARTS.some((a) => a.value === bg)) lastArt = bg as Art;
-	});
-	function pickBehind(value: Behind) {
-		pickBackground(value === "art" ? lastArt : value);
-	}
 	const CURSORS: { value: CursorStyle; label: string }[] = [
 		{ value: "block", label: "Block" },
 		{ value: "bar", label: "Bar" },
@@ -82,8 +62,8 @@
 		{ value: "vi", hint: "on every server" },
 	];
 	const SECTIONS = [
-		{ value: "appearance", label: "Appearance", hint: "Theme, sidebar and the backdrop behind the panels.", icon: PaletteIcon },
-		{ value: "terminal", label: "Terminal", hint: "How shells look and what opens files on the server.", icon: SquareTerminalIcon },
+		{ value: "appearance", label: "Appearance", hint: "Theme, background and how much of it shows through.", icon: PaletteIcon },
+		{ value: "terminal", label: "Terminal", hint: "Font, cursor and what opens files on the server.", icon: SquareTerminalIcon },
 		{ value: "keyboard", label: "Keyboard", hint: "Shortcuts, the leader chord and vim-style keys.", icon: KeyboardIcon },
 		{ value: "about", label: "About", hint: "Version and updates.", icon: InfoIcon },
 	] as const;
@@ -161,8 +141,6 @@
 	>
 		{#if value === "none"}
 			<span class="art-tile block bg-chrome"></span>
-		{:else if value === "desktop"}
-			<span class="art-tile desktop-tile grid place-items-center text-muted-foreground"><MonitorIcon class="size-4" /></span>
 		{:else if value === "custom" && !appearance.image}
 			<span class="art-tile grid place-items-center text-muted-foreground"><ImageUpIcon class="size-4" /></span>
 		{:else}
@@ -183,7 +161,6 @@
 		]}
 		onOpenAutoFocus={(e) => e.preventDefault()}
 	>
-		<!-- Outside the tabs: both Appearance and Terminal open the photo picker. -->
 		<input bind:this={fileInput} class="hidden" type="file" accept="image/png,image/jpeg,image/webp" onchange={chooseImage} />
 		<Tabs.Root bind:value={section} orientation="vertical" class="min-h-0 flex-1 gap-0">
 			<!-- Navigation -->
@@ -238,7 +215,7 @@
 							/>
 						{/snippet}
 						{#snippet generalRows()}
-							{@render row("Theme", "Light or dark chrome. The terminal has its own style.", themeCtl)}
+							{@render row("Theme", "Light or dark chrome.", themeCtl)}
 							{@render row("Sidebar", "Show the open tabs above the host list.", sidebarCtl)}
 						{/snippet}
 						{@render group("General", generalRows)}
@@ -261,7 +238,6 @@
 										{@render tile(art.value, art.label)}
 									{/each}
 									{@render tile("custom", "Photo")}
-									{#if canSeeDesktop}{@render tile("desktop", "Desktop")}{/if}
 									{@render tile("none", "None")}
 								</ToggleGroup.Root>
 								{#if appearance.image}
@@ -272,6 +248,35 @@
 							</div>
 							{#if error}<p role="alert" class="px-1 text-xs text-bad">{error}</p>{/if}
 						</section>
+						{#snippet styleCtl()}
+							<Segmented class="w-60" label="Terminal style" options={TERMINAL_LOOKS} value={settings.terminalStyle} onchange={(terminalStyle) => settings.set({ terminalStyle })} />
+						{/snippet}
+						{#snippet transparencyCtl()}
+							<Slider
+								type="single"
+								aria-label="Terminal transparency"
+								class="w-40"
+								min={0}
+								max={GLASS_MAX}
+								step={5}
+								value={settings.glassTransparency}
+								onValueChange={(glassTransparency) => settings.set({ glassTransparency })}
+							/>
+							<span class="measured w-9 text-right text-xs text-muted-foreground">{settings.glassTransparency}%</span>
+						{/snippet}
+						{#snippet seeThroughCtl()}
+							<Switch id="setting-seeThrough" checked={appearance.seeThrough} onCheckedChange={(seeThrough) => appearance.set({ seeThrough })} />
+						{/snippet}
+						{#snippet transparencyRows()}
+							{@render row("Terminal", "Dark always, follow the app, or Glass: the background shows through.", styleCtl)}
+							{#if settings.terminalStyle === "glass"}
+								{@render row("Terminal transparency", "How much of the background shows through the terminal.", transparencyCtl)}
+							{/if}
+							{#if canSeeDesktop}
+								{@render row("See the desktop", "The desktop shows through the window, blurred, under the background.", seeThroughCtl, "setting-seeThrough")}
+							{/if}
+						{/snippet}
+						{@render group("Transparency", transparencyRows)}
 						</div>
 					</Tabs.Content>
 
@@ -289,25 +294,6 @@
 								onValueChange={(fontSize) => settings.set({ fontSize })}
 							/>
 							<span class="measured w-9 text-right text-xs text-muted-foreground">{settings.fontSize}px</span>
-						{/snippet}
-						{#snippet styleCtl()}
-							<Segmented class="w-60" label="Terminal style" options={TERMINAL_LOOKS} value={settings.terminalStyle} onchange={(terminalStyle) => settings.set({ terminalStyle })} />
-						{/snippet}
-						{#snippet behindCtl()}
-							<Segmented class="w-60" label="Behind the glass" options={BEHIND} value={behind} onchange={pickBehind} />
-						{/snippet}
-						{#snippet transparencyCtl()}
-							<Slider
-								type="single"
-								aria-label="Transparency"
-								class="w-40"
-								min={0}
-								max={GLASS_MAX}
-								step={5}
-								value={settings.glassTransparency}
-								onValueChange={(glassTransparency) => settings.set({ glassTransparency })}
-							/>
-							<span class="measured w-9 text-right text-xs text-muted-foreground">{settings.glassTransparency}%</span>
 						{/snippet}
 						{#snippet cursorCtl()}
 							<Segmented class="w-60" label="Cursor style" options={CURSORS} value={settings.cursorStyle} onchange={(cursorStyle) => settings.set({ cursorStyle })} />
@@ -338,11 +324,6 @@
 							/>
 						{/snippet}
 						{#snippet lookRows()}
-							{@render row("Style", "Dark always, follow the app, or let the backdrop show through.", styleCtl)}
-							{#if settings.terminalStyle === "glass"}
-								{@render row("Behind the glass", canSeeDesktop ? "The background art, your own photo, or the desktop behind the window." : "The background art or your own photo.", behindCtl)}
-								{@render row("Transparency", "How much of it shows through the terminal.", transparencyCtl)}
-							{/if}
 							{@render row("Font size", undefined, fontCtl)}
 							{@render row("Cursor", undefined, cursorCtl)}
 							{@render row("Blink cursor", undefined, blinkCtl, "setting-cursorBlink")}
@@ -355,15 +336,7 @@
 							{@render row("Remote editor", "Runs on the server when you open a file. Pick one or type your own command.", editorCtl, "terminal-editor")}
 							{@render row("Auto save", "Saves a file in the built-in editor a second after you stop typing.", autoSaveCtl, "setting-autoSave")}
 						{/snippet}
-						{@render group("Look", lookRows)}
-						{#if settings.terminalStyle === "glass" && (appearance.image || error)}
-							<div class="-mt-5 flex items-center gap-3 px-1">
-								{#if appearance.image}
-									<Button variant="link" size="xs" class="px-0 text-muted-foreground" onclick={() => fileInput?.click()}>Choose another photo…</Button>
-								{/if}
-								{#if error}<p role="alert" class="text-xs text-bad">{error}</p>{/if}
-							</div>
-						{/if}
+						{@render group("Text and cursor", lookRows)}
 						{@render group("Behaviour", behaviourRows)}
 						</div>
 					</Tabs.Content>

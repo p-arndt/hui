@@ -4,6 +4,7 @@ import { APPEARANCE_KEY, parseAppearance, type Appearance } from '$lib/appearanc
 export class AppearanceState implements Appearance {
 	background = $state<Appearance['background']>('aurora');
 	image = $state('');
+	seeThrough = $state(false);
 	/** Set when the settings could not be saved, usually because the image is too big. */
 	error = $state('');
 
@@ -15,7 +16,8 @@ export class AppearanceState implements Appearance {
 		Object.assign(this, patch);
 		const saved: Appearance = {
 			background: this.background,
-			image: this.image
+			image: this.image,
+			seeThrough: this.seeThrough
 		};
 		try {
 			this.storage?.setItem(APPEARANCE_KEY, JSON.stringify(saved));
@@ -28,6 +30,7 @@ export class AppearanceState implements Appearance {
 	/** Mirrors the settings onto <html>, where the stylesheet picks them up. */
 	apply(root: HTMLElement) {
 		root.dataset.background = this.background;
+		root.toggleAttribute('data-see-through', this.seeThrough);
 		root.style.setProperty('--custom-background', this.image ? `url("${this.image}")` : 'none');
 	}
 }

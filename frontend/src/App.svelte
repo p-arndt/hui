@@ -84,7 +84,7 @@
 
 <Tooltip.Provider delayDuration={400}>
 	<div class="app-root relative isolate flex h-screen w-screen flex-col overflow-hidden bg-chrome text-sm text-foreground">
-		{#if appearance.background !== "none" && appearance.background !== "desktop"}
+		{#if appearance.background !== "none"}
 			<!-- The art twice: crisp behind the title bar and sidebar, and huge and blurred behind the
 			     whole window, so its light runs on under the panels instead of stopping at an edge. -->
 			<div class="backdrop pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
