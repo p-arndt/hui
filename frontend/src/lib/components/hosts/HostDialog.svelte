@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Host } from "$bindings/hui/services/models";
 	import { toast } from "svelte-sonner";
-	import { untrack } from "svelte";
+	import { tick, untrack } from "svelte";
 	import { ws, errMsg, hasControlChars } from "$lib/state/workspace.svelte";
 	import * as Dialog from "$lib/components/ui/dialog";
 	import { Button } from "$lib/components/ui/button";
@@ -102,7 +102,14 @@
 		if (busy) return;
 		submitted = true;
 		submitError = "";
-		if (hasErrors) return;
+		if (hasErrors) {
+			// The fields scroll, so an error may be out of view: focus (and so reveal) the first one.
+			const first = Object.keys(errors)[0];
+			if (first === "startupCommand") advancedOpen = true;
+			await tick();
+			document.getElementById(`h-${first}`)?.focus();
+			return;
+		}
 
 		const alias = f.alias.trim();
 		const h: Host = {
@@ -180,56 +187,60 @@
 {/snippet}
 
 <Dialog.Root bind:open={ws.hostDialogOpen}>
-	<Dialog.Content class="gap-4 p-5 sm:max-w-[560px]">
+	<!-- Capped to the window: the fields scroll, the header and the buttons stay put. -->
+	<Dialog.Content class="max-h-[calc(100vh-2rem)] grid-rows-[auto_minmax(0,1fr)] gap-4 p-5 sm:max-w-[560px]">
 		<Dialog.Header>
 			<Dialog.Title>{isEdit ? `Edit ${editingAlias}` : "New host"}</Dialog.Title>
 		</Dialog.Header>
 
 		<!-- Ctrl+Enter saves from any field. -->
 		<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-		<form class="grid gap-5" onsubmit={submit} {onkeydown} novalidate>
-			<section class="grid gap-3">
-				{@render heading("Connection")}
-				<div class="grid grid-cols-2 gap-3">
-					{@render field("alias", "Alias", { placeholder: "prod-db", autofocus: true, required: true })}
-					{@render field("hostName", "Host name", { placeholder: "db.example.com", required: true })}
-					{@render field("user", "User", { placeholder: "deploy" })}
-					{@render field("port", "Port", { numeric: true })}
-					{@render field("description", "Description", { placeholder: "e.g. NAS in the basement", mono: false, wide: true })}
-				</div>
-			</section>
+		<form class="flex min-h-0 flex-col gap-4" onsubmit={submit} {onkeydown} novalidate>
+			<!-- Bleeds into the padding so focus rings are not clipped by the scroll box. -->
+			<div class="-mx-5 -my-1 grid min-h-0 gap-5 overflow-y-auto px-5 py-1">
+				<section class="grid gap-3">
+					{@render heading("Connection")}
+					<div class="grid grid-cols-2 gap-3">
+						{@render field("alias", "Alias", { placeholder: "prod-db", autofocus: true, required: true })}
+						{@render field("hostName", "Host name", { placeholder: "db.example.com", required: true })}
+						{@render field("user", "User", { placeholder: "deploy" })}
+						{@render field("port", "Port", { numeric: true })}
+						{@render field("description", "Description", { placeholder: "e.g. NAS in the basement", mono: false, wide: true })}
+					</div>
+				</section>
 
-			<section class="grid gap-3">
-				{@render heading("Authentication")}
-				{@render field("identityFile", "Identity file", {
-					placeholder: "~/.ssh/id_ed25519",
-					hint: "Empty = SSH agent and default keys.",
-				})}
-			</section>
+				<section class="grid gap-3">
+					{@render heading("Authentication")}
+					{@render field("identityFile", "Identity file", {
+						placeholder: "~/.ssh/id_ed25519",
+						hint: "Empty = SSH agent and default keys.",
+					})}
+				</section>
 
-			<Disclosure bind:open={advancedOpen}>
-				{#snippet label()}Advanced{/snippet}
-				<div class="grid grid-cols-2 gap-3 pt-3">
-					{@render field("defaultDir", "Default directory", { placeholder: "/srv/app", wide: true })}
-					{@render field("startupCommand", "Startup command", {
-						placeholder: "tmux new -A -s main",
-						hint: "Typed into every new shell on this host, after the cd.",
-						wide: true,
-					})}
-					{@render field("group", "Folder", { placeholder: "Production", mono: false, list: "host-folders" })}
-					<!-- Suggests the existing folders; a new name makes a new folder. -->
-					<datalist id="host-folders">
-						{#each ws.folders as name (name)}<option value={name}></option>{/each}
-					</datalist>
-					{@render field("tags", "Tags", { placeholder: "web, eu-west", mono: false })}
-					{@render field("proxyJump", "ProxyJump", { placeholder: "bastion", wide: true })}
-					{@render field("proxyCommand", "ProxyCommand", {
-						placeholder: "nc %h %p",
-						hint: "Runs without a shell; %h %p %r %n expand.",
-						wide: true,
-					})}
-				</div>
-			</Disclosure>
+				<Disclosure bind:open={advancedOpen}>
+					{#snippet label()}Advanced{/snippet}
+					<div class="grid grid-cols-2 gap-3 pt-3">
+						{@render field("defaultDir", "Default directory", { placeholder: "/srv/app", wide: true })}
+						{@render field("startupCommand", "Startup command", {
+							placeholder: "tmux new -A -s main",
+							hint: "Typed into every new shell on this host, after the cd.",
+							wide: true,
+						})}
+						{@render field("group", "Folder", { placeholder: "Production", mono: false, list: "host-folders" })}
+						<!-- Suggests the existing folders; a new name makes a new folder. -->
+						<datalist id="host-folders">
+							{#each ws.folders as name (name)}<option value={name}></option>{/each}
+						</datalist>
+						{@render field("tags", "Tags", { placeholder: "web, eu-west", mono: false })}
+						{@render field("proxyJump", "ProxyJump", { placeholder: "bastion", wide: true })}
+						{@render field("proxyCommand", "ProxyCommand", {
+							placeholder: "nc %h %p",
+							hint: "Runs without a shell; %h %p %r %n expand.",
+							wide: true,
+						})}
+					</div>
+				</Disclosure>
+			</div>
 
 			{#if submitError}
 				<p role="alert" class="rounded-lg bg-bad/[0.08] px-2.5 py-2 text-xs break-words text-bad">
