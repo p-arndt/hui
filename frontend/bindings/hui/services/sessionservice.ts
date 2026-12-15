@@ -176,8 +176,9 @@ export function PickUploadFolder(remoteDir: string): $CancellablePromise<string>
 
 /**
  * ReadTail returns the last 512 KiB of a remote file as text, for previewing a file too large
- * for ReadText (typically a log). The cut lands after a line break, so the text never starts
- * mid-line or mid-character. Binary files return an error.
+ * for ReadText (typically a log). The cut lands after the first line break, so the text starts
+ * on a whole line; a tail that is one single line (its only break at the very end) is kept
+ * whole and starts mid-line, but never mid-character. Binary files return an error.
  */
 export function ReadTail(alias: string, path: string): $CancellablePromise<$models.TailText> {
     return $Call.ByID(424816601, alias, path).then(($result: any) => {

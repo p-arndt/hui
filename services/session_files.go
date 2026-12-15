@@ -240,8 +240,9 @@ type TailText struct {
 }
 
 // ReadTail returns the last 512 KiB of a remote file as text, for previewing a file too large
-// for ReadText (typically a log). The cut lands after a line break, so the text never starts
-// mid-line or mid-character. Binary files return an error.
+// for ReadText (typically a log). The cut lands after the first line break, so the text starts
+// on a whole line; a tail that is one single line (its only break at the very end) is kept
+// whole and starts mid-line, but never mid-character. Binary files return an error.
 func (s *SessionService) ReadTail(alias, path string) (TailText, error) {
 	sc, err := s.sftpFor(alias)
 	if err != nil {
@@ -283,7 +284,9 @@ func (s *SessionService) ReadTail(alias, path string) (TailText, error) {
 }
 
 // tailText trims a chunk read from the middle of a file (cut) to start after its first line
-// break, or failing that at the first whole UTF-8 character, then checks that it is text.
+// break, or failing that at the first whole UTF-8 character, then checks that it is text. A
+// chunk whose only break is its last byte is one partial line: dropping it would leave nothing
+// to show, so it is kept from its first whole character.
 func tailText(data []byte, cut bool) (string, error) {
 	if cut {
 		if i := bytes.IndexByte(data, '\n'); i >= 0 && i < len(data)-1 {

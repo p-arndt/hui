@@ -79,19 +79,18 @@ export class OpenFile {
         if (seq === this.seq) this.text = text;
       } catch (e) {
         if (seq !== this.seq) return;
-        if (!errMsg(e).includes("512 KiB")) {
-          this.error = errMsg(e);
-          return;
-        }
-        // Too large to show whole (typically a log): show its end instead.
+        // Too large to show whole (typically a log): show its end instead. Asking ReadTail is
+        // the size check, so nothing here depends on the wording of ReadText's error. Any
+        // other failure (binary, permission) keeps ReadText's own message.
         try {
           const tail = await SessionService.ReadTail(this.alias, node.path);
-          if (seq === this.seq) {
+          if (seq !== this.seq) return;
+          if (tail.truncated) {
             this.text = tail.text;
-            this.truncated = tail.truncated;
-          }
-        } catch (e2) {
-          if (seq === this.seq) this.error = errMsg(e2);
+            this.truncated = true;
+          } else this.error = errMsg(e);
+        } catch {
+          if (seq === this.seq) this.error = errMsg(e);
         }
       } finally {
         if (seq === this.seq) this.loading = false;
