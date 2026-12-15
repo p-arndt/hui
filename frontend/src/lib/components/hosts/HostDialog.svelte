@@ -2,7 +2,7 @@
 	import type { Host } from "$bindings/hui/services/models";
 	import { toast } from "svelte-sonner";
 	import { untrack } from "svelte";
-	import { ws, errMsg } from "$lib/state/workspace.svelte";
+	import { ws, errMsg, hasControlChars } from "$lib/state/workspace.svelte";
 	import * as Dialog from "$lib/components/ui/dialog";
 	import { Button } from "$lib/components/ui/button";
 	import { Input } from "$lib/components/ui/input";
@@ -18,6 +18,7 @@
 		| "port"
 		| "identityFile"
 		| "defaultDir"
+		| "startupCommand"
 		| "group"
 		| "description"
 		| "tags"
@@ -31,6 +32,7 @@
 		port: "22",
 		identityFile: "",
 		defaultDir: "",
+		startupCommand: "",
 		group: "",
 		description: "",
 		tags: "",
@@ -47,6 +49,7 @@
 			port: String(h.port || 22),
 			identityFile: h.identityFile ?? "",
 			defaultDir: h.defaultDir ?? "",
+			startupCommand: h.startupCommand ?? "",
 			group: h.group ?? "",
 			description: h.description ?? "",
 			tags: (h.tags ?? []).join(", "),
@@ -73,7 +76,7 @@
 			submitted = false;
 			submitError = "";
 			busy = false;
-			advancedOpen = Boolean(h && (h.defaultDir || h.group || h.tags?.length || h.proxyJump || h.proxyCommand));
+			advancedOpen = Boolean(h && (h.defaultDir || h.startupCommand || h.group || h.tags?.length || h.proxyJump || h.proxyCommand));
 		});
 	});
 
@@ -85,6 +88,7 @@
 		if (!f.hostName.trim()) e.hostName = "Host name is required";
 		const p = f.port.trim() === "" ? 22 : Number(f.port);
 		if (!Number.isInteger(p) || p < 1 || p > 65535) e.port = "Port must be 1-65535";
+		if (hasControlChars(f.startupCommand)) e.startupCommand = "Must not contain control characters (tabs, newlines)";
 		return e;
 	});
 
@@ -114,6 +118,7 @@
 				.map((t) => t.trim())
 				.filter((t) => t.length > 0),
 			defaultDir: f.defaultDir.trim(),
+			startupCommand: f.startupCommand.trim(),
 			proxyJump: f.proxyJump.trim(),
 			proxyCommand: f.proxyCommand.trim(),
 			pinned: ws.editing?.pinned ?? false,
@@ -206,6 +211,11 @@
 				{#snippet label()}Advanced{/snippet}
 				<div class="grid grid-cols-2 gap-3 pt-3">
 					{@render field("defaultDir", "Default directory", { placeholder: "/srv/app", wide: true })}
+					{@render field("startupCommand", "Startup command", {
+						placeholder: "tmux new -A -s main",
+						hint: "Typed into every new shell on this host, after the cd.",
+						wide: true,
+					})}
 					{@render field("group", "Folder", { placeholder: "Production", mono: false, list: "host-folders" })}
 					<!-- Suggests the existing folders; a new name makes a new folder. -->
 					<datalist id="host-folders">

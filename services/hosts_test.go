@@ -76,6 +76,25 @@ func TestHostsRenameViaSave(t *testing.T) {
 	}
 }
 
+// The startup command reaches the store and comes back, and an edit can clear it.
+func TestHostsStartupCommandRoundTrips(t *testing.T) {
+	svc, _ := newTestHostService(t)
+
+	const cmd = "tmux new -A -s main"
+	if err := svc.Save(Host{Alias: "web", HostName: "web.example.com", StartupCommand: cmd}, ""); err != nil {
+		t.Fatalf("add: %v", err)
+	}
+	if hosts, _ := svc.List(); len(hosts) != 1 || hosts[0].StartupCommand != cmd {
+		t.Fatalf("after add, hosts = %+v, want StartupCommand %q", hosts, cmd)
+	}
+	if err := svc.Save(Host{Alias: "web", HostName: "web.example.com"}, "web"); err != nil {
+		t.Fatalf("edit: %v", err)
+	}
+	if hosts, _ := svc.List(); len(hosts) != 1 || hosts[0].StartupCommand != "" {
+		t.Fatalf("after clearing, hosts = %+v, want no StartupCommand", hosts)
+	}
+}
+
 func TestHostsUpdateKeepsForwards(t *testing.T) {
 	svc, st := newTestHostService(t)
 

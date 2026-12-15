@@ -213,22 +213,23 @@ func toDTO(h store.Host) Host {
 	tags := make([]string, len(h.Tags))
 	copy(tags, h.Tags)
 	return Host{
-		Alias:        h.Alias,
-		HostName:     h.HostName,
-		User:         h.User,
-		Port:         h.Port,
-		IdentityFile: h.IdentityFile,
-		Group:        h.Group,
-		Description:  h.Description,
-		Tags:         tags,
-		DefaultDir:   h.DefaultDir,
-		ProxyCommand: h.ProxyCommand,
-		ProxyJump:    h.ProxyJump,
-		Pinned:       h.Pinned,
-		PinOrder:     h.PinOrder,
-		Order:        h.Order,
-		Visits:       h.Visits,
-		LastConnect:  h.LastConnect,
+		Alias:          h.Alias,
+		HostName:       h.HostName,
+		User:           h.User,
+		Port:           h.Port,
+		IdentityFile:   h.IdentityFile,
+		Group:          h.Group,
+		Description:    h.Description,
+		Tags:           tags,
+		DefaultDir:     h.DefaultDir,
+		StartupCommand: h.StartupCommand,
+		ProxyCommand:   h.ProxyCommand,
+		ProxyJump:      h.ProxyJump,
+		Pinned:         h.Pinned,
+		PinOrder:       h.PinOrder,
+		Order:          h.Order,
+		Visits:         h.Visits,
+		LastConnect:    h.LastConnect,
 	}
 }
 
@@ -252,6 +253,7 @@ func applyDTO(dst *store.Host, h Host) {
 	dst.Description = h.Description
 	dst.Tags = append([]string(nil), h.Tags...)
 	dst.DefaultDir = h.DefaultDir
+	dst.StartupCommand = h.StartupCommand
 	dst.ProxyCommand = h.ProxyCommand
 	dst.ProxyJump = h.ProxyJump
 }

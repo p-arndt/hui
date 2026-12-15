@@ -436,6 +436,8 @@ class Workspace {
   }
 
   private async reopenTabs(alias: string): Promise<void> {
+    // Only the first shell gets the startup command: N tabs attaching one tmux session would mirror it.
+    let startupTyped = false;
     for (const tab of this.tabs.filter((t) => t.alias === alias && t.exited && t.kind !== "files" && !t.connecting)) {
       try {
         const id =
@@ -444,6 +446,10 @@ class Workspace {
             : await SessionService.OpenShell(alias, 120, 32);
         if (tab.kind === "shell" && tab.cwd && !hasControlChars(tab.cwd))
           await SessionService.Write(id, `cd -- ${shq(tab.cwd)}\r`);
+        if (tab.kind === "shell" && !startupTyped) {
+          startupTyped = true;
+          await this.typeStartupCommand(alias, id);
+        }
         this.swapId(tab.id, id, { exited: false });
       } catch (e) {
         toast.error(`Could not reopen a tab on ${alias}`, { description: errMsg(e) });
@@ -485,8 +491,9 @@ class Workspace {
       this.removeTab(key);
       return;
     }
+    let id: string | undefined;
     try {
-      const id = await SessionService.OpenShell(alias, 120, 32);
+      id = await SessionService.OpenShell(alias, 120, 32);
       // Closed while it was connecting: the shell has nowhere to go.
       if (!this.tabs.some((t) => t.id === key)) {
         SessionService.CloseShell(id).catch(() => {});
@@ -498,11 +505,30 @@ class Workspace {
       const start = unsafe ? undefined : requested;
       if (unsafe) toast.warning("Not changing into a directory whose name holds control characters");
       if (start) await SessionService.Write(id, ` cd -- ${shq(start)} && clear\r`);
+      // An explicit directory ("Open shell here") wins: a tmux attach would land elsewhere.
+      if (dir === undefined) await this.typeStartupCommand(alias, id);
       this.swapId(key, id, { connecting: false, cwd: start || undefined });
     } catch (e) {
+      if (id) SessionService.CloseShell(id).catch(() => {});
       this.removeTab(key);
       toast.error(`Could not open a shell on ${alias}`, { description: errMsg(e) });
     }
+  }
+
+  /**
+   * Types the host's startup command into a fresh shell, after any cd: a line of its own, so
+   * a missing directory does not skip it. Typed raw, a control character would act as a key,
+   * so such a command is not typed at all.
+   */
+  private async typeStartupCommand(alias: string, id: string): Promise<void> {
+    const cmd = this.hosts.find((h) => h.alias === alias)?.startupCommand?.trim();
+    if (!cmd) return;
+    if (hasControlChars(cmd)) {
+      toast.warning("Not running a startup command that holds control characters");
+      return;
+    }
+    // \x15 kills anything already on the line, as hop does.
+    await SessionService.Write(id, `\x15 ${cmd}\r`);
   }
 
   /** Opens the file browser for alias in a tab (or focuses an existing one). */

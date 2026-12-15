@@ -297,6 +297,11 @@ export class Host {
     "description": string;
     "tags": string[];
     "defaultDir": string;
+
+    /**
+     * StartupCommand is typed into every new shell after the cd into DefaultDir.
+     */
+    "startupCommand": string;
     "proxyCommand": string;
     "proxyJump": string;
     "pinned": boolean;
@@ -341,6 +346,9 @@ export class Host {
         }
         if (!("defaultDir" in $$source)) {
             this["defaultDir"] = "";
+        }
+        if (!("startupCommand" in $$source)) {
+            this["startupCommand"] = "";
         }
         if (!("proxyCommand" in $$source)) {
             this["proxyCommand"] = "";

@@ -15,9 +15,11 @@ type Host struct {
 	Description  string   `json:"description"`
 	Tags         []string `json:"tags"`
 	DefaultDir   string   `json:"defaultDir"`
-	ProxyCommand string   `json:"proxyCommand"`
-	ProxyJump    string   `json:"proxyJump"`
-	Pinned       bool     `json:"pinned"`
+	// StartupCommand is typed into every new shell after the cd into DefaultDir.
+	StartupCommand string `json:"startupCommand"`
+	ProxyCommand   string `json:"proxyCommand"`
+	ProxyJump      string `json:"proxyJump"`
+	Pinned         bool   `json:"pinned"`
 	// PinOrder is the 1-based place among pinned hosts, 0 when unpinned.
 	PinOrder int `json:"pinOrder"`
 	// Order is the 1-based manual place within Group ("" = no folder).
