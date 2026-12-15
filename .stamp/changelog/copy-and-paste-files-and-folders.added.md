@@ -1,1 +1,0 @@
-Copy and paste files and folders in the file explorer (Ctrl+C / Ctrl+V or the context menu), within a host or between hosts; dragging a row into another host's explorer copies it, and Ctrl while dragging copies on the same host

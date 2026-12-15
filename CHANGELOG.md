@@ -4,6 +4,36 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.7.0 - 2026-12-15
+
+### Added
+
+- Colour schemes for the terminal: Catppuccin, Tokyo Night, Rosé Pine, Kanagawa, Gruvbox, Nord, Dracula, Solarized and more
+- Copy and paste files and folders in the file explorer (Ctrl+C / Ctrl+V or the context menu), within a host or between hosts; dragging a row into another host's explorer copies it, and Ctrl while dragging copies on the same host
+- Copy on select, hiding the mouse pointer while typing, and an adjustable scroll speed in the terminal
+- Follow a file live in the file preview (tail -F by default, configurable in Settings), with a button to pop it out into its own tab; files over 512 KiB now preview their last 512 KiB read-only instead of refusing (#2)
+- Host folders in the sidebar: create, rename and delete folders, drag hosts, folders and pinned hosts into your own order (or Alt+↑/↓), and pick manual, recent or A–Z order in Settings.
+- Hosts have a Description, shown on a second line under the name in the sidebar and matched by the filter (#1)
+- Hosts have a startup command (in the host dialog under Advanced), such as `tmux new -A -s main`, that every new shell on them runs (#4)
+- On Windows, the desktop behind the window can be blurred (the new default), frosted with Acrylic, or shown sharp
+- Pasting several lines into a shell that would run each one right away asks first
+- See the desktop has a Window transparency slider: turned all the way up, the desktop shows through almost clearly
+- Settings → Appearance lets you choose what a host row shows on its right side and on its second line: hostname, user@host:port, description, tags, group or nothing
+- The terminal can have a background image of its own, with opacity, fit and position
+- The terminal can use any font installed on your computer, with adjustable line height, letter spacing and padding
+
+### Changed
+
+- Settings opens as frosted glass over the window
+- The terminal style and its glass transparency are back in Settings → Terminal, next to the colour scheme
+
+### Fixed
+
+- Hosts and tabs in the Open block of the sidebar have a context menu again: right-click or the ⋯ button on a host, right-click a tab to close it
+- Opening a dropdown in a small window no longer shifts the whole app sideways
+- See the desktop no longer turns the window grey while it has focus
+- The host dialog fits the window: the fields scroll while Save stays visible, and Save with an error jumps to the first invalid field.
+
 ## 0.6.0 - 2026-12-14
 
 ### Added
