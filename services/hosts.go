@@ -102,6 +102,7 @@ func toDTO(h store.Host) Host {
 		Port:         h.Port,
 		IdentityFile: h.IdentityFile,
 		Group:        h.Group,
+		Description:  h.Description,
 		Tags:         tags,
 		DefaultDir:   h.DefaultDir,
 		ProxyCommand: h.ProxyCommand,
@@ -129,6 +130,7 @@ func applyDTO(dst *store.Host, h Host) {
 	dst.Port = h.Port
 	dst.IdentityFile = h.IdentityFile
 	dst.Group = h.Group
+	dst.Description = h.Description
 	dst.Tags = append([]string(nil), h.Tags...)
 	dst.DefaultDir = h.DefaultDir
 	dst.ProxyCommand = h.ProxyCommand

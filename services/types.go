@@ -12,6 +12,7 @@ type Host struct {
 	Port         int      `json:"port"`
 	IdentityFile string   `json:"identityFile"`
 	Group        string   `json:"group"`
+	Description  string   `json:"description"`
 	Tags         []string `json:"tags"`
 	DefaultDir   string   `json:"defaultDir"`
 	ProxyCommand string   `json:"proxyCommand"`

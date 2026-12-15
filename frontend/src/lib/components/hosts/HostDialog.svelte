@@ -19,6 +19,7 @@
 		| "identityFile"
 		| "defaultDir"
 		| "group"
+		| "description"
 		| "tags"
 		| "proxyJump"
 		| "proxyCommand";
@@ -31,6 +32,7 @@
 		identityFile: "",
 		defaultDir: "",
 		group: "",
+		description: "",
 		tags: "",
 		proxyJump: "",
 		proxyCommand: "",
@@ -46,6 +48,7 @@
 			identityFile: h.identityFile ?? "",
 			defaultDir: h.defaultDir ?? "",
 			group: h.group ?? "",
+			description: h.description ?? "",
 			tags: (h.tags ?? []).join(", "),
 			proxyJump: h.proxyJump ?? "",
 			proxyCommand: h.proxyCommand ?? "",
@@ -105,6 +108,7 @@
 			port: f.port.trim() === "" ? 22 : Number(f.port),
 			identityFile: f.identityFile.trim(),
 			group: f.group.trim(),
+			description: f.description.trim(),
 			tags: f.tags
 				.split(",")
 				.map((t) => t.trim())
@@ -183,6 +187,7 @@
 					{@render field("hostName", "Host name", { placeholder: "db.example.com", required: true })}
 					{@render field("user", "User", { placeholder: "deploy" })}
 					{@render field("port", "Port", { numeric: true })}
+					{@render field("description", "Description", { placeholder: "e.g. NAS in the basement", mono: false, wide: true })}
 				</div>
 			</section>
 

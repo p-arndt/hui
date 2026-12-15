@@ -18,6 +18,11 @@ export type ShortcutOverrides = Record<string, ShortcutOverride>;
 export type SidebarStyle = "activity" | "compact";
 export const SIDEBAR_STYLES: SidebarStyle[] = ["activity", "compact"];
 
+/** What a host row shows in one of its slots. hostname: the host name, hidden when it equals
+ *  the alias; target: user@host:port; none: the slot stays empty. */
+export type HostRowField = "none" | "hostname" | "target" | "description" | "tags" | "group";
+export const HOST_ROW_FIELDS: HostRowField[] = ["none", "hostname", "target", "description", "tags", "group"];
+
 /** dark: graphite whatever the chrome; match: follows light/dark and the backdrop's tint;
  *  glass: like match, but the backdrop shows through. */
 export type TerminalStyle = "dark" | "match" | "glass";
@@ -47,6 +52,10 @@ export interface Settings {
   shortcuts: ShortcutOverrides;
   /** Whether the sidebar lists the open tabs above the hosts. */
   sidebarStyle: SidebarStyle;
+  /** Dim text right of the alias in a host row. */
+  hostRowSide: HostRowField;
+  /** A second, smaller line under the alias; the row stays one line when it is empty. */
+  hostRowSecond: HostRowField;
   /** Save files in the built-in editor shortly after typing stops. */
   autoSave: boolean;
   /** How much a glass terminal lets the background through, 0 to GLASS_MAX percent. */
@@ -68,6 +77,8 @@ export const settingsDefaults: Settings = {
   editorVim: true,
   shortcuts: {},
   sidebarStyle: "activity",
+  hostRowSide: "hostname",
+  hostRowSecond: "description",
   autoSave: false,
   glassTransparency: 70,
 };
@@ -88,6 +99,8 @@ function load(): Settings {
     s.glassTransparency = Number.isFinite(glass) ? Math.min(GLASS_MAX, Math.max(0, Math.round(glass))) : settingsDefaults.glassTransparency;
     s.shortcuts = {};
     if (!SIDEBAR_STYLES.includes(s.sidebarStyle)) s.sidebarStyle = settingsDefaults.sidebarStyle;
+    if (!HOST_ROW_FIELDS.includes(s.hostRowSide)) s.hostRowSide = settingsDefaults.hostRowSide;
+    if (!HOST_ROW_FIELDS.includes(s.hostRowSecond)) s.hostRowSecond = settingsDefaults.hostRowSecond;
     if (typeof s.editor !== "string" || !s.editor.trim()) s.editor = settingsDefaults.editor;
     return s;
   } catch {
@@ -159,6 +172,8 @@ class SettingsState implements Settings {
   editorVim = $state(settingsDefaults.editorVim);
   shortcuts = $state<ShortcutOverrides>({});
   sidebarStyle = $state<SidebarStyle>(settingsDefaults.sidebarStyle);
+  hostRowSide = $state<HostRowField>(settingsDefaults.hostRowSide);
+  hostRowSecond = $state<HostRowField>(settingsDefaults.hostRowSecond);
   autoSave = $state(settingsDefaults.autoSave);
   glassTransparency = $state(settingsDefaults.glassTransparency);
 
@@ -185,6 +200,8 @@ class SettingsState implements Settings {
       editorVim: this.editorVim,
       shortcuts: {},
       sidebarStyle: this.sidebarStyle,
+      hostRowSide: this.hostRowSide,
+      hostRowSecond: this.hostRowSecond,
       autoSave: this.autoSave,
       glassTransparency: this.glassTransparency,
     };

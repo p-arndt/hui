@@ -30,7 +30,7 @@
 	import RotateCwIcon from "@lucide/svelte/icons/rotate-cw";
 	import TrashIcon from "@lucide/svelte/icons/trash";
 	import { focusContent, vimMotion } from "$lib/keys.svelte";
-	import { settings } from "$lib/state/settings.svelte";
+	import { settings, type HostRowField } from "$lib/state/settings.svelte";
 	import OpenTabs, { groupOpenTabs } from "./OpenTabs.svelte";
 
 	const COLLAPSE_KEY = "hui.sidebar.collapsed";
@@ -120,10 +120,23 @@
 		sections.flatMap((s) => (isCollapsed(s.key) ? [] : s.items.map((i) => i.host))),
 	);
 
-	/** The dim text right of the alias: just the host name, unless the alias already is it.
-	 *  The full user@host:port is the row's tooltip. */
-	function addressOf(h: Host): string {
-		return h.hostName && h.hostName !== h.alias ? h.hostName : "";
+	/** Text for one optional slot of a host row (settings.hostRowSide / hostRowSecond). The
+	 *  hostname is left out when it is the alias already. The full user@host:port is the tooltip. */
+	function slotText(h: Host, f: HostRowField): string {
+		switch (f) {
+			case "hostname":
+				return h.hostName && h.hostName !== h.alias ? h.hostName : "";
+			case "target":
+				return targetOf(h);
+			case "description":
+				return (h.description ?? "").trim();
+			case "tags":
+				return (h.tags ?? []).join(" · ");
+			case "group":
+				return (h.group ?? "").trim();
+			default:
+				return "";
+		}
 	}
 
 	function scrollToAlias(alias: string) {
@@ -400,7 +413,8 @@
 								{@const tunnels = ws.runningTunnels(h.alias)}
 								{@const connected = asStatus(ws.statuses[h.alias]) === "connected"}
 								{@const idle = asStatus(ws.statuses[h.alias]) === "idle"}
-								{@const address = addressOf(h)}
+								{@const side = slotText(h, settings.hostRowSide)}
+								{@const second = slotText(h, settings.hostRowSecond)}
 								<!-- Options take no focus; the listbox handles the keys (arrows, j/k, Enter). -->
 								<!-- svelte-ignore a11y_click_events_have_key_events -->
 								<div
@@ -409,9 +423,11 @@
 									aria-selected={selected}
 									tabindex="-1"
 									data-alias={h.alias}
-									title={targetOf(h)}
+									title={h.description ? `${targetOf(h)}\n${h.description}` : targetOf(h)}
 									class={cn(
-										"group relative flex h-8 cursor-default items-center gap-2.5 rounded-md px-2.5 transition-colors duration-(--dur-micro) hover:bg-hover",
+										// py-1 around an h-6 first line keeps a one-line row at 32px (ROW_PX); a second line
+										// only adds its own height.
+										"group relative flex cursor-default items-start gap-2.5 rounded-md px-2.5 py-1 transition-colors duration-(--dur-micro) hover:bg-hover",
 										// Raised like the active tab in the tab bar: neutral, so it suits every theme, and
 										// lifted by a shadow so it reads over the art. The ring shows the list has the keyboard.
 										selected && "bg-foreground/[0.1] text-foreground shadow-(--shadow-raise) hover:bg-foreground/[0.12]",
@@ -430,37 +446,47 @@
 									}}
 								>
 									<!-- Idle dots stay dim, so only live connections draw the eye. -->
-									<StatusDot status={ws.statuses[h.alias]} class={idle ? "opacity-50" : undefined} />
-									<!-- Connected hosts read brighter, so the list shows where you are logged in. -->
-									<span
-										class={cn(
-											"min-w-0 flex-1 truncate text-[13px] [font-variant-numeric:tabular-nums]",
-											connected || selected ? "font-medium text-foreground" : "text-ink-2 group-hover:text-foreground",
-										)}
-									>
-										{#each runs(h.alias, hit) as r, ri (ri)}{#if r.hit}<span class="text-signal-text">{r.text}</span>{:else}{r.text}{/if}{/each}
+									<span class="flex h-6 shrink-0 items-center">
+										<StatusDot status={ws.statuses[h.alias]} class={idle ? "opacity-50" : undefined} />
 									</span>
-									{#if tunnels > 0}
-										<span class="measured shrink-0 text-[10px] text-cool" title="{tunnels} running tunnel{tunnels === 1 ? '' : 's'}">⇄{tunnels}</span>
-									{/if}
-									{#if address}
-										<span class="measured ml-auto max-w-[45%] shrink truncate text-right text-[11.5px] text-muted-foreground/70 group-hover:hidden">{address}</span>
-									{/if}
-									<Button
-										variant="ghost"
-										size="icon-xs"
-										tabindex={-1}
-										aria-label="Actions for {h.alias}"
-										class="hidden group-hover:inline-flex focus-visible:inline-flex [&_svg]:size-3.5"
-										onclick={(e) => {
-											e.stopPropagation();
-											ws.select(h.alias);
-											openMenuAt(h, e.currentTarget);
-										}}
-										ondblclick={(e) => e.stopPropagation()}
-									>
-										<EllipsisIcon />
-									</Button>
+									<!-- The second line runs under the whole first line, so it gets the row's full width. -->
+									<div class="flex min-w-0 flex-1 flex-col">
+										<div class="flex h-6 min-w-0 items-center gap-2.5">
+											<!-- Connected hosts read brighter, so the list shows where you are logged in. -->
+											<span
+												class={cn(
+													"min-w-0 flex-1 truncate text-[13px] [font-variant-numeric:tabular-nums]",
+													connected || selected ? "font-medium text-foreground" : "text-ink-2 group-hover:text-foreground",
+												)}
+											>
+												{#each runs(h.alias, hit) as r, ri (ri)}{#if r.hit}<span class="text-signal-text">{r.text}</span>{:else}{r.text}{/if}{/each}
+											</span>
+											{#if tunnels > 0}
+												<span class="measured shrink-0 text-[10px] text-cool" title="{tunnels} running tunnel{tunnels === 1 ? '' : 's'}">⇄{tunnels}</span>
+											{/if}
+											{#if side}
+												<span class="measured ml-auto max-w-[45%] shrink truncate text-right text-[11.5px] text-muted-foreground/70 group-hover:hidden">{side}</span>
+											{/if}
+											<Button
+												variant="ghost"
+												size="icon-xs"
+												tabindex={-1}
+												aria-label="Actions for {h.alias}"
+												class="hidden group-hover:inline-flex focus-visible:inline-flex [&_svg]:size-3.5"
+												onclick={(e) => {
+													e.stopPropagation();
+													ws.select(h.alias);
+													openMenuAt(h, e.currentTarget);
+												}}
+												ondblclick={(e) => e.stopPropagation()}
+											>
+												<EllipsisIcon />
+											</Button>
+										</div>
+										{#if second}
+											<span class="-mt-0.5 truncate pb-0.5 text-[11.5px] leading-tight text-muted-foreground/70">{second}</span>
+										{/if}
+									</div>
 								</div>
 							{/each}
 						</div>

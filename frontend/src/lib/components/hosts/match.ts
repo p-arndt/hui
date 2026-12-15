@@ -15,7 +15,7 @@ export function subsequence(text: string, q: string): number[] | null {
 }
 
 export interface Match {
-  /** Lower is better: 0 alias prefix, 1 alias subsequence, 2 other field. */
+  /** Lower is better: 0 alias prefix, 1 alias subsequence, 2 other field, 3 description. */
   rank: number;
   /** Indices of the alias characters to highlight. */
   alias: number[];
@@ -31,6 +31,8 @@ export function matchHost(h: Host, q: string): Match | null {
   if (inAlias) return { rank: 1, alias: inAlias };
   const others = [h.hostName, h.user, h.group ?? "", ...(h.tags ?? [])];
   if (others.some((f) => subsequence(f, q))) return { rank: 2, alias: [] };
+  // Prose contains almost any short subsequence, so a description has to contain the query.
+  if ((h.description ?? "").toLowerCase().includes(q)) return { rank: 3, alias: [] };
   return null;
 }
 

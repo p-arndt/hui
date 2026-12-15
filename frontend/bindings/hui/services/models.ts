@@ -294,6 +294,7 @@ export class Host {
     "port": number;
     "identityFile": string;
     "group": string;
+    "description": string;
     "tags": string[];
     "defaultDir": string;
     "proxyCommand": string;
@@ -321,6 +322,9 @@ export class Host {
         }
         if (!("group" in $$source)) {
             this["group"] = "";
+        }
+        if (!("description" in $$source)) {
+            this["description"] = "";
         }
         if (!("tags" in $$source)) {
             this["tags"] = [];
@@ -351,10 +355,10 @@ export class Host {
      * Creates a new Host instance from a string or object.
      */
     static createFrom($$source: any = {}): Host {
-        const $$createField6_0 = $$createType2;
+        const $$createField7_0 = $$createType2;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("tags" in $$parsedSource) {
-            $$parsedSource["tags"] = $$createField6_0($$parsedSource["tags"]);
+            $$parsedSource["tags"] = $$createField7_0($$parsedSource["tags"]);
         }
         return new Host($$parsedSource as Partial<Host>);
     }

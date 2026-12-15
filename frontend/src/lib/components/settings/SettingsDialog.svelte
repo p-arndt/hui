@@ -17,8 +17,9 @@
 	import BackdropArt from "$lib/components/BackdropArt.svelte";
 	import VersionBadge from "./VersionBadge.svelte";
 	import Segmented from "$lib/components/common/Segmented.svelte";
+	import * as Select from "$lib/components/ui/select";
 	import { ws } from "$lib/state/workspace.svelte";
-	import { GLASS_MAX, settings, type CursorStyle, type SidebarStyle, type TerminalStyle } from "$lib/state/settings.svelte";
+	import { GLASS_MAX, HOST_ROW_FIELDS, settings, type CursorStyle, type HostRowField, type SidebarStyle, type TerminalStyle } from "$lib/state/settings.svelte";
 	import ShortcutsEditor from "./ShortcutsEditor.svelte";
 	import ComboInput from "$lib/components/common/ComboInput.svelte";
 	import { appearance } from "$lib/state/appearance.svelte";
@@ -37,6 +38,15 @@
 		{ value: "activity", label: "Hosts + open tabs" },
 		{ value: "compact", label: "Hosts only" },
 	];
+	/** Six choices, some long: a dropdown, not a segmented control. */
+	const HOST_ROW_LABELS: Record<HostRowField, string> = {
+		none: "Nothing",
+		hostname: "Hostname",
+		target: "user@host:port",
+		description: "Description",
+		tags: "Tags",
+		group: "Group",
+	};
 	const THEMES = [
 		{ value: "dark", label: "Dark" },
 		{ value: "light", label: "Light" },
@@ -214,9 +224,31 @@
 								onchange={(sidebarStyle: SidebarStyle) => settings.set({ sidebarStyle })}
 							/>
 						{/snippet}
+						{#snippet hostSideCtl()}
+							<Select.Root type="single" value={settings.hostRowSide} onValueChange={(v) => settings.set({ hostRowSide: v as HostRowField })}>
+								<Select.Trigger id="setting-hostRowSide" size="sm" class="w-48">{HOST_ROW_LABELS[settings.hostRowSide]}</Select.Trigger>
+								<Select.Content>
+									{#each HOST_ROW_FIELDS as f (f)}
+										<Select.Item value={f} label={HOST_ROW_LABELS[f]}>{HOST_ROW_LABELS[f]}</Select.Item>
+									{/each}
+								</Select.Content>
+							</Select.Root>
+						{/snippet}
+						{#snippet hostSecondCtl()}
+							<Select.Root type="single" value={settings.hostRowSecond} onValueChange={(v) => settings.set({ hostRowSecond: v as HostRowField })}>
+								<Select.Trigger id="setting-hostRowSecond" size="sm" class="w-48">{HOST_ROW_LABELS[settings.hostRowSecond]}</Select.Trigger>
+								<Select.Content>
+									{#each HOST_ROW_FIELDS as f (f)}
+										<Select.Item value={f} label={HOST_ROW_LABELS[f]}>{HOST_ROW_LABELS[f]}</Select.Item>
+									{/each}
+								</Select.Content>
+							</Select.Root>
+						{/snippet}
 						{#snippet generalRows()}
 							{@render row("Theme", "Light or dark chrome.", themeCtl)}
 							{@render row("Sidebar", "Show the open tabs above the host list.", sidebarCtl)}
+							{@render row("Host row: right side", "Shown dim next to the host's name.", hostSideCtl, "setting-hostRowSide")}
+							{@render row("Host row: second line", "A smaller line under the name. Hosts without that field stay one line.", hostSecondCtl, "setting-hostRowSecond")}
 						{/snippet}
 						{@render group("General", generalRows)}
 
