@@ -8,7 +8,7 @@
 //   just screens
 //   HOP_DIR=../somewhere/hop just screens
 import { execFileSync, spawn } from "node:child_process";
-import { mkdirSync, rmSync, existsSync } from "node:fs";
+import { mkdirSync, rmSync, existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
@@ -38,7 +38,10 @@ for (const d of [bin, path.join(home, ".ssh"), path.join(work, "appdata"), path.
 const run = (cmd, args, cwd, extra = {}) => execFileSync(cmd, args, { cwd, stdio: "inherit", env: { ...process.env, ...extra } });
 console.log("screens: building the demo server and hui (server mode)");
 run("go", ["build", "-o", path.join(bin, `demoserver${exe}`), "./tools/demoserver"], hopDir, { CGO_ENABLED: "0" });
-run("go", ["build", "-tags", "server", "-o", path.join(bin, `hui-server${exe}`), "."], repo);
+// Stamp the release version in, so the title bar shows it instead of "dev".
+const version = readFileSync(path.join(repo, "VERSION"), "utf8").trim();
+const ldflags = `-X hui/internal/buildinfo.Version=${version}`;
+run("go", ["build", "-tags", "server", "-ldflags", ldflags, "-o", path.join(bin, `hui-server${exe}`), "."], repo);
 
 // ---- 2. the demo server and hui, both with the throwaway HOME ----
 const PORT = "8399";
@@ -75,10 +78,19 @@ const procs = [];
 let failed = false;
 try {
   const ssh = path.join(home, ".ssh");
+  // The host folders and visits live in hop's config.json, which hui finds through Go's
+  // os.UserConfigDir under the env above; seeding it anywhere else leaves the list flat.
+  const configDir =
+    process.platform === "win32"
+      ? env.APPDATA
+      : process.platform === "darwin"
+        ? path.join(home, "Library", "Application Support")
+        : env.XDG_CONFIG_HOME;
+  const meta = path.join(configDir, "hop", "config.json");
   procs.push(
     await start(
       "demoserver",
-      ["-addr", "127.0.0.1:2299", "-seed-db", path.join(ssh, "hop.config"), "-known-hosts", path.join(ssh, "known_hosts"), "-client-key", path.join(ssh, "id_ed25519")],
+      ["-addr", "127.0.0.1:2299", "-seed-db", path.join(ssh, "hop.config"), "-seed-meta", meta, "-known-hosts", path.join(ssh, "known_hosts"), "-client-key", path.join(ssh, "id_ed25519")],
       "listening on",
     ),
   );
@@ -120,6 +132,7 @@ try {
   await typeCmd("uptime");
   await typeCmd("docker compose ps");
   await typeCmd("df -h");
+  await page.mouse.move(800, 600); // off the host list, so no row shows its hover state
   await sleep(600);
   await shot("shell");
 
