@@ -27,6 +27,7 @@ export {
     PromptQuestion,
     ShellData,
     ShellExit,
+    TailText,
     Transfer,
     TunnelInfo,
     UpdateStatus

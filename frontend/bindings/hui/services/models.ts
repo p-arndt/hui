@@ -481,6 +481,34 @@ export class ShellExit {
 }
 
 /**
+ * TailText is the end of a file. Truncated is false when the file was small enough to read whole.
+ */
+export class TailText {
+    "text": string;
+    "truncated": boolean;
+
+    /** Creates a new TailText instance. */
+    constructor($$source: Partial<TailText> = {}) {
+        if (!("text" in $$source)) {
+            this["text"] = "";
+        }
+        if (!("truncated" in $$source)) {
+            this["truncated"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new TailText instance from a string or object.
+     */
+    static createFrom($$source: any = {}): TailText {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new TailText($$parsedSource as Partial<TailText>);
+    }
+}
+
+/**
  * Transfer reports progress of an SFTP upload or download.
  */
 export class Transfer {

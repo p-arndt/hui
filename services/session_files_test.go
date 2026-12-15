@@ -156,6 +156,37 @@ func TestFilesUnconnectedAliasErrors(t *testing.T) {
 	if _, err := s.ReadText("nope", "/a.txt"); err == nil {
 		t.Error("ReadText on unconnected alias succeeded")
 	}
+	if _, err := s.ReadTail("nope", "/a.log"); err == nil {
+		t.Error("ReadTail on unconnected alias succeeded")
+	}
+}
+
+func TestTailText(t *testing.T) {
+	cases := []struct {
+		name string
+		data string
+		cut  bool
+		want string
+	}{
+		{"whole file kept", "first\nsecond\n", false, "first\nsecond\n"},
+		{"cut drops the partial first line", "rst\nsecond\nthird\n", true, "second\nthird\n"},
+		{"cut with only a trailing newline keeps the line", "partial line\n", true, "partial line\n"},
+		{"cut with no newline keeps everything", "no newline", true, "no newline"},
+		{"cut mid-character drops the stray bytes", "\x9f\x98\x80 smile", true, " smile"},
+	}
+	for _, c := range cases {
+		got, err := tailText([]byte(c.data), c.cut)
+		if err != nil {
+			t.Errorf("%s: %v", c.name, err)
+			continue
+		}
+		if got != c.want {
+			t.Errorf("%s: got %q, want %q", c.name, got, c.want)
+		}
+	}
+	if _, err := tailText([]byte("log\nabc\x00def\n"), true); !errors.Is(err, errBinary) {
+		t.Errorf("binary tail: err = %v, want errBinary", err)
+	}
 }
 
 func TestFilesDialogsNeedApplication(t *testing.T) {

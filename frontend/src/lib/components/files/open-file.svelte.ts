@@ -15,8 +15,14 @@ export class OpenFile {
   loading = $state(false);
   dirty = $state(false);
   saving = $state(false);
+  /** text is only the end of a file too large to show whole; it can't be saved. */
+  truncated = $state(false);
+  /** The preview follows the file live (the follow command in a terminal) instead of showing it. */
+  following = $state(false);
   /** A file the user moved to while this one had unsaved edits. */
   pending = $state<TreeNode | null>(null);
+  /** Follow `pending` once the unsaved-changes question is answered (Follow from the menu). */
+  private followPending = false;
 
   private seq = 0;
 
@@ -36,6 +42,22 @@ export class OpenFile {
     else this.load(node);
   }
 
+  /** Follows node live in the preview, opening it first; asks about unsaved edits like follow(). */
+  startFollow(node: TreeNode): void {
+    if (node.path === this.node?.path) {
+      if (this.dirty) toast.info(`Save ${node.name} before following it`);
+      else this.following = true;
+      return;
+    }
+    if (this.dirty) {
+      this.pending = node;
+      this.followPending = true;
+      return;
+    }
+    this.load(node);
+    this.following = true;
+  }
+
   close(): void {
     this.seq++;
     this.node = null;
@@ -47,6 +69,8 @@ export class OpenFile {
     this.node = node;
     this.text = null;
     this.error = null;
+    this.truncated = false;
+    this.following = false;
     this.loading = true;
     setTimeout(async () => {
       if (seq !== this.seq) return;
@@ -54,7 +78,21 @@ export class OpenFile {
         const text = await SessionService.ReadText(this.alias, node.path);
         if (seq === this.seq) this.text = text;
       } catch (e) {
-        if (seq === this.seq) this.error = errMsg(e);
+        if (seq !== this.seq) return;
+        if (!errMsg(e).includes("512 KiB")) {
+          this.error = errMsg(e);
+          return;
+        }
+        // Too large to show whole (typically a log): show its end instead.
+        try {
+          const tail = await SessionService.ReadTail(this.alias, node.path);
+          if (seq === this.seq) {
+            this.text = tail.text;
+            this.truncated = tail.truncated;
+          }
+        } catch (e2) {
+          if (seq === this.seq) this.error = errMsg(e2);
+        }
       } finally {
         if (seq === this.seq) this.loading = false;
       }
@@ -84,7 +122,9 @@ export class OpenFile {
    */
   async resolvePending(action: "save" | "discard" | "cancel", saveEditor: () => Promise<void>): Promise<string | null> {
     const next = this.pending;
+    const follow = this.followPending;
     this.pending = null;
+    this.followPending = false;
     if (!next) return null;
     const stay = this.node?.path ?? null;
     if (action === "cancel") return stay;
@@ -97,6 +137,7 @@ export class OpenFile {
     }
     this.dirty = false;
     this.load(next);
+    if (follow) this.following = true;
     return next.path;
   }
 }

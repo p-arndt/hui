@@ -14,6 +14,7 @@
   import FolderUp from "@lucide/svelte/icons/folder-up";
   import Pencil from "@lucide/svelte/icons/pencil";
   import RefreshCw from "@lucide/svelte/icons/refresh-cw";
+  import ScrollText from "@lucide/svelte/icons/scroll-text";
   import SquarePen from "@lucide/svelte/icons/square-pen";
   import SquareTerminal from "@lucide/svelte/icons/square-terminal";
   import Trash from "@lucide/svelte/icons/trash";
@@ -32,6 +33,7 @@
     x,
     y,
     node,
+    onfollow,
   }: {
     explorer: Explorer;
     alias: string;
@@ -40,6 +42,8 @@
     y: number;
     /** The row right-clicked, or null for the empty space. */
     node: TreeNode | null;
+    /** Follows a file live in the preview. */
+    onfollow: (node: TreeNode) => void;
   } = $props();
 </script>
 
@@ -74,6 +78,7 @@
         {@render item("Download…", Download, () => explorer.download(node))}
       {:else}
         {@render item(`Edit in ${settings.editor}`, SquarePen, () => ws.openEditor(alias, node.path), "Enter")}
+        {@render item("Follow", ScrollText, () => onfollow(node))}
         {@render item("Download…", Download, () => explorer.download(node))}
       {/if}
       {@render item("Download as archive…", Archive, () => explorer.downloadArchive(node))}

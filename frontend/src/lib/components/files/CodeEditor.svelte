@@ -14,7 +14,7 @@
   import { onMount, untrack } from "svelte";
   import { basicSetup } from "codemirror";
   import { EditorView, keymap } from "@codemirror/view";
-  import { Compartment, EditorState, Prec, type Extension } from "@codemirror/state";
+  import { Annotation, Compartment, EditorState, Prec, type Extension } from "@codemirror/state";
   import { indentWithTab } from "@codemirror/commands";
   import { HighlightStyle, LanguageDescription, StreamLanguage, syntaxHighlighting } from "@codemirror/language";
   import { languages } from "@codemirror/language-data";
@@ -29,6 +29,7 @@
     autoSave = false,
     fontSize = 13,
     lineWrap = false,
+    readOnly = false,
     extensions = [],
     ondirty,
     onsave,
@@ -42,6 +43,8 @@
     fontSize?: number;
     /** Wrap long lines instead of scrolling sideways; for short config files shown in a panel. */
     lineWrap?: boolean;
+    /** No edits, opened at the end of the text; for the tail of a file too large to show whole. */
+    readOnly?: boolean;
     /** Extra CodeMirror extensions, e.g. completion and lint for a file the app knows the shape of. */
     extensions?: Extension[];
     ondirty?: (dirty: boolean) => void;
@@ -56,6 +59,18 @@
   const lang = new Compartment();
   const vimC = new Compartment();
   const sizeC = new Compartment();
+  const roC = new Compartment();
+  /** Marks the editor's own document replacement (a new value), which read-only lets through. */
+  const reset = Annotation.define<boolean>();
+  /** readOnly alone only stops well-behaved commands; the filter also stops vim's x, dd and i. */
+  const roExt = (on: boolean): Extension =>
+    on ? [EditorState.readOnly.of(true), EditorState.changeFilter.of((tr) => tr.annotation(reset) === true)] : [];
+
+  /** A read-only view shows the tail of a file: put the cursor on its last line. */
+  function revealEnd(v: EditorView): void {
+    const end = v.state.doc.length;
+    v.dispatch({ selection: { anchor: end }, effects: EditorView.scrollIntoView(end, { y: "end" }) });
+  }
 
   // Colours from the Console tokens, so light and dark both work and match guckpg.
   const highlight = HighlightStyle.define([
@@ -131,7 +146,8 @@
 
   let writing = false;
   async function write(quiet: boolean): Promise<void> {
-    if (!view) return;
+    // Read-only text is only part of the file: writing it back would cut the file down.
+    if (!view || readOnly) return;
     const text = view.state.doc.toString();
     writing = true;
     try {
@@ -182,6 +198,7 @@
             ]),
           ),
           lang.of([]),
+          roC.of(roExt(untrack(() => readOnly))),
           ...(untrack(() => lineWrap) ? [EditorView.lineWrapping] : []),
           ...untrack(() => extensions),
           sizeC.of(sizeExt(fontSize)),
@@ -198,6 +215,7 @@
     });
     void languageFor(filename).then((l) => view?.dispatch({ effects: lang.reconfigure(l) }));
     const v = view;
+    if (untrack(() => readOnly)) revealEnd(v);
     savers.set(v, () => void save().catch(() => {}));
     return () => {
       clearTimeout(autoTimer);
@@ -222,8 +240,13 @@
       saved = v;
       clearTimeout(autoTimer);
       autoFailed = false;
-      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: v }, selection: { anchor: 0 } });
+      view.dispatch({
+        changes: { from: 0, to: view.state.doc.length, insert: v },
+        selection: { anchor: 0 },
+        annotations: reset.of(true),
+      });
       view.scrollDOM.scrollTop = 0;
+      if (readOnly) revealEnd(view);
       ondirty?.(false);
     });
   });
@@ -231,6 +254,10 @@
   $effect(() => {
     const on = vimMode;
     untrack(() => view?.dispatch({ effects: vimC.reconfigure(on ? vim({ status: true }) : []) }));
+  });
+  $effect(() => {
+    const ro = readOnly;
+    untrack(() => view?.dispatch({ effects: roC.reconfigure(roExt(ro)) }));
   });
   $effect(() => {
     const px = fontSize;

@@ -3,6 +3,7 @@
 	import PaletteIcon from "@lucide/svelte/icons/palette";
 	import SquareTerminalIcon from "@lucide/svelte/icons/square-terminal";
 	import KeyboardIcon from "@lucide/svelte/icons/keyboard";
+	import FolderOpenIcon from "@lucide/svelte/icons/folder-open";
 	import InfoIcon from "@lucide/svelte/icons/info";
 	import Maximize2Icon from "@lucide/svelte/icons/maximize-2";
 	import Minimize2Icon from "@lucide/svelte/icons/minimize-2";
@@ -105,9 +106,16 @@
 		{ value: "emacs -nw", hint: "Emacs" },
 		{ value: "vi", hint: "on every server" },
 	];
+	/** Ways to follow a growing file; any other command can still be typed. */
+	const FOLLOWERS = [
+		{ value: "tail -n 200 -F", hint: "live, survives log rotation" },
+		{ value: "less +F", hint: "Ctrl+C to scroll and search, F to follow" },
+		{ value: "tail -f", hint: "plain" },
+	];
 	const SECTIONS = [
 		{ value: "appearance", label: "Appearance", hint: "Theme, background and how much of it shows through.", icon: PaletteIcon },
 		{ value: "terminal", label: "Terminal", hint: "Font, colours, background image and how the terminal behaves.", icon: SquareTerminalIcon },
+		{ value: "files", label: "Files", hint: "Opening, following and editing files on your servers.", icon: FolderOpenIcon },
 		{ value: "keyboard", label: "Keyboard", hint: "Shortcuts, the leader chord and vim-style keys.", icon: KeyboardIcon },
 		{ value: "about", label: "About", hint: "Version and updates.", icon: InfoIcon },
 	] as const;
@@ -391,16 +399,6 @@
 								onchange={setScrollback}
 							/>
 						{/snippet}
-						{#snippet editorCtl()}
-							<ComboInput
-								id="terminal-editor"
-								class="w-48"
-								label="Common editors"
-								value={settings.editor}
-								options={EDITORS}
-								onchange={(editor) => settings.set({ editor: editor || "vim" })}
-							/>
-						{/snippet}
 						{#snippet fontFamilyCtl()}
 							<ComboInput
 								id="terminal-font"
@@ -513,9 +511,6 @@
 								{@render row("Image position", "Where the image sits when it does not fill the terminal.", imagePositionCtl, "terminal-image-position")}
 							{/if}
 						{/snippet}
-						{#snippet autoSaveCtl()}
-							<Switch id="setting-autoSave" checked={settings.autoSave} onCheckedChange={(autoSave) => settings.set({ autoSave })} />
-						{/snippet}
 						{#snippet copyOnSelectCtl()}
 							<Switch id="setting-copyOnSelect" checked={settings.copyOnSelect} onCheckedChange={(copyOnSelect) => settings.set({ copyOnSelect })} />
 						{/snippet}
@@ -535,14 +530,49 @@
 							{@render row("Ask before pasting several lines", "Only when the shell would run each line on its own (no bracketed paste).", pasteProtectionCtl, "setting-pasteProtection")}
 							{@render row("Scroll speed", undefined, scrollSpeedCtl)}
 							{@render row("Scrollback", "Lines kept per terminal, 500 to 100 000.", scrollbackCtl, "terminal-scrollback")}
-							{@render row("Remote editor", "Runs on the server when you open a file. Pick one or type your own command.", editorCtl, "terminal-editor")}
-							{@render row("Auto save", "Saves a file in the built-in editor a second after you stop typing.", autoSaveCtl, "setting-autoSave")}
 						{/snippet}
 						{@render group("Text and cursor", lookRows)}
 						{@render group("Colours and background", colorRows)}
 						{#if terminalImage.error}<p role="alert" class="-mt-5 px-1 text-xs text-bad">{terminalImage.error}</p>{/if}
 						{@render group("Spacing", spacingRows)}
 						{@render group("Behaviour", behaviourRows)}
+						</div>
+					</Tabs.Content>
+
+					<Tabs.Content value="files" class="outline-none">
+						<div class="flex flex-col gap-7">
+						{#snippet editorCtl()}
+							<ComboInput
+								id="terminal-editor"
+								class="w-48"
+								label="Common editors"
+								value={settings.editor}
+								options={EDITORS}
+								onchange={(editor) => settings.set({ editor: editor || "vim" })}
+							/>
+						{/snippet}
+						{#snippet followCtl()}
+							<ComboInput
+								id="terminal-follow"
+								class="w-48"
+								label="Common follow commands"
+								value={settings.followCommand}
+								options={FOLLOWERS}
+								onchange={(followCommand) => settings.set({ followCommand: followCommand || "tail -n 200 -F" })}
+							/>
+						{/snippet}
+						{#snippet autoSaveCtl()}
+							<Switch id="setting-autoSave" checked={settings.autoSave} onCheckedChange={(autoSave) => settings.set({ autoSave })} />
+						{/snippet}
+						{#snippet serverRows()}
+							{@render row("Remote editor", "Runs on the server when you open a file there. Pick one or type your own command.", editorCtl, "terminal-editor")}
+							{@render row("Follow command", "Runs on the server when you follow a file, e.g. a log. The path is added at the end.", followCtl, "terminal-follow")}
+						{/snippet}
+						{#snippet editorRows()}
+							{@render row("Auto save", "Saves a file a second after you stop typing.", autoSaveCtl, "setting-autoSave")}
+						{/snippet}
+						{@render group("On the server", serverRows)}
+						{@render group("Built-in editor", editorRows)}
 						</div>
 					</Tabs.Content>
 

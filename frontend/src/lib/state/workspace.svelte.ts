@@ -31,6 +31,8 @@ export interface Tab {
   cwd?: string;
   /** Editor tabs: the file; files tabs: the directory shown. */
   path?: string;
+  /** Editor tabs: the command run on the file, rerun on reconnect; the editor when unset. */
+  command?: string;
 }
 
 /** An editor group: its tab ids in bar order, and the one its bar shows active. */
@@ -63,6 +65,11 @@ export function errMsg(e: unknown): string {
 /** POSIX single-quote a path for a remote shell command line. */
 export function shq(s: string): string {
   return `'${s.replaceAll("'", `'\\''`)}'`;
+}
+
+/** The command line that follows path on the server, from the follow-command setting. */
+export function followCommandFor(path: string): string {
+  return `${settings.followCommand} ${shq(path)}`;
 }
 
 /** True for C0/DEL/C1 control bytes. Quoting does not help: the TTY/readline acts on them before the shell parses the line. */
@@ -389,7 +396,7 @@ class Workspace {
       try {
         const id =
           tab.kind === "editor" && tab.path
-            ? await SessionService.OpenCommand(alias, `${settings.editor} ${shq(tab.path)}`, 120, 32)
+            ? await SessionService.OpenCommand(alias, tab.command ?? `${settings.editor} ${shq(tab.path)}`, 120, 32)
             : await SessionService.OpenShell(alias, 120, 32);
         if (tab.kind === "shell" && tab.cwd && !hasControlChars(tab.cwd))
           await SessionService.Write(id, `cd -- ${shq(tab.cwd)}\r`);
@@ -476,6 +483,18 @@ class Workspace {
       this.push({ id, kind: "editor", alias, title: this.title(alias, "editor", path), exited: false, path });
     } catch (e) {
       toast.error(`Could not open ${path}`, { description: errMsg(e) });
+    }
+  }
+
+  /** Follows path (e.g. a log) with the follow command, running on the server, in a tab. */
+  async openFollow(alias: string, path: string): Promise<void> {
+    if (!(await this.ensureConnected(alias, () => this.openFollow(alias, path)))) return;
+    const command = followCommandFor(path);
+    try {
+      const id = await SessionService.OpenCommand(alias, command, 120, 32);
+      this.push({ id, kind: "editor", alias, title: `${basename(path)} · follow`, exited: false, path, command });
+    } catch (e) {
+      toast.error(`Could not follow ${path}`, { description: errMsg(e) });
     }
   }
 

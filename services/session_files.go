@@ -233,6 +233,73 @@ func (s *SessionService) ReadText(alias, path string) (string, error) {
 	return string(data), nil
 }
 
+// TailText is the end of a file. Truncated is false when the file was small enough to read whole.
+type TailText struct {
+	Text      string `json:"text"`
+	Truncated bool   `json:"truncated"`
+}
+
+// ReadTail returns the last 512 KiB of a remote file as text, for previewing a file too large
+// for ReadText (typically a log). The cut lands after a line break, so the text never starts
+// mid-line or mid-character. Binary files return an error.
+func (s *SessionService) ReadTail(alias, path string) (TailText, error) {
+	sc, err := s.sftpFor(alias)
+	if err != nil {
+		return TailText{}, err
+	}
+	src, size, err := sc.Open(path)
+	if err != nil {
+		return TailText{}, fmt.Errorf("read %s: %w", path, err)
+	}
+	defer src.Close()
+	cut := size > maxPreviewSize
+	if cut {
+		seeker, ok := src.(io.Seeker)
+		if !ok {
+			return TailText{}, errPreviewTooBig
+		}
+		// A large binary (an image, an archive) shows in its first bytes: no need to fetch the end.
+		head := make([]byte, 8192)
+		n, err := io.ReadFull(src, head)
+		if err != nil && err != io.ErrUnexpectedEOF {
+			return TailText{}, fmt.Errorf("read %s: %w", path, err)
+		}
+		if bytes.IndexByte(head[:n], 0) >= 0 {
+			return TailText{}, errBinary
+		}
+		if _, err := seeker.Seek(size-maxPreviewSize, io.SeekStart); err != nil {
+			return TailText{}, fmt.Errorf("read %s: %w", path, err)
+		}
+	}
+	data, err := io.ReadAll(io.LimitReader(src, maxPreviewSize))
+	if err != nil {
+		return TailText{}, fmt.Errorf("read %s: %w", path, err)
+	}
+	text, err := tailText(data, cut)
+	if err != nil {
+		return TailText{}, err
+	}
+	return TailText{Text: text, Truncated: cut}, nil
+}
+
+// tailText trims a chunk read from the middle of a file (cut) to start after its first line
+// break, or failing that at the first whole UTF-8 character, then checks that it is text.
+func tailText(data []byte, cut bool) (string, error) {
+	if cut {
+		if i := bytes.IndexByte(data, '\n'); i >= 0 && i < len(data)-1 {
+			data = data[i+1:]
+		} else {
+			for len(data) > 0 && !utf8.RuneStart(data[0]) {
+				data = data[1:]
+			}
+		}
+	}
+	if isBinary(data) {
+		return "", errBinary
+	}
+	return string(data), nil
+}
+
 // isBinary reports whether data has a NUL byte in its first 8 KiB or is not valid UTF-8.
 func isBinary(data []byte) bool {
 	head := data

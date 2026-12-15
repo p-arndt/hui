@@ -15,7 +15,21 @@
   import ConfirmDialog from "$lib/components/common/ConfirmDialog.svelte";
   import { terminalTheme, terminalThemeFor } from "./theme";
 
-  let { tab, active, onready }: { tab: Tab; active: boolean; onready?: () => void } = $props();
+  let {
+    tab,
+    active,
+    onready,
+    onexit,
+    onrestart,
+  }: {
+    tab: Tab;
+    active: boolean;
+    onready?: () => void;
+    /** Set when the terminal is not a workspace tab (e.g. embedded in the file preview). */
+    onexit?: () => void;
+    /** Offered instead of Reconnect once the session has ended, with onexit. */
+    onrestart?: () => void;
+  } = $props();
 
   const FONT = '"Atkinson Hyperlegible Mono", "Cascadia Code", Consolas, ui-monospace, monospace';
   /** The chosen font first, the bundled one as the fallback for anything it lacks. */
@@ -93,7 +107,8 @@
     const offExit = onShellExit((e) => {
       if (e.id !== tab.id) return;
       t.write(`\r\n\x1b[2m[session closed${e.error ? ": " + e.error : ""}]\x1b[0m\r\n`);
-      ws.markExited(tab.id);
+      if (onexit) onexit();
+      else ws.markExited(tab.id);
     });
 
     const dataSub = t.onData((d) => SessionService.Write(tab.id, d).catch(() => {}));
@@ -329,7 +344,11 @@
       role="status"
     >
       <span class="text-xs text-muted-foreground">Session ended</span>
-      <Button variant="outline" size="xs" onclick={() => void ws.reconnect(tab.alias)}>Reconnect</Button>
+      {#if onrestart}
+        <Button variant="outline" size="xs" onclick={onrestart}>Restart</Button>
+      {:else}
+        <Button variant="outline" size="xs" onclick={() => void ws.reconnect(tab.alias)}>Reconnect</Button>
+      {/if}
     </div>
   {/if}
 </div>

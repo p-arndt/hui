@@ -1,0 +1,1 @@
+Follow a file live in the file preview (tail -F by default, configurable in Settings), with a button to pop it out into its own tab; files over 512 KiB now preview their last 512 KiB read-only instead of refusing (#2)

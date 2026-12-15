@@ -44,6 +44,8 @@ export interface Settings {
   scrollback: number;
   /** Editor run *on the server* when a file is opened from the file browser. */
   editor: string;
+  /** Command run on the server to follow a file (the path is appended), e.g. `tail -n 200 -F`. */
+  followCommand: string;
   terminalStyle: TerminalStyle;
   /** Light or dark chrome. */
   theme: "dark" | "light";
@@ -101,6 +103,7 @@ export const settingsDefaults: Settings = {
   cursorBlink: true,
   scrollback: 10000,
   editor: "vim",
+  followCommand: "tail -n 200 -F",
   theme: "dark",
   terminalStyle: "dark",
   vimKeys: true,
@@ -150,6 +153,7 @@ function load(): Settings {
     if (!HOST_ROW_FIELDS.includes(s.hostRowSide)) s.hostRowSide = settingsDefaults.hostRowSide;
     if (!HOST_ROW_FIELDS.includes(s.hostRowSecond)) s.hostRowSecond = settingsDefaults.hostRowSecond;
     if (typeof s.editor !== "string" || !s.editor.trim()) s.editor = settingsDefaults.editor;
+    if (typeof s.followCommand !== "string" || !s.followCommand.trim()) s.followCommand = settingsDefaults.followCommand;
     s.fontFamily = typeof s.fontFamily === "string" ? cleanFontName(s.fontFamily) : "";
     s.lineHeight = clampNum(s.lineHeight, 1, 2, settingsDefaults.lineHeight);
     s.letterSpacing = clampNum(s.letterSpacing, 0, 4, settingsDefaults.letterSpacing);
@@ -232,6 +236,7 @@ class SettingsState implements Settings {
   cursorBlink = $state(settingsDefaults.cursorBlink);
   scrollback = $state(settingsDefaults.scrollback);
   editor = $state(settingsDefaults.editor);
+  followCommand = $state(settingsDefaults.followCommand);
   theme = $state<"dark" | "light">(settingsDefaults.theme);
   terminalStyle = $state<TerminalStyle>(settingsDefaults.terminalStyle);
   vimKeys = $state(settingsDefaults.vimKeys);
@@ -273,6 +278,7 @@ class SettingsState implements Settings {
       cursorBlink: this.cursorBlink,
       scrollback: this.scrollback,
       editor: this.editor,
+      followCommand: this.followCommand,
       theme: this.theme,
       terminalStyle: this.terminalStyle,
       vimKeys: this.vimKeys,

@@ -4,6 +4,8 @@
   import { fade } from "svelte/transition";
   import Copy from "@lucide/svelte/icons/copy";
   import Download from "@lucide/svelte/icons/download";
+  import ScrollText from "@lucide/svelte/icons/scroll-text";
+  import SquareArrowOutUpRight from "@lucide/svelte/icons/square-arrow-out-up-right";
   import SquarePen from "@lucide/svelte/icons/square-pen";
   import SquareTerminal from "@lucide/svelte/icons/square-terminal";
   import { Badge } from "$lib/components/ui/badge";
@@ -13,31 +15,44 @@
   import IconButton from "$lib/components/common/IconButton.svelte";
   import { settings } from "$lib/state/settings.svelte";
   import CodeEditor from "./CodeEditor.svelte";
+  import FollowView from "./FollowView.svelte";
   import { absTime, humanSize, parentPath, relTime, type TreeNode } from "./format";
   import { fileIcon } from "./icons";
 
   let {
+    alias,
     node,
     text,
     error,
     loading,
     dirty = $bindable(false),
     saving,
+    truncated,
+    following,
     onsave,
     oncopy,
     ondownload,
     onopenremote,
+    onfollow,
+    onpopout,
   }: {
+    alias: string;
     node: TreeNode;
     text: string | null;
     error: string | null;
     loading: boolean;
     dirty?: boolean;
     saving: boolean;
+    /** text is only the end of the file. */
+    truncated: boolean;
+    /** Following the file live instead of showing its text. */
+    following: boolean;
     onsave: (text: string, quiet?: boolean) => Promise<void>;
     oncopy: () => void;
     ondownload: () => void;
     onopenremote: () => void;
+    onfollow: (on: boolean) => void;
+    onpopout: () => void;
   } = $props();
 
   let editor = $state<ReturnType<typeof CodeEditor> | null>(null);
@@ -68,27 +83,49 @@
     <bdo dir="ltr">{parentPath(node.path)}</bdo>
   </span>
   <div class="ml-auto flex shrink-0 items-center gap-1">
-    {#if settings.editorVim && text !== null}
+    {#if following}
+      <Badge variant="signal" class="measured mr-1 text-[10px]" title="Running {settings.followCommand} on {alias}">LIVE</Badge>
+    {:else if truncated}
+      <Badge class="measured mr-1 text-[10px]" title="The file is larger than 512 KiB: this is its end, read-only. Follow it or download it for the rest.">LAST 512 KiB</Badge>
+    {:else if settings.editorVim && text !== null}
       <Badge class="measured mr-1 text-[10px]" title="Vim mode — :w saves. Turn it off in Settings.">VIM</Badge>
     {/if}
     <span class="measured mr-2 hidden text-[11px] text-muted-foreground xl:inline" title={absTime(node.entry.modTime)}>
       {humanSize(node.entry.size)} · {relTime(node.entry.modTime)}
     </span>
+    <IconButton
+      label={following ? "Stop following" : dirty ? "Save before following" : `Follow (${settings.followCommand})`}
+      aria-pressed={following}
+      class={following ? "bg-accent text-foreground" : undefined}
+      disabled={dirty}
+      onclick={() => onfollow(!following)}
+    >
+      <ScrollText class="size-3.5" />
+    </IconButton>
+    {#if following}
+      <IconButton label="Open in its own tab" onclick={onpopout}><SquareArrowOutUpRight class="size-3.5" /></IconButton>
+    {/if}
     <IconButton label="Copy path" onclick={oncopy}><Copy class="size-3.5" /></IconButton>
     <IconButton label="Download" onclick={ondownload}><Download class="size-3.5" /></IconButton>
     <IconButton label="Open in {settings.editor} on the server" onclick={onopenremote}>
       <SquareTerminal class="size-3.5" />
     </IconButton>
-    <Button size="sm" class="ml-1" disabled={!dirty || saving} onclick={() => void save()}>
-      <SquarePen class="size-3.5" />
-      {saving ? "Saving…" : "Save"}
-      <Kbd class="ml-1 hidden border-transparent bg-transparent text-[10px] text-current opacity-60 sm:inline-flex">Ctrl+S</Kbd>
-    </Button>
+    {#if !following && !truncated}
+      <Button size="sm" class="ml-1" disabled={!dirty || saving} onclick={() => void save()}>
+        <SquarePen class="size-3.5" />
+        {saving ? "Saving…" : "Save"}
+        <Kbd class="ml-1 hidden border-transparent bg-transparent text-[10px] text-current opacity-60 sm:inline-flex">Ctrl+S</Kbd>
+      </Button>
+    {/if}
   </div>
 </div>
 
 <div class="relative min-h-0 flex-1">
-  {#if loading}
+  {#if following}
+    <div class="absolute inset-0" in:fade={{ duration: 120 }}>
+      <FollowView {alias} path={node.path} />
+    </div>
+  {:else if loading}
     <div class="space-y-1.5 p-4" aria-hidden="true">
       {#each [60, 82, 40, 70, 55, 90, 35] as w, i (i)}
         <Skeleton class="h-3" style="width: {w}%" />
@@ -117,6 +154,7 @@
         vimMode={settings.editorVim}
         autoSave={settings.autoSave}
         fontSize={settings.fontSize}
+        readOnly={truncated}
         ondirty={(d) => (dirty = d)}
         {onsave}
       />

@@ -110,15 +110,23 @@
         <FilePreview
           bind:this={preview}
           bind:dirty={file.dirty}
+          {alias}
           {node}
           text={file.text}
           error={file.error}
           loading={file.loading}
           saving={file.saving}
+          truncated={file.truncated}
+          following={file.following}
           onsave={file.save}
           oncopy={() => explorer.copyPath(node.path)}
           ondownload={() => void explorer.download(node)}
           onopenremote={() => void ws.openEditor(alias, node.path)}
+          onfollow={(on) => (on ? (file.following = true) : file.load(node))}
+          onpopout={() => {
+            file.load(node);
+            void ws.openFollow(alias, node.path);
+          }}
         />
       {:else}
         {@const dir = explorer.selectedNode?.isDir ? explorer.selectedNode.path : explorer.root}
@@ -133,7 +141,7 @@
     </Resizable.Pane>
   </Resizable.PaneGroup>
 
-  <FileMenu {explorer} {alias} bind:open={menu.open} x={menu.x} y={menu.y} node={menu.node} />
+  <FileMenu {explorer} {alias} onfollow={(node) => file.startFollow(node)} bind:open={menu.open} x={menu.x} y={menu.y} node={menu.node} />
 </div>
 
 <Dialog.Root open={file.pending !== null} onOpenChange={(o) => !o && void resolvePending("cancel")}>

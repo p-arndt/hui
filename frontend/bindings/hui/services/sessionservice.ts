@@ -175,6 +175,17 @@ export function PickUploadFolder(remoteDir: string): $CancellablePromise<string>
 }
 
 /**
+ * ReadTail returns the last 512 KiB of a remote file as text, for previewing a file too large
+ * for ReadText (typically a log). The cut lands after a line break, so the text never starts
+ * mid-line or mid-character. Binary files return an error.
+ */
+export function ReadTail(alias: string, path: string): $CancellablePromise<$models.TailText> {
+    return $Call.ByID(424816601, alias, path).then(($result: any) => {
+        return $$createType4($result);
+    });
+}
+
+/**
  * ReadText returns a remote file's content for preview, at most 512 KiB; larger or binary
  * files return an error saying so.
  */
@@ -225,7 +236,7 @@ export function StartTunnel(alias: string, id: number): $CancellablePromise<void
  */
 export function Status(): $CancellablePromise<{ [_ in string]?: $models.ConnStatus }> {
     return $Call.ByID(3329755657).then(($result: any) => {
-        return $$createType4($result);
+        return $$createType5($result);
     });
 }
 
@@ -241,7 +252,7 @@ export function StopTunnel(alias: string, id: number): $CancellablePromise<void>
  */
 export function Tunnels(alias: string): $CancellablePromise<$models.TunnelInfo[]> {
     return $Call.ByID(2840400646, alias).then(($result: any) => {
-        return $$createType6($result);
+        return $$createType7($result);
     });
 }
 
@@ -274,6 +285,7 @@ const $$createType0 = $models.ConnectResult.createFrom;
 const $$createType1 = $Create.Array($Create.Any);
 const $$createType2 = $models.FileEntry.createFrom;
 const $$createType3 = $Create.Array($$createType2);
-const $$createType4 = $Create.Map($Create.Any, $Create.Any);
-const $$createType5 = $models.TunnelInfo.createFrom;
-const $$createType6 = $Create.Array($$createType5);
+const $$createType4 = $models.TailText.createFrom;
+const $$createType5 = $Create.Map($Create.Any, $Create.Any);
+const $$createType6 = $models.TunnelInfo.createFrom;
+const $$createType7 = $Create.Array($$createType6);
