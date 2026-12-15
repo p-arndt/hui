@@ -27,6 +27,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	windows := services.NewWindowService()
 	keybindings, err := services.NewKeybindingsService()
 	if err != nil {
 		log.Fatal(err)
@@ -40,6 +41,7 @@ func main() {
 			application.NewService(sessions),
 			application.NewService(updates),
 			application.NewService(keybindings),
+			application.NewService(windows),
 		},
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),
@@ -78,6 +80,8 @@ func main() {
 		// Files dragged from the OS are delivered to the frontend, which asks what to do.
 		EnableFileDrop: true,
 	})
+
+	services.AttachWindow(windows, window)
 
 	// Only drops onto an element with data-drop-alias and data-drop-dir are forwarded; the
 	// frontend then decides about conflicts and calls UploadPaths itself.

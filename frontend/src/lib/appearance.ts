@@ -23,9 +23,30 @@ export interface Appearance {
 	image: string;
 	/** The desktop shows through the window, under the background; only where canSeeDesktop. */
 	seeThrough: boolean;
+	/** How far the desktop leads when seeThrough is on, 0 to 100: the veil, art and panels thin out. */
+	seeThroughAmount: number;
+	/** How Windows draws the desktop behind the window: blurred without a tint, Acrylic, or sharp. */
+	backdrop: Backdrop;
 }
 
-export const defaults: Appearance = { background: 'aurora', image: '', seeThrough: false };
+export const backdrops = ['blur', 'acrylic', 'clear'] as const;
+export type Backdrop = (typeof backdrops)[number];
+/** Only Windows can switch the backdrop at run time; macOS keeps its vibrancy. */
+export const canPickBackdrop = typeof navigator !== 'undefined' && /Windows/.test(navigator.userAgent);
+
+export const defaults: Appearance = {
+	background: 'aurora',
+	image: '',
+	seeThrough: false,
+	seeThroughAmount: 60,
+	backdrop: 'blur'
+};
+
+/** Whole numbers 0 to 100; anything else (missing, older data) falls back to the default. */
+export function clampAmount(value: unknown): number {
+	if (typeof value !== 'number' || !Number.isFinite(value)) return defaults.seeThroughAmount;
+	return Math.min(100, Math.max(0, Math.round(value)));
+}
 
 const IMAGE_URL = /^data:image\/(png|jpeg|webp);base64,[a-z0-9+/]*={0,2}$/i;
 
@@ -49,6 +70,8 @@ export function parseAppearance(value: string | null): Appearance {
 	return {
 		background,
 		image,
-		seeThrough: canSeeDesktop && (data.seeThrough === true || wasDesktop)
+		seeThrough: canSeeDesktop && (data.seeThrough === true || wasDesktop),
+		seeThroughAmount: clampAmount(data.seeThroughAmount),
+		backdrop: oneOf(backdrops, data.backdrop, defaults.backdrop)
 	};
 }
