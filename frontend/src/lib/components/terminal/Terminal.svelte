@@ -10,17 +10,34 @@
   import { ws, hasControlChars, type Tab } from "$lib/state/workspace.svelte";
   import { settings } from "$lib/state/settings.svelte";
   import { appearance } from "$lib/state/appearance.svelte";
+  import { terminalImage } from "$lib/state/terminal-image.svelte";
   import { Button } from "$lib/components/ui/button";
+  import ConfirmDialog from "$lib/components/common/ConfirmDialog.svelte";
   import { terminalTheme, terminalThemeFor } from "./theme";
 
   let { tab, active, onready }: { tab: Tab; active: boolean; onready?: () => void } = $props();
 
   const FONT = '"Atkinson Hyperlegible Mono", "Cascadia Code", Consolas, ui-monospace, monospace';
+  /** The chosen font first, the bundled one as the fallback for anything it lacks. */
+  const fontStack = (name: string) => (name ? `"${name}", ${FONT}` : FONT);
 
   let container: HTMLDivElement | undefined = $state();
-  // dark keeps the graphite frame in both app themes; match takes the surface; glass shows the backdrop.
-  const wrapperBg = $derived(
-    settings.terminalStyle === "dark" ? "bg-[#111418]" : settings.terminalStyle === "glass" ? "bg-transparent" : "bg-work",
+  // The wrapper paints the terminal's background (--term-bg), so padding, an image and the
+  // see-through window all sit on one surface. dark keeps graphite in both app themes; match
+  // takes the surface; glass shows the backdrop. Set properly by the colour effect below.
+  let termBg = $state(
+    settings.terminalStyle === "glass" ? "transparent" : settings.terminalStyle === "dark" ? "#111418" : "var(--color-work)",
+  );
+  /** xterm draws no background of its own: an image or the desktop shows behind the text. */
+  const clear = $derived(!!terminalImage.image || appearance.seeThrough);
+  /** The pointer is hidden while typing, until the mouse moves. */
+  let mouseHidden = $state(false);
+  /** Several lines waiting for a yes before they go to a shell that would run each one. */
+  let pendingPaste = $state<string | null>(null);
+  /** Lines in the waiting paste, any line ending counted; a trailing newline adds none. */
+  const pasteLines = $derived(pendingPaste?.split(/\r\n|\r|\n/).filter(Boolean).length ?? 0);
+  const imageSize = $derived(
+    { cover: "cover", contain: "contain", stretch: "100% 100%", tile: "auto" }[settings.imageFit],
   );
   let term = $state.raw<Terminal | undefined>();
   // Plain (non-reactive) helpers, set once the terminal exists.
@@ -31,8 +48,11 @@
   onMount(() => {
     if (!container) return;
     const t = new Terminal({
-      fontFamily: FONT,
+      fontFamily: fontStack(settings.fontFamily),
       fontSize: settings.fontSize,
+      lineHeight: settings.lineHeight,
+      letterSpacing: settings.letterSpacing,
+      scrollSensitivity: settings.scrollSpeed,
       cursorStyle: settings.cursorStyle,
       cursorBlink: settings.cursorBlink,
       scrollback: settings.scrollback,
@@ -77,6 +97,20 @@
     });
 
     const dataSub = t.onData((d) => SessionService.Write(tab.id, d).catch(() => {}));
+    // Keys only: onData also carries mouse reports (htop, vim), and a click is not typing.
+    const keySub = t.onKey(() => {
+      if (settings.hideMouseWhileTyping) mouseHidden = true;
+    });
+    // Copy on select: once the selection settles, so a drag does not copy every step of it.
+    let selTimer: ReturnType<typeof setTimeout> | undefined;
+    const selSub = t.onSelectionChange(() => {
+      if (!settings.copyOnSelect) return;
+      clearTimeout(selTimer);
+      selTimer = setTimeout(() => {
+        const text = t.getSelection();
+        if (text) void Clipboard.SetText(text);
+      }, 150);
+    });
     const binarySub = t.onBinary((b) => SessionService.Write(tab.id, b).catch(() => {}));
 
     // The remote shell reports its cwd via OSC 7 (file://host/path).
@@ -98,6 +132,14 @@
       if (ev.ctrlKey && ev.altKey) return true;
       // Ctrl+Tab is the app's tab switcher.
       if (ev.key === "Tab" && ev.ctrlKey) return false;
+      // Shift+Insert pastes too, through the same check as Ctrl+V.
+      if (ev.shiftKey && !ev.ctrlKey && !ev.altKey && ev.key === "Insert") {
+        if (ev.type === "keydown") {
+          ev.preventDefault();
+          void pasteClipboard();
+        }
+        return false;
+      }
       // Alt+digit is the app's tab jump.
       if (ev.altKey && !ev.ctrlKey && !ev.metaKey && /^[0-9]$/.test(ev.key)) return false;
       // Copy and paste like Windows Terminal: Ctrl+C copies when there is a selection (and is
@@ -131,11 +173,28 @@
     async function pasteClipboard(): Promise<void> {
       try {
         const text = await Clipboard.Text();
-        if (text) t.paste(text);
+        if (text) guardedPaste(text);
       } catch {
         /* empty or non-text clipboard */
       }
     }
+    // A shell without bracketed paste runs every line as it arrives, a trailing newline
+    // included (Ghostty's paste protection): ask first.
+    function guardedPaste(text: string): void {
+      if (settings.pasteProtection && /[\r\n]/.test(text) && !t.modes.bracketedPasteMode) {
+        pendingPaste = text;
+        return;
+      }
+      t.paste(text);
+    }
+    // Any other paste (the webview's own, e.g. from an IME or a menu) goes through the same check:
+    // caught on the way down, before xterm's textarea sees it.
+    const onPaste = (e: ClipboardEvent) => {
+      const text = e.clipboardData?.getData("text/plain");
+      e.preventDefault();
+      e.stopPropagation();
+      if (text) guardedPaste(text);
+    };
     // Right-click: copy the selection, or paste when there is none (Windows Terminal).
     const onContext = (e: MouseEvent) => {
       e.preventDefault();
@@ -144,6 +203,7 @@
     };
     const host = container!;
     host.addEventListener("contextmenu", onContext);
+    host.addEventListener("paste", onPaste, true);
 
     let timer: ReturnType<typeof setTimeout> | undefined;
     const ro = new ResizeObserver(() => {
@@ -155,7 +215,11 @@
 
     return () => {
       clearTimeout(timer);
+      clearTimeout(selTimer);
+      selSub.dispose();
+      keySub.dispose();
       host.removeEventListener("contextmenu", onContext);
+      host.removeEventListener("paste", onPaste, true);
       ro.disconnect();
       offData();
       offExit();
@@ -173,10 +237,22 @@
     const t = term;
     if (!t) return;
     t.options.fontSize = settings.fontSize;
+    t.options.fontFamily = fontStack(settings.fontFamily);
+    t.options.lineHeight = settings.lineHeight;
+    t.options.letterSpacing = settings.letterSpacing;
     t.options.cursorStyle = settings.cursorStyle;
     t.options.cursorBlink = settings.cursorBlink;
     t.options.scrollback = settings.scrollback;
+    t.options.scrollSensitivity = settings.scrollSpeed;
+    void settings.paddingX;
+    void settings.paddingY;
     refit?.();
+    // A web font may still be loading; its metrics differ from the fallback's.
+    let live = true;
+    void document.fonts.ready.then(() => live && refit?.());
+    return () => {
+      live = false;
+    };
   });
 
   // Colors follow the terminal style and the app theme/backdrop. Resolved in a frame, because the
@@ -186,10 +262,14 @@
     const host = container;
     const style = settings.terminalStyle;
     const appTheme = settings.theme;
+    const scheme = settings.colorScheme;
+    const isClear = clear;
     void appearance.background;
     if (!t || !host) return;
     const frame = requestAnimationFrame(() => {
-      t.options.theme = terminalThemeFor(style, appTheme, host);
+      const { theme, background } = terminalThemeFor(style, appTheme, host, scheme, isClear);
+      t.options.theme = theme;
+      termBg = background;
     });
     return () => cancelAnimationFrame(frame);
   });
@@ -218,11 +298,30 @@
   });
 </script>
 
+<!-- The mousemove only brings the hidden pointer back; it is not an interaction. -->
+<!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
-  class="relative h-full w-full pl-3 pt-2 {wrapperBg}"
+  class="relative h-full w-full bg-(--term-bg)"
+  style:--term-bg={termBg}
+  style:padding="{settings.paddingY}px {settings.paddingX}px"
+  data-terminal=""
   data-terminal-glass={settings.terminalStyle === "glass" ? "" : undefined}
+  data-terminal-clear={clear ? "" : undefined}
+  data-mouse-hidden={settings.hideMouseWhileTyping && mouseHidden ? "" : undefined}
+  onmousemove={() => (mouseHidden = false)}
 >
-  <div bind:this={container} class="h-full w-full"></div>
+  {#if terminalImage.image}
+    <div
+      class="pointer-events-none absolute inset-0"
+      aria-hidden="true"
+      style:background-image='url("{terminalImage.image}")'
+      style:background-size={imageSize}
+      style:background-repeat={settings.imageFit === "tile" ? "repeat" : "no-repeat"}
+      style:background-position={settings.imagePosition}
+      style:opacity={settings.imageOpacity / 100}
+    ></div>
+  {/if}
+  <div bind:this={container} class="relative h-full w-full"></div>
 
   {#if tab.exited}
     <div
@@ -234,3 +333,31 @@
     </div>
   {/if}
 </div>
+
+<ConfirmDialog
+  open={pendingPaste !== null}
+  title="Paste several lines?"
+  confirmLabel="Paste"
+  onconfirm={() => {
+    if (pendingPaste !== null) term?.paste(pendingPaste);
+    pendingPaste = null;
+    term?.focus();
+  }}
+  oncancel={() => {
+    pendingPaste = null;
+    term?.focus();
+  }}
+>
+  This shell runs each line as soon as it arrives: {pasteLines === 1 ? "the line runs" : `all ${pasteLines} lines run`} right away.
+</ConfirmDialog>
+
+<style>
+  /* Nothing behind the cells when an image or the desktop should show. */
+  [data-terminal-clear] :global(.xterm .xterm-viewport) {
+    background-color: transparent;
+  }
+  [data-mouse-hidden] :global(.xterm),
+  [data-mouse-hidden] :global(.xterm *) {
+    cursor: none !important;
+  }
+</style>

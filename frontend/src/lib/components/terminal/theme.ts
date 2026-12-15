@@ -1,5 +1,6 @@
 import type { ITheme } from "@xterm/xterm";
 import type { TerminalStyle } from "$lib/state/settings.svelte";
+import { findScheme } from "./schemes";
 
 /** Graphite ANSI palette: muted, so output stays readable next to the chrome rather than neon. */
 const darkAnsi: ITheme = {
@@ -76,23 +77,42 @@ export function cssColor(el: Element, name: string, fallback: string): string {
 }
 
 /**
- * The xterm theme for a terminal style. `match` follows the app theme and the surface color;
- * `glass` is the same, with a fully transparent background so the backdrop shows through.
+ * The xterm theme for a terminal style and colour scheme, and the opaque colour behind it.
+ * `match` follows the app theme and the surface colour; `glass` shows the backdrop. A named
+ * scheme brings its own colours; with it, dark and match both use the scheme's background.
+ * `clear` makes xterm's own background transparent, so whatever the wrapper paints (a solid
+ * colour, an image, the see-through window) shows: the colour keeps its RGB at alpha 0, since
+ * xterm still uses it as the text colour of inverse cells.
  * Colors are resolved from CSS custom properties, so call this after the <html> classes are set.
  */
-export function terminalThemeFor(style: TerminalStyle, appTheme: "dark" | "light", el: Element): ITheme {
-  if (style === "dark") return terminalTheme;
-  const ansi = appTheme === "light" ? lightAnsi : darkAnsi;
-  const surface = cssColor(el, "--color-paper-3", appTheme === "light" ? "#ffffff" : "#111418");
-  const accent = cssColor(el, "--color-accent", "#7aa2ff");
-  const theme: ITheme = {
-    ...ansi,
-    background: surface,
-    cursor: accent,
-    cursorAccent: surface,
-    // Accent at roughly 30% alpha (0x4d / 255).
-    selectionBackground: accent.slice(0, 7) + "4d",
-  };
-  if (style === "glass") theme.background = "#00000000";
-  return theme;
+export function terminalThemeFor(
+  style: TerminalStyle,
+  appTheme: "dark" | "light",
+  el: Element,
+  schemeId = "hui",
+  clear = false,
+): { theme: ITheme; background: string } {
+  let theme: ITheme;
+  const scheme = findScheme(schemeId);
+  if (scheme) {
+    const c = scheme.colors;
+    theme = { ...c, cursorAccent: c.background, selectionBackground: c.selectionBackground };
+  } else if (style === "dark") {
+    theme = { ...terminalTheme };
+  } else {
+    const ansi = appTheme === "light" ? lightAnsi : darkAnsi;
+    const surface = cssColor(el, "--color-paper-3", appTheme === "light" ? "#ffffff" : "#111418");
+    const accent = cssColor(el, "--color-accent", "#7aa2ff");
+    theme = {
+      ...ansi,
+      background: surface,
+      cursor: accent,
+      cursorAccent: surface,
+      // Accent at roughly 30% alpha (0x4d / 255).
+      selectionBackground: accent.slice(0, 7) + "4d",
+    };
+  }
+  const background = (theme.background ?? "#111418").slice(0, 7);
+  if (style === "glass" || clear) theme.background = background + "00";
+  return { theme, background: style === "glass" ? "transparent" : background };
 }

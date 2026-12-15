@@ -28,6 +28,13 @@ export const HOST_ROW_FIELDS: HostRowField[] = ["none", "hostname", "target", "d
 export type TerminalStyle = "dark" | "match" | "glass";
 export const TERMINAL_STYLES: TerminalStyle[] = ["dark", "match", "glass"];
 
+/** How a terminal background image fills the terminal (Ghostty's background-image-fit). */
+export type ImageFit = "cover" | "contain" | "stretch" | "tile";
+export const IMAGE_FITS: ImageFit[] = ["cover", "contain", "stretch", "tile"];
+/** Where the image sits when it does not fill the terminal. */
+export type ImagePosition = "center" | "top" | "bottom" | "left" | "right";
+export const IMAGE_POSITIONS: ImagePosition[] = ["center", "top", "bottom", "left", "right"];
+
 export interface Settings {
   /** Terminal font size in px. */
   fontSize: number;
@@ -60,6 +67,29 @@ export interface Settings {
   autoSave: boolean;
   /** How much a glass terminal lets the background through, 0 to GLASS_MAX percent. */
   glassTransparency: number;
+  /** A font installed on this machine; empty for the bundled Atkinson Hyperlegible Mono. */
+  fontFamily: string;
+  /** Row height as a multiple of the font size, 1 to 2. */
+  lineHeight: number;
+  /** Extra px between characters, 0 to 4. */
+  letterSpacing: number;
+  /** Space between the panel edge and the text, in px. */
+  paddingX: number;
+  paddingY: number;
+  /** A colour scheme id from terminal/schemes.ts; "hui" follows the terminal style. */
+  colorScheme: string;
+  /** Opacity of the terminal background image (kept in terminal-image.svelte.ts), 0 to 100. */
+  imageOpacity: number;
+  imageFit: ImageFit;
+  imagePosition: ImagePosition;
+  /** Selecting text copies it. */
+  copyOnSelect: boolean;
+  /** The mouse pointer hides over the terminal while typing, until the mouse moves. */
+  hideMouseWhileTyping: boolean;
+  /** Ask before pasting several lines into a shell that would run each one. */
+  pasteProtection: boolean;
+  /** Mouse wheel speed, 0.25 to 5 (1 is xterm's default). */
+  scrollSpeed: number;
 }
 
 /** Above this the text on a busy background stops being readable. */
@@ -81,7 +111,25 @@ export const settingsDefaults: Settings = {
   hostRowSecond: "description",
   autoSave: false,
   glassTransparency: 70,
+  fontFamily: "",
+  lineHeight: 1,
+  letterSpacing: 0,
+  paddingX: 12,
+  paddingY: 8,
+  colorScheme: "hui",
+  imageOpacity: 25,
+  imageFit: "cover",
+  imagePosition: "center",
+  copyOnSelect: false,
+  hideMouseWhileTyping: true,
+  pasteProtection: true,
+  scrollSpeed: 1,
 };
+
+function clampNum(v: unknown, min: number, max: number, fallback: number): number {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
+}
 
 function load(): Settings {
   try {
@@ -102,10 +150,28 @@ function load(): Settings {
     if (!HOST_ROW_FIELDS.includes(s.hostRowSide)) s.hostRowSide = settingsDefaults.hostRowSide;
     if (!HOST_ROW_FIELDS.includes(s.hostRowSecond)) s.hostRowSecond = settingsDefaults.hostRowSecond;
     if (typeof s.editor !== "string" || !s.editor.trim()) s.editor = settingsDefaults.editor;
+    s.fontFamily = typeof s.fontFamily === "string" ? cleanFontName(s.fontFamily) : "";
+    s.lineHeight = clampNum(s.lineHeight, 1, 2, settingsDefaults.lineHeight);
+    s.letterSpacing = clampNum(s.letterSpacing, 0, 4, settingsDefaults.letterSpacing);
+    s.paddingX = Math.round(clampNum(s.paddingX, 0, 48, settingsDefaults.paddingX));
+    s.paddingY = Math.round(clampNum(s.paddingY, 0, 48, settingsDefaults.paddingY));
+    if (typeof s.colorScheme !== "string" || !s.colorScheme) s.colorScheme = settingsDefaults.colorScheme;
+    s.imageOpacity = Math.round(clampNum(s.imageOpacity, 0, 100, settingsDefaults.imageOpacity));
+    if (!IMAGE_FITS.includes(s.imageFit)) s.imageFit = settingsDefaults.imageFit;
+    if (!IMAGE_POSITIONS.includes(s.imagePosition)) s.imagePosition = settingsDefaults.imagePosition;
+    s.copyOnSelect = s.copyOnSelect === true;
+    s.hideMouseWhileTyping = s.hideMouseWhileTyping !== false;
+    s.pasteProtection = s.pasteProtection !== false;
+    s.scrollSpeed = clampNum(s.scrollSpeed, 0.25, 5, settingsDefaults.scrollSpeed);
     return s;
   } catch {
     return { ...settingsDefaults };
   }
+}
+
+/** A font family name as typed: no quotes or CSS list syntax, which would break the font stack. */
+export function cleanFontName(name: string): string {
+  return name.replace(/["';,{}<>]/g, "").trim().slice(0, 64);
 }
 
 /** Keeps only well-formed overrides: anything else in storage is dropped, not trusted. */
@@ -176,6 +242,19 @@ class SettingsState implements Settings {
   hostRowSecond = $state<HostRowField>(settingsDefaults.hostRowSecond);
   autoSave = $state(settingsDefaults.autoSave);
   glassTransparency = $state(settingsDefaults.glassTransparency);
+  fontFamily = $state(settingsDefaults.fontFamily);
+  lineHeight = $state(settingsDefaults.lineHeight);
+  letterSpacing = $state(settingsDefaults.letterSpacing);
+  paddingX = $state(settingsDefaults.paddingX);
+  paddingY = $state(settingsDefaults.paddingY);
+  colorScheme = $state(settingsDefaults.colorScheme);
+  imageOpacity = $state(settingsDefaults.imageOpacity);
+  imageFit = $state<ImageFit>(settingsDefaults.imageFit);
+  imagePosition = $state<ImagePosition>(settingsDefaults.imagePosition);
+  copyOnSelect = $state(settingsDefaults.copyOnSelect);
+  hideMouseWhileTyping = $state(settingsDefaults.hideMouseWhileTyping);
+  pasteProtection = $state(settingsDefaults.pasteProtection);
+  scrollSpeed = $state(settingsDefaults.scrollSpeed);
 
   /** Called with every shortcut change made in the app; keybindings.svelte.ts writes the file. */
   onShortcuts: ((s: ShortcutOverrides) => void) | null = null;
@@ -204,6 +283,19 @@ class SettingsState implements Settings {
       hostRowSecond: this.hostRowSecond,
       autoSave: this.autoSave,
       glassTransparency: this.glassTransparency,
+      fontFamily: this.fontFamily,
+      lineHeight: this.lineHeight,
+      letterSpacing: this.letterSpacing,
+      paddingX: this.paddingX,
+      paddingY: this.paddingY,
+      colorScheme: this.colorScheme,
+      imageOpacity: this.imageOpacity,
+      imageFit: this.imageFit,
+      imagePosition: this.imagePosition,
+      copyOnSelect: this.copyOnSelect,
+      hideMouseWhileTyping: this.hideMouseWhileTyping,
+      pasteProtection: this.pasteProtection,
+      scrollSpeed: this.scrollSpeed,
     };
     // What an older hui stored for shortcuts is left as found, until keybindings.json takes it over.
     let legacy: { shortcuts?: unknown; leaderKey?: unknown } = {};

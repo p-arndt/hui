@@ -19,12 +19,14 @@
 	import Segmented from "$lib/components/common/Segmented.svelte";
 	import * as Select from "$lib/components/ui/select";
 	import { ws } from "$lib/state/workspace.svelte";
-	import { GLASS_MAX, HOST_ROW_FIELDS, settings, type CursorStyle, type HostRowField, type SidebarStyle, type TerminalStyle } from "$lib/state/settings.svelte";
+	import { GLASS_MAX, HOST_ROW_FIELDS, IMAGE_POSITIONS, cleanFontName, settings, type CursorStyle, type HostRowField, type ImageFit, type ImagePosition, type SidebarStyle, type TerminalStyle } from "$lib/state/settings.svelte";
+	import { terminalImage } from "$lib/state/terminal-image.svelte";
+	import { SCHEMES, findScheme } from "$lib/components/terminal/schemes";
 	import ShortcutsEditor from "./ShortcutsEditor.svelte";
 	import ComboInput from "$lib/components/common/ComboInput.svelte";
 	import { appearance } from "$lib/state/appearance.svelte";
 	import { updater } from "$lib/state/updater.svelte";
-	import { canSeeDesktop, type Art, type Background } from "$lib/appearance";
+	import { canPickBackdrop, canSeeDesktop, type Art, type Backdrop, type Background } from "$lib/appearance";
 
 	const ARTS: { value: Art; label: string }[] = [
 		{ value: "aurora", label: "Aurora" },
@@ -56,11 +58,43 @@
 		{ value: "match", label: "Match app" },
 		{ value: "glass", label: "Glass" },
 	];
+	const BACKDROPS: { value: Backdrop; label: string }[] = [
+		{ value: "blur", label: "Blur" },
+		{ value: "acrylic", label: "Acrylic" },
+		{ value: "clear", label: "Clear" },
+	];
 	const CURSORS: { value: CursorStyle; label: string }[] = [
 		{ value: "block", label: "Block" },
 		{ value: "bar", label: "Bar" },
 		{ value: "underline", label: "Underline" },
 	];
+	/** Common coding fonts; the field takes any font installed on this machine. */
+	const FONTS = [
+		{ value: "Atkinson Hyperlegible Mono", hint: "built in" },
+		{ value: "Cascadia Code", hint: "Windows" },
+		{ value: "Cascadia Mono", hint: "no ligatures" },
+		{ value: "Consolas", hint: "Windows" },
+		{ value: "JetBrains Mono" },
+		{ value: "Fira Code" },
+		{ value: "Iosevka" },
+		{ value: "Hack" },
+		{ value: "Source Code Pro" },
+		{ value: "SF Mono", hint: "macOS" },
+		{ value: "Menlo", hint: "macOS" },
+	];
+	const FITS: { value: ImageFit; label: string }[] = [
+		{ value: "cover", label: "Fill" },
+		{ value: "contain", label: "Fit" },
+		{ value: "stretch", label: "Stretch" },
+		{ value: "tile", label: "Tile" },
+	];
+	const POSITION_LABELS: Record<ImagePosition, string> = {
+		center: "Center",
+		top: "Top",
+		bottom: "Bottom",
+		left: "Left",
+		right: "Right",
+	};
 	/** The usual terminal editors; any other command can still be typed. */
 	const EDITORS = [
 		{ value: "vim", hint: "Vim" },
@@ -73,7 +107,7 @@
 	];
 	const SECTIONS = [
 		{ value: "appearance", label: "Appearance", hint: "Theme, background and how much of it shows through.", icon: PaletteIcon },
-		{ value: "terminal", label: "Terminal", hint: "Font, cursor and what opens files on the server.", icon: SquareTerminalIcon },
+		{ value: "terminal", label: "Terminal", hint: "Font, colours, background image and how the terminal behaves.", icon: SquareTerminalIcon },
 		{ value: "keyboard", label: "Keyboard", hint: "Shortcuts, the leader chord and vim-style keys.", icon: KeyboardIcon },
 		{ value: "about", label: "About", hint: "Version and updates.", icon: InfoIcon },
 	] as const;
@@ -84,6 +118,14 @@
 	const current = $derived(SECTIONS.find((x) => x.value === section) ?? SECTIONS[0]);
 	let fileError = $state("");
 	let fileInput = $state<HTMLInputElement | null>(null);
+	let termImageInput = $state<HTMLInputElement | null>(null);
+
+	function chooseTerminalImage(event: Event) {
+		const input = event.currentTarget as HTMLInputElement;
+		const file = input.files?.[0];
+		input.value = "";
+		if (file) void terminalImage.choose(file);
+	}
 	const error = $derived(fileError || appearance.error);
 
 	function chooseImage(event: Event) {
@@ -164,7 +206,7 @@
 	<!-- Opening must not land the focus ring on the first section; the panel takes focus instead. -->
 	<Dialog.Content
 		class={[
-			"gap-0 overflow-hidden p-0 transition-[width,height,max-width] duration-200 ease-out",
+			"settings-glass gap-0 overflow-hidden p-0 transition-[width,height,max-width] duration-200 ease-out",
 			wide
 				? "h-[calc(100vh-2rem)] w-[calc(100vw-2rem)] sm:max-w-[calc(100vw-2rem)]"
 				: "h-[min(720px,calc(100vh-4rem))] sm:max-w-[min(980px,calc(100vw-4rem))]",
@@ -280,35 +322,39 @@
 							</div>
 							{#if error}<p role="alert" class="px-1 text-xs text-bad">{error}</p>{/if}
 						</section>
-						{#snippet styleCtl()}
-							<Segmented class="w-60" label="Terminal style" options={TERMINAL_LOOKS} value={settings.terminalStyle} onchange={(terminalStyle) => settings.set({ terminalStyle })} />
-						{/snippet}
-						{#snippet transparencyCtl()}
-							<Slider
-								type="single"
-								aria-label="Terminal transparency"
-								class="w-40"
-								min={0}
-								max={GLASS_MAX}
-								step={5}
-								value={settings.glassTransparency}
-								onValueChange={(glassTransparency) => settings.set({ glassTransparency })}
-							/>
-							<span class="measured w-9 text-right text-xs text-muted-foreground">{settings.glassTransparency}%</span>
-						{/snippet}
 						{#snippet seeThroughCtl()}
 							<Switch id="setting-seeThrough" checked={appearance.seeThrough} onCheckedChange={(seeThrough) => appearance.set({ seeThrough })} />
 						{/snippet}
+						{#snippet backdropCtl()}
+							<Segmented class="w-60" label="Desktop blur" options={BACKDROPS} value={appearance.backdrop} onchange={(backdrop: Backdrop) => appearance.set({ backdrop })} />
+						{/snippet}
+						{#snippet seeThroughAmountCtl()}
+							<Slider
+								type="single"
+								aria-label="Window transparency"
+								class="w-40"
+								min={0}
+								max={100}
+								step={5}
+								value={appearance.seeThroughAmount}
+								onValueChange={(seeThroughAmount) => appearance.set({ seeThroughAmount })}
+							/>
+							<span class="measured w-9 text-right text-xs text-muted-foreground">{appearance.seeThroughAmount}%</span>
+						{/snippet}
 						{#snippet transparencyRows()}
-							{@render row("Terminal", "Dark always, follow the app, or Glass: the background shows through.", styleCtl)}
-							{#if settings.terminalStyle === "glass"}
-								{@render row("Terminal transparency", "How much of the background shows through the terminal.", transparencyCtl)}
-							{/if}
 							{#if canSeeDesktop}
 								{@render row("See the desktop", "The desktop shows through the window, blurred, under the background.", seeThroughCtl, "setting-seeThrough")}
+								{#if appearance.seeThrough}
+									{@render row("Window transparency", "How much of the desktop shows through the window, its panels and the terminal.", seeThroughAmountCtl)}
+									{#if canPickBackdrop}
+										{@render row("Desktop", "Blur keeps the desktop's colours, Acrylic is Windows' frosted grey, Clear shows it sharp.", backdropCtl)}
+									{/if}
+								{/if}
 							{/if}
 						{/snippet}
-						{@render group("Transparency", transparencyRows)}
+						{#if canSeeDesktop}
+							{@render group("Transparency", transparencyRows)}
+						{/if}
 						</div>
 					</Tabs.Content>
 
@@ -355,20 +401,147 @@
 								onchange={(editor) => settings.set({ editor: editor || "vim" })}
 							/>
 						{/snippet}
+						{#snippet fontFamilyCtl()}
+							<ComboInput
+								id="terminal-font"
+								class="w-72"
+								label="Common fonts"
+								value={settings.fontFamily || "Atkinson Hyperlegible Mono"}
+								options={FONTS}
+								onchange={(name) => settings.set({ fontFamily: cleanFontName(name) })}
+							/>
+						{/snippet}
+						{#snippet lineHeightCtl()}
+							<Slider type="single" aria-label="Line height" class="w-40" min={1} max={2} step={0.05} value={settings.lineHeight} onValueChange={(lineHeight) => settings.set({ lineHeight })} />
+							<span class="measured w-9 text-right text-xs text-muted-foreground">{settings.lineHeight.toFixed(2)}</span>
+						{/snippet}
+						{#snippet letterSpacingCtl()}
+							<Slider type="single" aria-label="Letter spacing" class="w-40" min={0} max={4} step={0.5} value={settings.letterSpacing} onValueChange={(letterSpacing) => settings.set({ letterSpacing })} />
+							<span class="measured w-9 text-right text-xs text-muted-foreground">{settings.letterSpacing}px</span>
+						{/snippet}
+						{#snippet paddingXCtl()}
+							<Slider type="single" aria-label="Side padding" class="w-40" min={0} max={48} step={2} value={settings.paddingX} onValueChange={(paddingX) => settings.set({ paddingX })} />
+							<span class="measured w-9 text-right text-xs text-muted-foreground">{settings.paddingX}px</span>
+						{/snippet}
+						{#snippet paddingYCtl()}
+							<Slider type="single" aria-label="Top and bottom padding" class="w-40" min={0} max={48} step={2} value={settings.paddingY} onValueChange={(paddingY) => settings.set({ paddingY })} />
+							<span class="measured w-9 text-right text-xs text-muted-foreground">{settings.paddingY}px</span>
+						{/snippet}
 						{#snippet lookRows()}
+							{@render row("Font", "Any monospaced font installed on this computer.", fontFamilyCtl, "terminal-font")}
 							{@render row("Font size", undefined, fontCtl)}
+							{@render row("Line height", "Space between rows, as a multiple of the font size.", lineHeightCtl)}
+							{@render row("Letter spacing", undefined, letterSpacingCtl)}
 							{@render row("Cursor", undefined, cursorCtl)}
 							{@render row("Blink cursor", undefined, blinkCtl, "setting-cursorBlink")}
+						{/snippet}
+						{#snippet spacingRows()}
+							{@render row("Padding left and right", undefined, paddingXCtl)}
+							{@render row("Padding top and bottom", undefined, paddingYCtl)}
+						{/snippet}
+						{#snippet schemeCtl()}
+							<Select.Root type="single" value={settings.colorScheme} onValueChange={(colorScheme) => settings.set({ colorScheme })}>
+								<Select.Trigger id="terminal-scheme" size="sm" class="w-48">{findScheme(settings.colorScheme)?.label ?? "hui"}</Select.Trigger>
+								<Select.Content>
+									<Select.Item value="hui" label="hui">hui</Select.Item>
+									{#each SCHEMES as sc (sc.id)}
+										<Select.Item value={sc.id} label={sc.label}>
+											<span class="flex items-center gap-2">
+												<span class="flex overflow-hidden rounded-sm ring-1 ring-foreground/10" aria-hidden="true">
+													{#each [sc.colors.background, sc.colors.red, sc.colors.green, sc.colors.blue, sc.colors.foreground] as c (c)}
+														<span class="size-2.5" style:background={c}></span>
+													{/each}
+												</span>
+												{sc.label}
+											</span>
+										</Select.Item>
+									{/each}
+								</Select.Content>
+							</Select.Root>
+						{/snippet}
+						{#snippet imageCtl()}
+							<input bind:this={termImageInput} type="file" accept="image/png,image/jpeg,image/webp" class="hidden" onchange={chooseTerminalImage} />
+							{#if terminalImage.image}
+								<span class="h-8 w-12 rounded-md bg-cover bg-center ring-1 ring-foreground/10" style:background-image='url("{terminalImage.image}")' aria-hidden="true"></span>
+								<Button variant="ghost" size="sm" onclick={() => terminalImage.clear()}>Remove</Button>
+							{/if}
+							<Button variant="secondary" size="sm" onclick={() => termImageInput?.click()}>{terminalImage.image ? "Change…" : "Choose…"}</Button>
+						{/snippet}
+						{#snippet imageOpacityCtl()}
+							<Slider type="single" aria-label="Image opacity" class="w-40" min={5} max={100} step={5} value={settings.imageOpacity} onValueChange={(imageOpacity) => settings.set({ imageOpacity })} />
+							<span class="measured w-9 text-right text-xs text-muted-foreground">{settings.imageOpacity}%</span>
+						{/snippet}
+						{#snippet imageFitCtl()}
+							<Segmented class="w-64" label="Image fit" options={FITS} value={settings.imageFit} onchange={(imageFit: ImageFit) => settings.set({ imageFit })} />
+						{/snippet}
+						{#snippet imagePositionCtl()}
+							<Select.Root type="single" value={settings.imagePosition} onValueChange={(v) => settings.set({ imagePosition: v as ImagePosition })}>
+								<Select.Trigger id="terminal-image-position" size="sm" class="w-32">{POSITION_LABELS[settings.imagePosition]}</Select.Trigger>
+								<Select.Content>
+									{#each IMAGE_POSITIONS as pos (pos)}
+										<Select.Item value={pos} label={POSITION_LABELS[pos]}>{POSITION_LABELS[pos]}</Select.Item>
+									{/each}
+								</Select.Content>
+							</Select.Root>
+						{/snippet}
+						{#snippet styleCtl()}
+							<Segmented class="w-60" label="Terminal style" options={TERMINAL_LOOKS} value={settings.terminalStyle} onchange={(terminalStyle) => settings.set({ terminalStyle })} />
+						{/snippet}
+						{#snippet transparencyCtl()}
+							<Slider
+								type="single"
+								aria-label="Terminal transparency"
+								class="w-40"
+								min={0}
+								max={GLASS_MAX}
+								step={5}
+								value={settings.glassTransparency}
+								onValueChange={(glassTransparency) => settings.set({ glassTransparency })}
+							/>
+							<span class="measured w-9 text-right text-xs text-muted-foreground">{settings.glassTransparency}%</span>
+						{/snippet}
+						{#snippet colorRows()}
+							{@render row("Style", "Dark always, follow the app, or Glass: the window's background shows through.", styleCtl)}
+							{#if settings.terminalStyle === "glass"}
+								{@render row("Glass transparency", "How much of the background shows through the terminal.", transparencyCtl)}
+							{/if}
+							{@render row("Colour scheme", "hui follows the style above. A scheme brings its own colours and background, unless the style is Glass.", schemeCtl, "terminal-scheme")}
+							{@render row("Background image", "Shown behind the text, over the terminal's background.", imageCtl)}
+							{#if terminalImage.image}
+								{@render row("Image opacity", undefined, imageOpacityCtl)}
+								{@render row("Image fit", undefined, imageFitCtl)}
+								{@render row("Image position", "Where the image sits when it does not fill the terminal.", imagePositionCtl, "terminal-image-position")}
+							{/if}
 						{/snippet}
 						{#snippet autoSaveCtl()}
 							<Switch id="setting-autoSave" checked={settings.autoSave} onCheckedChange={(autoSave) => settings.set({ autoSave })} />
 						{/snippet}
+						{#snippet copyOnSelectCtl()}
+							<Switch id="setting-copyOnSelect" checked={settings.copyOnSelect} onCheckedChange={(copyOnSelect) => settings.set({ copyOnSelect })} />
+						{/snippet}
+						{#snippet hideMouseCtl()}
+							<Switch id="setting-hideMouse" checked={settings.hideMouseWhileTyping} onCheckedChange={(hideMouseWhileTyping) => settings.set({ hideMouseWhileTyping })} />
+						{/snippet}
+						{#snippet pasteProtectionCtl()}
+							<Switch id="setting-pasteProtection" checked={settings.pasteProtection} onCheckedChange={(pasteProtection) => settings.set({ pasteProtection })} />
+						{/snippet}
+						{#snippet scrollSpeedCtl()}
+							<Slider type="single" aria-label="Scroll speed" class="w-40" min={0.25} max={5} step={0.25} value={settings.scrollSpeed} onValueChange={(scrollSpeed) => settings.set({ scrollSpeed })} />
+							<span class="measured w-9 text-right text-xs text-muted-foreground">{settings.scrollSpeed}×</span>
+						{/snippet}
 						{#snippet behaviourRows()}
+							{@render row("Copy on select", "Selecting text copies it, no Ctrl+C needed.", copyOnSelectCtl, "setting-copyOnSelect")}
+							{@render row("Hide mouse while typing", "The pointer comes back when you move the mouse.", hideMouseCtl, "setting-hideMouse")}
+							{@render row("Ask before pasting several lines", "Only when the shell would run each line on its own (no bracketed paste).", pasteProtectionCtl, "setting-pasteProtection")}
+							{@render row("Scroll speed", undefined, scrollSpeedCtl)}
 							{@render row("Scrollback", "Lines kept per terminal, 500 to 100 000.", scrollbackCtl, "terminal-scrollback")}
 							{@render row("Remote editor", "Runs on the server when you open a file. Pick one or type your own command.", editorCtl, "terminal-editor")}
 							{@render row("Auto save", "Saves a file in the built-in editor a second after you stop typing.", autoSaveCtl, "setting-autoSave")}
 						{/snippet}
 						{@render group("Text and cursor", lookRows)}
+						{@render group("Colours and background", colorRows)}
+						{#if terminalImage.error}<p role="alert" class="-mt-5 px-1 text-xs text-bad">{terminalImage.error}</p>{/if}
+						{@render group("Spacing", spacingRows)}
 						{@render group("Behaviour", behaviourRows)}
 						</div>
 					</Tabs.Content>
