@@ -20,7 +20,7 @@
 	import Segmented from "$lib/components/common/Segmented.svelte";
 	import * as Select from "$lib/components/ui/select";
 	import { ws } from "$lib/state/workspace.svelte";
-	import { GLASS_MAX, HOST_ROW_FIELDS, IMAGE_POSITIONS, cleanFontName, settings, type CursorStyle, type HostRowField, type ImageFit, type ImagePosition, type SidebarStyle, type TerminalStyle } from "$lib/state/settings.svelte";
+	import { GLASS_MAX, HOST_ROW_FIELDS, IMAGE_POSITIONS, cleanFontName, settings, type CursorStyle, type HostRowField, type HostSort, type ImageFit, type ImagePosition, type SidebarStyle, type TerminalStyle } from "$lib/state/settings.svelte";
 	import { terminalImage } from "$lib/state/terminal-image.svelte";
 	import { SCHEMES, findScheme } from "$lib/components/terminal/schemes";
 	import ShortcutsEditor from "./ShortcutsEditor.svelte";
@@ -40,6 +40,11 @@
 	const SIDEBARS: { value: SidebarStyle; label: string }[] = [
 		{ value: "activity", label: "Hosts + open tabs" },
 		{ value: "compact", label: "Hosts only" },
+	];
+	const HOST_SORT_OPTIONS: { value: HostSort; label: string }[] = [
+		{ value: "manual", label: "Manual" },
+		{ value: "recent", label: "Recent" },
+		{ value: "alpha", label: "A–Z" },
 	];
 	/** Six choices, some long: a dropdown, not a segmented control. */
 	const HOST_ROW_LABELS: Record<HostRowField, string> = {
@@ -274,6 +279,15 @@
 								onchange={(sidebarStyle: SidebarStyle) => settings.set({ sidebarStyle })}
 							/>
 						{/snippet}
+						{#snippet hostSortCtl()}
+							<Segmented
+								class="w-64"
+								label="Host order"
+								options={HOST_SORT_OPTIONS}
+								value={settings.hostSort}
+								onchange={(hostSort: HostSort) => settings.set({ hostSort })}
+							/>
+						{/snippet}
 						{#snippet hostSideCtl()}
 							<Select.Root type="single" value={settings.hostRowSide} onValueChange={(v) => settings.set({ hostRowSide: v as HostRowField })}>
 								<Select.Trigger id="setting-hostRowSide" size="sm" class="w-48">{HOST_ROW_LABELS[settings.hostRowSide]}</Select.Trigger>
@@ -297,6 +311,7 @@
 						{#snippet generalRows()}
 							{@render row("Theme", "Light or dark chrome.", themeCtl)}
 							{@render row("Sidebar", "Show the open tabs above the host list.", sidebarCtl)}
+							{@render row("Host order", "Manual keeps the order you drag hosts and folders into. Dragging switches to it.", hostSortCtl)}
 							{@render row("Host row: right side", "Shown dim next to the host's name.", hostSideCtl, "setting-hostRowSide")}
 							{@render row("Host row: second line", "A smaller line under the name. Hosts without that field stay one line.", hostSecondCtl, "setting-hostRowSecond")}
 						{/snippet}

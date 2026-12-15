@@ -24,6 +24,7 @@ export {
     Forward,
     Host,
     KeybindingsFile,
+    OrderUpdate,
     PromptQuestion,
     ShellData,
     ShellExit,

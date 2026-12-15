@@ -15,12 +15,28 @@ import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Cr
 import * as $models from "./models.js";
 
 /**
+ * AddFolder creates an empty folder at the end.
+ */
+export function AddFolder(name: string): $CancellablePromise<void> {
+    return $Call.ByID(3867261676, name);
+}
+
+/**
  * AddForward validates and adds a forward to alias and returns it with its new ID.
  */
 export function AddForward(alias: string, f: $models.Forward): $CancellablePromise<$models.Forward> {
     return $Call.ByID(1333992405, alias, f).then(($result: any) => {
         return $$createType0($result);
     });
+}
+
+/**
+ * ApplyOrder writes a manual order: the folder order, the pinned order and, per folder,
+ * which hosts it holds in which order. Empty fields change nothing. Everything is checked
+ * before anything is written, so a bad update leaves the order as it was.
+ */
+export function ApplyOrder(u: $models.OrderUpdate): $CancellablePromise<void> {
+    return $Call.ByID(873644489, u);
 }
 
 /**
@@ -31,10 +47,26 @@ export function Delete(alias: string): $CancellablePromise<void> {
 }
 
 /**
+ * DeleteFolder removes a folder; its hosts move to "no folder", none is deleted.
+ */
+export function DeleteFolder(name: string): $CancellablePromise<void> {
+    return $Call.ByID(2459921750, name);
+}
+
+/**
  * DeleteForward removes a forward from alias.
  */
 export function DeleteForward(alias: string, id: number): $CancellablePromise<void> {
     return $Call.ByID(2692846507, alias, id);
+}
+
+/**
+ * Folders returns the folder names in order, empty folders included.
+ */
+export function Folders(): $CancellablePromise<string[]> {
+    return $Call.ByID(453138310).then(($result: any) => {
+        return $$createType1($result);
+    });
 }
 
 /**
@@ -49,7 +81,7 @@ export function ImportSSHConfig(): $CancellablePromise<number> {
  */
 export function List(): $CancellablePromise<$models.Host[]> {
     return $Call.ByID(1901336285).then(($result: any) => {
-        return $$createType2($result);
+        return $$createType3($result);
     });
 }
 
@@ -58,8 +90,15 @@ export function List(): $CancellablePromise<$models.Host[]> {
  */
 export function ListForwards(alias: string): $CancellablePromise<$models.Forward[]> {
     return $Call.ByID(63813715, alias).then(($result: any) => {
-        return $$createType3($result);
+        return $$createType4($result);
     });
+}
+
+/**
+ * RenameFolder renames a folder and moves its hosts with it.
+ */
+export function RenameFolder(oldName: string, newName: string): $CancellablePromise<void> {
+    return $Call.ByID(2253786555, oldName, newName);
 }
 
 /**
@@ -85,6 +124,7 @@ export function UpdateForward(alias: string, f: $models.Forward): $CancellablePr
 
 // Private type creation functions
 const $$createType0 = $models.Forward.createFrom;
-const $$createType1 = $models.Host.createFrom;
-const $$createType2 = $Create.Array($$createType1);
-const $$createType3 = $Create.Array($$createType0);
+const $$createType1 = $Create.Array($Create.Any);
+const $$createType2 = $models.Host.createFrom;
+const $$createType3 = $Create.Array($$createType2);
+const $$createType4 = $Create.Array($$createType0);

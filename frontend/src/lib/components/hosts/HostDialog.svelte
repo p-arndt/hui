@@ -119,6 +119,8 @@
 			pinned: ws.editing?.pinned ?? false,
 			visits: ws.editing?.visits ?? 0,
 			lastConnect: ws.editing?.lastConnect ?? 0,
+			pinOrder: ws.editing?.pinOrder ?? 0,
+			order: ws.editing?.order ?? 0,
 		};
 
 		busy = true;
@@ -144,7 +146,7 @@
 {#snippet field(
 	key: Field,
 	label: string,
-	opts: { placeholder?: string; hint?: string; mono?: boolean; wide?: boolean; autofocus?: boolean; numeric?: boolean; required?: boolean } = {},
+	opts: { placeholder?: string; hint?: string; mono?: boolean; wide?: boolean; autofocus?: boolean; numeric?: boolean; required?: boolean; list?: string } = {},
 )}
 	<FieldUI.Field class={cn("gap-1.5", opts.wide && "col-span-2")} data-invalid={invalid(key)}>
 		<FieldUI.Label for="h-{key}" class="text-xs font-normal text-muted-foreground">{label}{#if opts.required}<span class="ml-1 text-[11px] text-muted-foreground/70">required</span>{/if}</FieldUI.Label>
@@ -158,6 +160,7 @@
 			spellcheck={false}
 			autofocus={opts.autofocus}
 			inputmode={opts.numeric ? "numeric" : undefined}
+			list={opts.list}
 		/>
 		{#if shown(key)}
 			<FieldUI.Error class="text-[11px]">{shown(key)}</FieldUI.Error>
@@ -203,7 +206,11 @@
 				{#snippet label()}Advanced{/snippet}
 				<div class="grid grid-cols-2 gap-3 pt-3">
 					{@render field("defaultDir", "Default directory", { placeholder: "/srv/app", wide: true })}
-					{@render field("group", "Group", { placeholder: "Production", mono: false })}
+					{@render field("group", "Folder", { placeholder: "Production", mono: false, list: "host-folders" })}
+					<!-- Suggests the existing folders; a new name makes a new folder. -->
+					<datalist id="host-folders">
+						{#each ws.folders as name (name)}<option value={name}></option>{/each}
+					</datalist>
 					{@render field("tags", "Tags", { placeholder: "web, eu-west", mono: false })}
 					{@render field("proxyJump", "ProxyJump", { placeholder: "bastion", wide: true })}
 					{@render field("proxyCommand", "ProxyCommand", {

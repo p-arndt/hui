@@ -18,8 +18,12 @@ type Host struct {
 	ProxyCommand string   `json:"proxyCommand"`
 	ProxyJump    string   `json:"proxyJump"`
 	Pinned       bool     `json:"pinned"`
-	Visits       int      `json:"visits"`
-	LastConnect  int64    `json:"lastConnect"`
+	// PinOrder is the 1-based place among pinned hosts, 0 when unpinned.
+	PinOrder int `json:"pinOrder"`
+	// Order is the 1-based manual place within Group ("" = no folder).
+	Order       int   `json:"order"`
+	Visits      int   `json:"visits"`
+	LastConnect int64 `json:"lastConnect"`
 }
 
 // ConnStatus values: "idle" | "connecting" | "connected" | "lost".

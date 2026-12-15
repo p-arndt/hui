@@ -22,6 +22,9 @@ export const SIDEBAR_STYLES: SidebarStyle[] = ["activity", "compact"];
  *  the alias; target: user@host:port; none: the slot stays empty. */
 export type HostRowField = "none" | "hostname" | "target" | "description" | "tags" | "group";
 export const HOST_ROW_FIELDS: HostRowField[] = ["none", "hostname", "target", "description", "tags", "group"];
+/** How the host list orders hosts and folders; "manual" is the order kept in hop's config. */
+export type HostSort = "manual" | "recent" | "alpha";
+export const HOST_SORTS: HostSort[] = ["manual", "recent", "alpha"];
 
 /** dark: graphite whatever the chrome; match: follows light/dark and the backdrop's tint;
  *  glass: like match, but the backdrop shows through. */
@@ -65,6 +68,8 @@ export interface Settings {
   hostRowSide: HostRowField;
   /** A second, smaller line under the alias; the row stays one line when it is empty. */
   hostRowSecond: HostRowField;
+  /** Order of hosts and folders in the sidebar. */
+  hostSort: HostSort;
   /** Save files in the built-in editor shortly after typing stops. */
   autoSave: boolean;
   /** How much a glass terminal lets the background through, 0 to GLASS_MAX percent. */
@@ -112,6 +117,7 @@ export const settingsDefaults: Settings = {
   sidebarStyle: "activity",
   hostRowSide: "hostname",
   hostRowSecond: "description",
+  hostSort: "alpha",
   autoSave: false,
   glassTransparency: 70,
   fontFamily: "",
@@ -152,6 +158,7 @@ function load(): Settings {
     if (!SIDEBAR_STYLES.includes(s.sidebarStyle)) s.sidebarStyle = settingsDefaults.sidebarStyle;
     if (!HOST_ROW_FIELDS.includes(s.hostRowSide)) s.hostRowSide = settingsDefaults.hostRowSide;
     if (!HOST_ROW_FIELDS.includes(s.hostRowSecond)) s.hostRowSecond = settingsDefaults.hostRowSecond;
+    if (!HOST_SORTS.includes(s.hostSort)) s.hostSort = settingsDefaults.hostSort;
     if (typeof s.editor !== "string" || !s.editor.trim()) s.editor = settingsDefaults.editor;
     if (typeof s.followCommand !== "string" || !s.followCommand.trim()) s.followCommand = settingsDefaults.followCommand;
     s.fontFamily = typeof s.fontFamily === "string" ? cleanFontName(s.fontFamily) : "";
@@ -245,6 +252,7 @@ class SettingsState implements Settings {
   sidebarStyle = $state<SidebarStyle>(settingsDefaults.sidebarStyle);
   hostRowSide = $state<HostRowField>(settingsDefaults.hostRowSide);
   hostRowSecond = $state<HostRowField>(settingsDefaults.hostRowSecond);
+  hostSort = $state<HostSort>(settingsDefaults.hostSort);
   autoSave = $state(settingsDefaults.autoSave);
   glassTransparency = $state(settingsDefaults.glassTransparency);
   fontFamily = $state(settingsDefaults.fontFamily);
@@ -287,6 +295,7 @@ class SettingsState implements Settings {
       sidebarStyle: this.sidebarStyle,
       hostRowSide: this.hostRowSide,
       hostRowSecond: this.hostRowSecond,
+      hostSort: this.hostSort,
       autoSave: this.autoSave,
       glassTransparency: this.glassTransparency,
       fontFamily: this.fontFamily,

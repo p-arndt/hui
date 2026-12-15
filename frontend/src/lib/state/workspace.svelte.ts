@@ -7,6 +7,7 @@ import { settings } from "$lib/state/settings.svelte";
 import {
   ConnStatus,
   HostService,
+  OrderUpdate,
   SessionService,
   type AuthPrompt,
   type Host,
@@ -144,6 +145,8 @@ function nextActive(ids: string[], index: number): string | null {
 
 class Workspace {
   hosts = $state<Host[]>([]);
+  /** Folder names in manual order, empty folders included (hop's config). */
+  folders = $state<string[]>([]);
   hostsLoaded = $state(false);
   statuses = $state<Record<string, string>>({});
   /** Last measured round trip per connected host, in ms. */
@@ -269,6 +272,12 @@ class Workspace {
     } finally {
       this.hostsLoaded = true;
     }
+    // Apart from the hosts, so a failure here costs only the empty folders, not the list.
+    try {
+      this.folders = (await HostService.Folders()) ?? [];
+    } catch (e) {
+      toast.error("Could not load folders", { description: errMsg(e) });
+    }
   }
 
   /** Saves a host and reloads. Errors propagate so the host dialog can show them inline. */
@@ -296,6 +305,41 @@ class Workspace {
     } catch (e) {
       toast.error(`Could not update pin for ${alias}`, { description: errMsg(e) });
     }
+  }
+
+  // ---------- folders and manual order ----------
+
+  /** Runs a folder or order change, then reloads; false (with a toast) when it failed. */
+  private async hostChange(what: string, run: () => Promise<unknown>): Promise<boolean> {
+    try {
+      await run();
+      return true;
+    } catch (e) {
+      toast.error(what, { description: errMsg(e) });
+      return false;
+    } finally {
+      await this.reloadHosts();
+    }
+  }
+
+  addFolder(name: string): Promise<boolean> {
+    return this.hostChange("Could not create the folder", () => HostService.AddFolder(name));
+  }
+
+  renameFolder(oldName: string, newName: string): Promise<boolean> {
+    return this.hostChange("Could not rename the folder", () => HostService.RenameFolder(oldName, newName));
+  }
+
+  deleteFolder(name: string): Promise<boolean> {
+    return this.hostChange("Could not delete the folder", () => HostService.DeleteFolder(name));
+  }
+
+  /** Writes a manual order; fields left out stay as they are. */
+  applyOrder(u: { folders?: string[]; pinned?: string[]; groups?: Record<string, string[]> }): Promise<boolean> {
+    return this.hostChange("Could not save the order", () =>
+      // Fields left out arrive as empty lists, which change nothing.
+      HostService.ApplyOrder(new OrderUpdate(u)),
+    );
   }
 
   async importConfig(): Promise<void> {

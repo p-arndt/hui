@@ -82,6 +82,123 @@ func (s *HostService) SetPinned(alias string, pinned bool) error {
 	return s.st.SetPinned(alias, pinned)
 }
 
+// Folders returns the folder names in order, empty folders included.
+func (s *HostService) Folders() []string {
+	f := s.st.Folders()
+	if f == nil {
+		return []string{}
+	}
+	return f
+}
+
+// AddFolder creates an empty folder at the end.
+func (s *HostService) AddFolder(name string) error { return s.st.AddFolder(name) }
+
+// RenameFolder renames a folder and moves its hosts with it.
+func (s *HostService) RenameFolder(oldName, newName string) error {
+	return s.st.RenameFolder(oldName, newName)
+}
+
+// DeleteFolder removes a folder; its hosts move to "no folder", none is deleted.
+func (s *HostService) DeleteFolder(name string) error { return s.st.DeleteFolder(name) }
+
+// OrderUpdate is a manual-order change; nil fields are left alone.
+type OrderUpdate struct {
+	// Folders is the folder order.
+	Folders []string `json:"folders"`
+	// Pinned is the order of the pinned hosts.
+	Pinned []string `json:"pinned"`
+	// Groups maps a folder ("" = no folder) to its hosts in order; listed hosts move there.
+	Groups map[string][]string `json:"groups"`
+}
+
+// ApplyOrder writes a manual order: the folder order, the pinned order and, per folder,
+// which hosts it holds in which order. Empty fields change nothing. Everything is checked
+// before anything is written, so a bad update leaves the order as it was.
+func (s *HostService) ApplyOrder(u OrderUpdate) error {
+	if err := s.checkOrder(u); err != nil {
+		return err
+	}
+	if len(u.Folders) > 0 {
+		if err := s.st.SetFolderOrder(u.Folders); err != nil {
+			return err
+		}
+	}
+	for group, aliases := range u.Groups {
+		if err := s.st.SetHostOrder(group, aliases); err != nil {
+			return err
+		}
+	}
+	if len(u.Pinned) > 0 {
+		return s.setPinOrder(u.Pinned)
+	}
+	return nil
+}
+
+// checkOrder rejects an update naming an unknown folder or host, or an unpinned host in the
+// pinned order.
+func (s *HostService) checkOrder(u OrderUpdate) error {
+	folders := map[string]bool{}
+	for _, f := range s.st.Folders() {
+		folders[f] = true
+	}
+	for _, f := range u.Folders {
+		if !folders[f] {
+			return fmt.Errorf("folder order: no such folder %q", f)
+		}
+	}
+	hosts, err := s.st.Hosts()
+	if err != nil {
+		return err
+	}
+	pinned := make(map[string]bool, len(hosts))
+	for _, h := range hosts {
+		pinned[h.Alias] = h.Pinned
+	}
+	for _, aliases := range u.Groups {
+		for _, a := range aliases {
+			if _, ok := pinned[a]; !ok {
+				return fmt.Errorf("host order: no such host %q", a)
+			}
+		}
+	}
+	for _, a := range u.Pinned {
+		if !pinned[a] {
+			return fmt.Errorf("pin order: %q is not pinned", a)
+		}
+	}
+	return nil
+}
+
+// setPinOrder moves the pinned hosts into the given order, one MovePin each.
+func (s *HostService) setPinOrder(aliases []string) error {
+	for want, alias := range aliases {
+		hosts, err := s.st.Hosts()
+		if err != nil {
+			return err
+		}
+		at := -1
+		for i, h := range hosts { // Hosts() lists pinned hosts first, in pin order.
+			if !h.Pinned {
+				break
+			}
+			if h.Alias == alias {
+				at = i
+				break
+			}
+		}
+		if at < 0 {
+			return fmt.Errorf("pin order: %q is not pinned", alias)
+		}
+		if at != want {
+			if _, err := s.st.MovePin(alias, want-at); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
 // ImportSSHConfig imports hosts from ~/.ssh/config and returns how many were added/refreshed.
 func (s *HostService) ImportSSHConfig() (int, error) {
 	home, err := os.UserHomeDir()
@@ -108,6 +225,8 @@ func toDTO(h store.Host) Host {
 		ProxyCommand: h.ProxyCommand,
 		ProxyJump:    h.ProxyJump,
 		Pinned:       h.Pinned,
+		PinOrder:     h.PinOrder,
+		Order:        h.Order,
 		Visits:       h.Visits,
 		LastConnect:  h.LastConnect,
 	}

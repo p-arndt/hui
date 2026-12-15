@@ -145,3 +145,51 @@ func TestHostsListNeverNil(t *testing.T) {
 		t.Fatalf("want empty list, got %d", len(hosts))
 	}
 }
+
+func TestApplyOrder(t *testing.T) {
+	svc, _ := newTestHostService(t)
+	for _, a := range []string{"a", "b", "c", "d"} {
+		if err := svc.Save(Host{Alias: a, HostName: a + ".example", Group: "prod"}, ""); err != nil {
+			t.Fatalf("add %s: %v", a, err)
+		}
+	}
+	for _, a := range []string{"a", "b", "c"} {
+		if err := svc.SetPinned(a, true); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := svc.AddFolder("lab"); err != nil {
+		t.Fatal(err)
+	}
+	err := svc.ApplyOrder(OrderUpdate{
+		Folders: []string{"lab", "prod"},
+		Pinned:  []string{"c", "a", "b"},
+		Groups:  map[string][]string{"lab": {"d"}},
+	})
+	if err != nil {
+		t.Fatalf("ApplyOrder: %v", err)
+	}
+	if got := svc.Folders(); len(got) != 2 || got[0] != "lab" || got[1] != "prod" {
+		t.Fatalf("folders = %v", got)
+	}
+	hosts, _ := svc.List()
+	var pinned []string
+	for _, h := range hosts {
+		if h.Pinned {
+			pinned = append(pinned, h.Alias)
+		}
+		if h.Alias == "d" && (h.Group != "lab" || h.Order != 1) {
+			t.Fatalf("d = group %q order %d", h.Group, h.Order)
+		}
+	}
+	if len(pinned) != 3 || pinned[0] != "c" || pinned[1] != "a" || pinned[2] != "b" {
+		t.Fatalf("pinned = %v", pinned)
+	}
+	// A bad pinned list must not leave the folder part written.
+	if err := svc.ApplyOrder(OrderUpdate{Folders: []string{"prod", "lab"}, Pinned: []string{"d"}}); err == nil {
+		t.Fatal("pin order with an unpinned host: want error")
+	}
+	if got := svc.Folders(); got[0] != "lab" {
+		t.Fatalf("failed update changed the folders: %v", got)
+	}
+}

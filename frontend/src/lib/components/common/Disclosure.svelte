@@ -13,6 +13,8 @@
 		class: className,
 		triggerClass,
 		tabindex,
+		triggerAttrs,
+		header,
 	}: {
 		open?: boolean;
 		label: Snippet;
@@ -20,11 +22,19 @@
 		class?: string;
 		triggerClass?: string;
 		tabindex?: number;
+		/** Extra attributes and handlers for the heading button (drag, context menu, data-*). */
+		triggerAttrs?: Record<string, unknown>;
+		/** Replaces the heading, e.g. with an input while renaming. */
+		header?: Snippet;
 	} = $props();
 </script>
 
 <Collapsible.Root bind:open class={className}>
+	{#if header}
+		{@render header()}
+	{:else}
 	<Collapsible.Trigger
+		{...triggerAttrs}
 		{tabindex}
 		class={cn(
 			"section-label flex w-full items-center gap-1.5 text-left transition-colors duration-(--dur-micro) hover:text-foreground",
@@ -36,6 +46,7 @@
 		/>
 		{@render label()}
 	</Collapsible.Trigger>
+	{/if}
 	<Collapsible.Content forceMount>
 		{#snippet child({ props, open })}
 			{#if open}

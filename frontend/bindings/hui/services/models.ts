@@ -300,6 +300,16 @@ export class Host {
     "proxyCommand": string;
     "proxyJump": string;
     "pinned": boolean;
+
+    /**
+     * PinOrder is the 1-based place among pinned hosts, 0 when unpinned.
+     */
+    "pinOrder": number;
+
+    /**
+     * Order is the 1-based manual place within Group ("" = no folder).
+     */
+    "order": number;
     "visits": number;
     "lastConnect": number;
 
@@ -340,6 +350,12 @@ export class Host {
         }
         if (!("pinned" in $$source)) {
             this["pinned"] = false;
+        }
+        if (!("pinOrder" in $$source)) {
+            this["pinOrder"] = 0;
+        }
+        if (!("order" in $$source)) {
+            this["order"] = 0;
         }
         if (!("visits" in $$source)) {
             this["visits"] = 0;
@@ -393,6 +409,61 @@ export class KeybindingsFile {
     static createFrom($$source: any = {}): KeybindingsFile {
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         return new KeybindingsFile($$parsedSource as Partial<KeybindingsFile>);
+    }
+}
+
+/**
+ * OrderUpdate is a manual-order change; nil fields are left alone.
+ */
+export class OrderUpdate {
+    /**
+     * Folders is the folder order.
+     */
+    "folders": string[];
+
+    /**
+     * Pinned is the order of the pinned hosts.
+     */
+    "pinned": string[];
+
+    /**
+     * Groups maps a folder ("" = no folder) to its hosts in order; listed hosts move there.
+     */
+    "groups": { [_ in string]?: string[] };
+
+    /** Creates a new OrderUpdate instance. */
+    constructor($$source: Partial<OrderUpdate> = {}) {
+        if (!("folders" in $$source)) {
+            this["folders"] = [];
+        }
+        if (!("pinned" in $$source)) {
+            this["pinned"] = [];
+        }
+        if (!("groups" in $$source)) {
+            this["groups"] = {};
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new OrderUpdate instance from a string or object.
+     */
+    static createFrom($$source: any = {}): OrderUpdate {
+        const $$createField0_0 = $$createType2;
+        const $$createField1_0 = $$createType2;
+        const $$createField2_0 = $$createType3;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("folders" in $$parsedSource) {
+            $$parsedSource["folders"] = $$createField0_0($$parsedSource["folders"]);
+        }
+        if ("pinned" in $$parsedSource) {
+            $$parsedSource["pinned"] = $$createField1_0($$parsedSource["pinned"]);
+        }
+        if ("groups" in $$parsedSource) {
+            $$parsedSource["groups"] = $$createField2_0($$parsedSource["groups"]);
+        }
+        return new OrderUpdate($$parsedSource as Partial<OrderUpdate>);
     }
 }
 
@@ -603,7 +674,7 @@ export class TunnelInfo {
      * Creates a new TunnelInfo instance from a string or object.
      */
     static createFrom($$source: any = {}): TunnelInfo {
-        const $$createField1_0 = $$createType3;
+        const $$createField1_0 = $$createType4;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("forward" in $$parsedSource) {
             $$parsedSource["forward"] = $$createField1_0($$parsedSource["forward"]);
@@ -667,4 +738,5 @@ export class UpdateStatus {
 const $$createType0 = PromptQuestion.createFrom;
 const $$createType1 = $Create.Array($$createType0);
 const $$createType2 = $Create.Array($Create.Any);
-const $$createType3 = Forward.createFrom;
+const $$createType3 = $Create.Map($Create.Any, $$createType2);
+const $$createType4 = Forward.createFrom;
