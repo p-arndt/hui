@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The host sidebar: filter, pinned and grouped hosts in one-line rows. In the "activity"
+	// The host sidebar: filter, pinned and grouped hosts, each with its description below. In the "activity"
 	// style the open tabs sit on top of the list (OpenTabs).
 	import type { Host } from "$bindings/hui/services/models";
 	import { flip } from "svelte/animate";
@@ -35,7 +35,7 @@
 
 	const COLLAPSE_KEY = "hui.sidebar.collapsed";
 
-	/** Row height of a host row in px (h-8), for the half-page vim motions. */
+	/** Height of a host row without a description in px (min-h-8), for the half-page vim motions. */
 	const ROW_PX = 32;
 
 	function loadCollapsed(): string[] {
@@ -409,9 +409,10 @@
 									aria-selected={selected}
 									tabindex="-1"
 									data-alias={h.alias}
-									title={targetOf(h)}
+									title={h.description ? `${targetOf(h)}\n${h.description}` : targetOf(h)}
 									class={cn(
-										"group relative flex h-8 cursor-default items-center gap-2.5 rounded-md px-2.5 transition-colors duration-(--dur-micro) hover:bg-hover",
+										"group relative flex min-h-8 cursor-default flex-col justify-center rounded-md px-2.5 transition-colors duration-(--dur-micro) hover:bg-hover",
+										h.description && "py-1.5",
 										// Raised like the active tab in the tab bar: neutral, so it suits every theme, and
 										// lifted by a shadow so it reads over the art. The ring shows the list has the keyboard.
 										selected && "bg-foreground/[0.1] text-foreground shadow-(--shadow-raise) hover:bg-foreground/[0.12]",
@@ -429,38 +430,45 @@
 										openMenu(h, e.clientX, e.clientY);
 									}}
 								>
-									<!-- Idle dots stay dim, so only live connections draw the eye. -->
-									<StatusDot status={ws.statuses[h.alias]} class={idle ? "opacity-50" : undefined} />
-									<!-- Connected hosts read brighter, so the list shows where you are logged in. -->
-									<span
-										class={cn(
-											"min-w-0 flex-1 truncate text-[13px] [font-variant-numeric:tabular-nums]",
-											connected || selected ? "font-medium text-foreground" : "text-ink-2 group-hover:text-foreground",
-										)}
-									>
-										{#each runs(h.alias, hit) as r, ri (ri)}{#if r.hit}<span class="text-signal-text">{r.text}</span>{:else}{r.text}{/if}{/each}
-									</span>
-									{#if tunnels > 0}
-										<span class="measured shrink-0 text-[10px] text-cool" title="{tunnels} running tunnel{tunnels === 1 ? '' : 's'}">⇄{tunnels}</span>
+									<!-- Fixed height: the actions button is taller and must not grow the row on hover. -->
+									<div class="flex h-5 items-center gap-2.5">
+										<!-- Idle dots stay dim, so only live connections draw the eye. -->
+										<StatusDot status={ws.statuses[h.alias]} class={idle ? "opacity-50" : undefined} />
+										<!-- Connected hosts read brighter, so the list shows where you are logged in. -->
+										<span
+											class={cn(
+												"min-w-0 flex-1 truncate text-[13px] [font-variant-numeric:tabular-nums]",
+												connected || selected ? "font-medium text-foreground" : "text-ink-2 group-hover:text-foreground",
+											)}
+										>
+											{#each runs(h.alias, hit) as r, ri (ri)}{#if r.hit}<span class="text-signal-text">{r.text}</span>{:else}{r.text}{/if}{/each}
+										</span>
+										{#if tunnels > 0}
+											<span class="measured shrink-0 text-[10px] text-cool" title="{tunnels} running tunnel{tunnels === 1 ? '' : 's'}">⇄{tunnels}</span>
+										{/if}
+										{#if address}
+											<span class="measured ml-auto max-w-[45%] shrink truncate text-right text-[11.5px] text-muted-foreground/70 group-hover:hidden">{address}</span>
+										{/if}
+										<Button
+											variant="ghost"
+											size="icon-xs"
+											tabindex={-1}
+											aria-label="Actions for {h.alias}"
+											class="hidden group-hover:inline-flex focus-visible:inline-flex [&_svg]:size-3.5"
+											onclick={(e) => {
+												e.stopPropagation();
+												ws.select(h.alias);
+												openMenuAt(h, e.currentTarget);
+											}}
+											ondblclick={(e) => e.stopPropagation()}
+										>
+											<EllipsisIcon />
+										</Button>
+									</div>
+									{#if h.description}
+										<!-- Indented past the dot (size-1.5 + gap-2.5) to line up with the alias. -->
+										<p class="truncate pl-4 text-[11px] leading-4 text-muted-foreground/70">{h.description}</p>
 									{/if}
-									{#if address}
-										<span class="measured ml-auto max-w-[45%] shrink truncate text-right text-[11.5px] text-muted-foreground/70 group-hover:hidden">{address}</span>
-									{/if}
-									<Button
-										variant="ghost"
-										size="icon-xs"
-										tabindex={-1}
-										aria-label="Actions for {h.alias}"
-										class="hidden group-hover:inline-flex focus-visible:inline-flex [&_svg]:size-3.5"
-										onclick={(e) => {
-											e.stopPropagation();
-											ws.select(h.alias);
-											openMenuAt(h, e.currentTarget);
-										}}
-										ondblclick={(e) => e.stopPropagation()}
-									>
-										<EllipsisIcon />
-									</Button>
 								</div>
 							{/each}
 						</div>

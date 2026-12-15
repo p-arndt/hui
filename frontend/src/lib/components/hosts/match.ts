@@ -31,6 +31,8 @@ export function matchHost(h: Host, q: string): Match | null {
   if (inAlias) return { rank: 1, alias: inAlias };
   const others = [h.hostName, h.user, h.group ?? "", ...(h.tags ?? [])];
   if (others.some((f) => subsequence(f, q))) return { rank: 2, alias: [] };
+  // Prose contains almost any short subsequence, so a description has to contain the query.
+  if (h.description?.toLowerCase().includes(q)) return { rank: 2, alias: [] };
   return null;
 }
 

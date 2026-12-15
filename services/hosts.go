@@ -3,6 +3,7 @@ package services
 import (
 	"errors"
 	"fmt"
+	"log"
 	"os"
 	"path/filepath"
 	"strings"
@@ -10,12 +11,24 @@ import (
 	"github.com/p-arndt/hop/pkg/store"
 )
 
-// HostService exposes the fleet (~/.ssh/hop.config, shared with the hop TUI).
+// HostService exposes the fleet (~/.ssh/hop.config, shared with the hop TUI) together with
+// the host descriptions, which are hui's own.
 type HostService struct {
-	st *store.Store
+	st   *store.Store
+	desc *descriptions
 }
 
-func NewHostService(st *store.Store) *HostService { return &HostService{st: st} }
+func NewHostService(st *store.Store) (*HostService, error) {
+	path, err := defaultDescriptionsPath()
+	if err != nil {
+		return nil, err
+	}
+	return newHostService(st, path), nil
+}
+
+func newHostService(st *store.Store, descriptionsPath string) *HostService {
+	return &HostService{st: st, desc: &descriptions{path: descriptionsPath}}
+}
 
 // List returns all hosts, pinned first then frecency order (store order).
 func (s *HostService) List() ([]Host, error) {
@@ -23,9 +36,16 @@ func (s *HostService) List() ([]Host, error) {
 	if err != nil {
 		return nil, err
 	}
+	// A broken descriptions file costs the descriptions, never the host list.
+	desc, err := s.desc.all()
+	if err != nil {
+		log.Print(err)
+	}
 	out := make([]Host, 0, len(hosts))
 	for _, h := range hosts {
-		out = append(out, toDTO(h))
+		dto := toDTO(h)
+		dto.Description = desc[h.Alias]
+		out = append(out, dto)
 	}
 	return out, nil
 }
@@ -34,6 +54,7 @@ func (s *HostService) List() ([]Host, error) {
 func (s *HostService) Save(h Host, originalAlias string) error {
 	h.Alias = strings.TrimSpace(h.Alias)
 	h.HostName = strings.TrimSpace(h.HostName)
+	h.Description = strings.TrimSpace(h.Description)
 	if h.Alias == "" {
 		return errors.New("alias can't be empty")
 	}
@@ -49,7 +70,7 @@ func (s *HostService) Save(h Host, originalAlias string) error {
 		if _, err := s.st.Add(fromDTO(h)); err != nil {
 			return err
 		}
-		return nil
+		return s.saveDescription("", h)
 	}
 
 	existing, ok, err := s.st.HostByAlias(originalAlias)
@@ -68,13 +89,30 @@ func (s *HostService) Save(h Host, originalAlias string) error {
 	// Overlay the editable fields onto the stored host so ID, Forwards, PinOrder, visits
 	// and pin state survive the update.
 	applyDTO(&existing, h)
-	_, err = s.st.Upsert(existing)
-	return err
+	if _, err := s.st.Upsert(existing); err != nil {
+		return err
+	}
+	return s.saveDescription(originalAlias, h)
 }
 
-// Delete removes a host by alias.
+// saveDescription runs after the host itself is stored, and says so when it fails.
+func (s *HostService) saveDescription(originalAlias string, h Host) error {
+	if err := s.desc.set(originalAlias, h.Alias, h.Description); err != nil {
+		return fmt.Errorf("the host was saved, but not its description: %w", err)
+	}
+	return nil
+}
+
+// Delete removes a host by alias, and its description with it.
 func (s *HostService) Delete(alias string) error {
-	return s.st.Delete(alias)
+	if err := s.st.Delete(alias); err != nil {
+		return err
+	}
+	// The host is gone either way; a leftover description is harmless.
+	if err := s.desc.set(alias, alias, ""); err != nil {
+		log.Print(err)
+	}
+	return nil
 }
 
 // SetPinned pins or unpins a host.
@@ -91,7 +129,7 @@ func (s *HostService) ImportSSHConfig() (int, error) {
 	return s.st.ImportSSHConfig(filepath.Join(home, ".ssh", "config"))
 }
 
-// toDTO converts a store host to its frontend view. Tags is never nil.
+// toDTO converts a store host to its frontend view, without the Description. Tags is never nil.
 func toDTO(h store.Host) Host {
 	tags := make([]string, len(h.Tags))
 	copy(tags, h.Tags)

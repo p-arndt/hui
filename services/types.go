@@ -4,7 +4,7 @@ package services
 
 import "github.com/wailsapp/wails/v3/pkg/application"
 
-// Host is the frontend's view of a store.Host.
+// Host is the frontend's view of a store.Host, plus the Description hui keeps itself.
 type Host struct {
 	Alias        string   `json:"alias"`
 	HostName     string   `json:"hostName"`
@@ -19,6 +19,7 @@ type Host struct {
 	Pinned       bool     `json:"pinned"`
 	Visits       int      `json:"visits"`
 	LastConnect  int64    `json:"lastConnect"`
+	Description  string   `json:"description"`
 }
 
 // ConnStatus values: "idle" | "connecting" | "connected" | "lost".

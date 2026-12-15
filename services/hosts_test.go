@@ -1,6 +1,7 @@
 package services
 
 import (
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -15,7 +16,7 @@ func newTestHostService(t *testing.T) (*HostService, *store.Store) {
 		t.Fatalf("OpenAt: %v", err)
 	}
 	t.Cleanup(func() { st.Close() })
-	return NewHostService(st), st
+	return newHostService(st, filepath.Join(dir, "descriptions.json")), st
 }
 
 func TestHostsAddAndList(t *testing.T) {
@@ -143,5 +144,80 @@ func TestHostsListNeverNil(t *testing.T) {
 	}
 	if len(hosts) != 0 {
 		t.Fatalf("want empty list, got %d", len(hosts))
+	}
+}
+
+// descriptionOf returns the listed description of alias.
+func descriptionOf(t *testing.T, svc *HostService, alias string) string {
+	t.Helper()
+	hosts, err := svc.List()
+	if err != nil {
+		t.Fatalf("List: %v", err)
+	}
+	for _, h := range hosts {
+		if h.Alias == alias {
+			return h.Description
+		}
+	}
+	t.Fatalf("no host %q in %+v", alias, hosts)
+	return ""
+}
+
+func TestHostsDescription(t *testing.T) {
+	svc, _ := newTestHostService(t)
+	save := func(h Host, original string) {
+		t.Helper()
+		if err := svc.Save(h, original); err != nil {
+			t.Fatalf("save %q: %v", h.Alias, err)
+		}
+	}
+
+	save(Host{Alias: "web", HostName: "web.example.com", Description: "  Main web server "}, "")
+	if got := descriptionOf(t, svc, "web"); got != "Main web server" {
+		t.Fatalf("after add: %q", got)
+	}
+
+	save(Host{Alias: "www", HostName: "web.example.com", Description: "Renamed"}, "web")
+	if got := descriptionOf(t, svc, "www"); got != "Renamed" {
+		t.Fatalf("after rename: %q", got)
+	}
+	// The old alias must not hand its description to a new host.
+	save(Host{Alias: "web", HostName: "other.example.com"}, "")
+	if got := descriptionOf(t, svc, "web"); got != "" {
+		t.Fatalf("old alias kept its description: %q", got)
+	}
+
+	save(Host{Alias: "www", HostName: "web.example.com"}, "www")
+	if got := descriptionOf(t, svc, "www"); got != "" {
+		t.Fatalf("after clearing: %q", got)
+	}
+
+	save(Host{Alias: "www", HostName: "web.example.com", Description: "Back"}, "www")
+	if err := svc.Delete("www"); err != nil {
+		t.Fatalf("delete: %v", err)
+	}
+	save(Host{Alias: "www", HostName: "web.example.com"}, "")
+	if got := descriptionOf(t, svc, "www"); got != "" {
+		t.Fatalf("deleted host left its description: %q", got)
+	}
+}
+
+func TestHostsBrokenDescriptionsFile(t *testing.T) {
+	svc, _ := newTestHostService(t)
+	if err := svc.Save(Host{Alias: "web", HostName: "web.example.com"}, ""); err != nil {
+		t.Fatalf("add: %v", err)
+	}
+	if err := os.WriteFile(svc.desc.path, []byte("{broken"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	if got := descriptionOf(t, svc, "web"); got != "" {
+		t.Fatalf("want no description, got %q", got)
+	}
+	if err := svc.Save(Host{Alias: "web", HostName: "web.example.com", Description: "x"}, "web"); err == nil {
+		t.Fatal("saving over a broken file should fail")
+	}
+	if data, _ := os.ReadFile(svc.desc.path); string(data) != "{broken" {
+		t.Fatalf("broken file was overwritten: %q", data)
 	}
 }

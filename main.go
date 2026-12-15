@@ -22,6 +22,10 @@ func main() {
 	}
 	defer st.Close()
 
+	hosts, err := services.NewHostService(st)
+	if err != nil {
+		log.Fatal(err)
+	}
 	sessions := services.NewSessionService(st)
 	updates, err := services.NewUpdateService()
 	if err != nil {
@@ -36,7 +40,7 @@ func main() {
 		Name:        "hui",
 		Description: "hop, with a window",
 		Services: []application.Service{
-			application.NewService(services.NewHostService(st)),
+			application.NewService(hosts),
 			application.NewService(sessions),
 			application.NewService(updates),
 			application.NewService(keybindings),

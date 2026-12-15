@@ -285,7 +285,7 @@ export class Forward {
 }
 
 /**
- * Host is the frontend's view of a store.Host.
+ * Host is the frontend's view of a store.Host, plus the Description hui keeps itself.
  */
 export class Host {
     "alias": string;
@@ -301,6 +301,7 @@ export class Host {
     "pinned": boolean;
     "visits": number;
     "lastConnect": number;
+    "description": string;
 
     /** Creates a new Host instance. */
     constructor($$source: Partial<Host> = {}) {
@@ -342,6 +343,9 @@ export class Host {
         }
         if (!("lastConnect" in $$source)) {
             this["lastConnect"] = 0;
+        }
+        if (!("description" in $$source)) {
+            this["description"] = "";
         }
 
         Object.assign(this, $$source);

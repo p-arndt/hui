@@ -151,6 +151,7 @@ line tools.
 | What | Where |
 | --- | --- |
 | Hosts and their tunnels | `~/.ssh/hop.config`, shared with hop, `Include`d from `~/.ssh/config` so `ssh` and `scp` know them too |
+| Host descriptions | `hui/descriptions.json` in your config directory (`%AppData%` on Windows); hop doesn't show them |
 | Host keys | `~/.ssh/known_hosts` |
 | Appearance and terminal settings | the app's WebView storage (Settings, `Ctrl+,`) |
 

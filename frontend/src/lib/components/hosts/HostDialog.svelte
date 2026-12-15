@@ -16,6 +16,7 @@
 		| "hostName"
 		| "user"
 		| "port"
+		| "description"
 		| "identityFile"
 		| "defaultDir"
 		| "group"
@@ -28,6 +29,7 @@
 		hostName: "",
 		user: "",
 		port: "22",
+		description: "",
 		identityFile: "",
 		defaultDir: "",
 		group: "",
@@ -43,6 +45,7 @@
 			hostName: h.hostName ?? "",
 			user: h.user ?? "",
 			port: String(h.port || 22),
+			description: h.description ?? "",
 			identityFile: h.identityFile ?? "",
 			defaultDir: h.defaultDir ?? "",
 			group: h.group ?? "",
@@ -103,6 +106,7 @@
 			hostName: f.hostName.trim(),
 			user: f.user.trim(),
 			port: f.port.trim() === "" ? 22 : Number(f.port),
+			description: f.description.trim(),
 			identityFile: f.identityFile.trim(),
 			group: f.group.trim(),
 			tags: f.tags
@@ -183,6 +187,11 @@
 					{@render field("hostName", "Host name", { placeholder: "db.example.com", required: true })}
 					{@render field("user", "User", { placeholder: "deploy" })}
 					{@render field("port", "Port", { numeric: true })}
+					{@render field("description", "Description", {
+						placeholder: "Main database, nightly backups",
+						mono: false,
+						wide: true,
+					})}
 				</div>
 			</section>
 
