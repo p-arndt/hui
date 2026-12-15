@@ -116,7 +116,7 @@ type TunnelInfo struct {
 type Transfer struct {
 	ID        string `json:"id"`
 	Alias     string `json:"alias"`
-	Direction string `json:"direction"` // "upload" | "download"
+	Direction string `json:"direction"` // "upload" | "download" | "copy"
 	Name      string `json:"name"`
 	Done      int64  `json:"done"`
 	Total     int64  `json:"total"`

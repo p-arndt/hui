@@ -1,6 +1,6 @@
 <script lang="ts">
   // The explorer tree, VS Code style: chevrons, indent guides, inline rename and new folder,
-  // and the keyboard (arrows, Home/End, Enter, F2, Del, plus vim motions when enabled).
+  // and the keyboard (arrows, Home/End, Enter, F2, Del, Ctrl+C/V, plus vim motions when enabled).
   import { tick } from "svelte";
   import ChevronRight from "@lucide/svelte/icons/chevron-right";
   import FilePlus from "@lucide/svelte/icons/file-plus";
@@ -11,10 +11,11 @@
   import { Button } from "$lib/components/ui/button";
   import { Input } from "$lib/components/ui/input";
   import { Skeleton } from "$lib/components/ui/skeleton";
+  import { comboFromEvent } from "$lib/combo";
   import { focusSidebar, vimMotion } from "$lib/keys.svelte";
   import { settings } from "$lib/state/settings.svelte";
   import { ws } from "$lib/state/workspace.svelte";
-  import type { Explorer } from "./explorer.svelte";
+  import { dragged, type Explorer } from "./explorer.svelte";
   import { humanSize, parentPath, type TreeNode } from "./format";
   import { fileIcon } from "./icons";
 
@@ -39,52 +40,90 @@
   let focused = $state(false);
   const vim = { g: false };
 
-  /** Custom type of an in-tree drag. OS file drags don't carry it, so Wails keeps those. */
+  /** Custom type of a row drag. OS file drags don't carry it, so Wails keeps those. */
   const DRAG_MIME = "application/x-hui-path";
-  /** The path being dragged inside this tree, or null. */
-  let dragPath: string | null = null;
-  /** The folder under an in-tree drag that would take it: a folder row, or the root. */
+  /** The folder under a row drag that would take it: a folder row, or the root. */
   let dropHover = $state<string | null>(null);
 
   export function focus(): void {
     treeEl?.focus();
   }
 
-  /** The folder an in-tree drag would drop into right now, or null (not ours, or not allowed). */
-  function dropDir(ev: DragEvent): string | null {
-    if (!dragPath || !ev.dataTransfer?.types.includes(DRAG_MIME)) return null;
+  /**
+   * Where a row drag would drop right now and what it would do, or null (not a row drag, or not
+   * allowed there). From another host it copies; on the same host it moves, or copies with Ctrl
+   * held, as in the Windows Explorer.
+   */
+  function dropTarget(ev: DragEvent): { dir: string; copy: boolean } | null {
+    const item = dragged.item;
+    if (!item || !ev.dataTransfer?.types.includes(DRAG_MIME)) return null;
+    // A folder row takes it, a file row hands it to its folder, empty space to the root.
     const el = (ev.target as HTMLElement).closest<HTMLElement>("[data-path]");
-    const dir = el ? (el.dataset.path ?? null) : explorer.root;
-    if (el && !explorer.rows.find((r) => r.path === dir)?.isDir) return null;
-    return dir && explorer.canMove(dragPath, dir) ? dir : null;
+    const row = el ? explorer.rows.find((r) => r.path === el.dataset.path) : undefined;
+    const dir = row ? explorer.targetDir(row) : el ? null : explorer.root;
+    if (!dir) return null;
+    const copy = item.alias !== alias || ev.ctrlKey;
+    const ok = copy ? explorer.canCopy(item, dir) : explorer.canMove(item.path, dir);
+    return ok ? { dir, copy } : null;
+  }
+
+  /** How long a drag must rest on a closed folder before it opens. */
+  const SPRING_MS = 600;
+  let springPath: string | null = null;
+  let springTimer: ReturnType<typeof setTimeout> | undefined;
+  $effect(() => () => clearTimeout(springTimer));
+
+  /** Opens path once a drag has rested on it for SPRING_MS; another path restarts, null stops. */
+  function springOpen(path: string | null): void {
+    if (path === springPath) return;
+    clearTimeout(springTimer);
+    springPath = path;
+    if (path) springTimer = setTimeout(() => void explorer.toggle(path, true), SPRING_MS);
   }
 
   function ondragover(ev: DragEvent): void {
-    const dir = dropDir(ev);
-    dropHover = dir;
-    if (dir === null || !ev.dataTransfer) return;
+    // A closed folder under a drag (a row here or in another explorer, or OS files) opens after a moment.
+    const types = ev.dataTransfer?.types ?? [];
+    const el = (ev.target as HTMLElement).closest<HTMLElement>("[data-path]");
+    const row = el ? explorer.rows.find((r) => r.path === el.dataset.path) : undefined;
+    const closed = row?.isDir && !explorer.expanded.has(row.path) ? row.path : null;
+    springOpen(types.includes(DRAG_MIME) || types.includes("Files") ? closed : null);
+
+    const target = dropTarget(ev);
+    dropHover = target?.dir ?? null;
+    if (target === null || !ev.dataTransfer) return;
     ev.preventDefault();
-    ev.dataTransfer.dropEffect = "move";
+    ev.dataTransfer.dropEffect = target.copy ? "copy" : "move";
   }
 
   function ondrop(ev: DragEvent): void {
-    const dir = dropDir(ev);
+    const target = dropTarget(ev);
+    const item = dragged.item;
+    const from = dragged.from;
     dropHover = null;
-    if (dir === null || !dragPath) return;
+    springOpen(null);
+    if (target === null || !item) return;
     ev.preventDefault();
-    void explorer.moveInto(dragPath, dir);
+    if (target.copy) void explorer.copyIn(item, target.dir);
+    // A move from another tab of this host also refreshes the folder it left there.
+    else void explorer.moveInto(item.path, target.dir).then(() => {
+        if (from && from !== explorer) void from.list(parentPath(item.path));
+      });
   }
 
   function ondragstart(ev: DragEvent, node: TreeNode): void {
     if (!ev.dataTransfer) return;
-    dragPath = node.path;
-    ev.dataTransfer.effectAllowed = "move";
+    dragged.item = { alias, path: node.path, name: node.name };
+    dragged.from = explorer;
+    ev.dataTransfer.effectAllowed = "copyMove";
     ev.dataTransfer.setData(DRAG_MIME, node.path);
   }
 
   function ondragend(): void {
-    dragPath = null;
+    dragged.item = null;
+    dragged.from = null;
     dropHover = null;
+    springOpen(null);
   }
 
   async function select(path: string): Promise<void> {
@@ -122,6 +161,18 @@
     }
     const i = rows.findIndex((r) => r.path === explorer.selected);
     const node = rows[i];
+    // Ctrl (Cmd on a Mac) + C / V copy the selection and paste into its folder.
+    const combo = comboFromEvent(ev);
+    if (combo === "ctrl+c" || combo === "meta+c") {
+      ev.preventDefault();
+      if (node) explorer.copy(node);
+      return;
+    }
+    if (combo === "ctrl+v" || combo === "meta+v") {
+      ev.preventDefault();
+      void explorer.paste(explorer.targetDir(node ?? null));
+      return;
+    }
     let handled = true;
     switch (ev.key) {
       case "ArrowDown":
@@ -223,7 +274,8 @@
   {@const Icon = node.isDir ? (isOpen ? FolderOpen : Folder) : fileIcon(node.name)}
   {@const selected = explorer.selected === node.path}
   <!-- Rows take no focus; the tree handles the keys. Dropping OS files on a row uploads into its
-       folder (the row's own, or its parent's for a file); dragging a row moves it onto a folder. -->
+       folder (the row's own, or its parent's for a file); dragging a row onto a folder moves it, or
+       copies it when it comes from another host's explorer or Ctrl is held. -->
   <div
     role="treeitem"
     aria-selected={selected}
@@ -307,7 +359,10 @@
   {ondragover}
   {ondrop}
   ondragleave={(e) => {
-    if (!treeEl?.contains(e.relatedTarget as Node | null)) dropHover = null;
+    if (!treeEl?.contains(e.relatedTarget as Node | null)) {
+      dropHover = null;
+      springOpen(null);
+    }
   }}
   onfocusin={() => {
     focused = true;

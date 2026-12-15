@@ -1,6 +1,7 @@
 <script lang="ts">
-  // Asked when an upload or a move would land on names that already exist in the target folder.
-  // Overwrite replaces them (for an upload, folders are merged), Skip leaves them out, Cancel stops.
+  // Asked when an upload, a move or a paste would land on names that already exist in the target
+  // folder. Overwrite replaces them (for an upload, folders are merged), Skip leaves them out,
+  // Keep both (a paste) gives the copy a free name, Cancel stops.
   import * as Dialog from "$lib/components/ui/dialog";
   import { Button } from "$lib/components/ui/button";
   import type { ConflictAsk, ConflictChoice } from "./explorer.svelte";
@@ -27,6 +28,8 @@
       <Dialog.Description>
         {#if conflict?.mode === "move"}
           Moving into {conflict.dir} would replace the item already there. Overwrite replaces it.
+        {:else if conflict?.mode === "copy"}
+          {conflict.dir} already has this. Overwrite replaces it; Keep both gives the copy a numbered name.
         {:else}
           {conflict?.dir} already has these. Overwrite replaces them; folders are merged, not replaced.
         {/if}
@@ -42,7 +45,11 @@
     </div>
     <Dialog.Footer>
       <Button size="sm" variant="ghost" onclick={() => onchoose("cancel")}>Cancel</Button>
-      <Button size="sm" variant="secondary" onclick={() => onchoose("skip")}>Skip existing</Button>
+      {#if conflict?.mode === "copy"}
+        <Button size="sm" variant="secondary" onclick={() => onchoose("keep")}>Keep both</Button>
+      {:else}
+        <Button size="sm" variant="secondary" onclick={() => onchoose("skip")}>Skip existing</Button>
+      {/if}
       <Button size="sm" variant="destructive" onclick={() => onchoose("overwrite")}>Overwrite</Button>
     </Dialog.Footer>
   </Dialog.Content>

@@ -20,6 +20,13 @@ func shellQuote(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }
 
+// tarExtractCmd is the remote command that unpacks a tar archive from stdin into dir. -o gives
+// the files to the user running it, not the owner numbers in the archive: those come from this
+// machine or another host, where they belong to other users. It only matters for root.
+func tarExtractCmd(dir string) string {
+	return "tar -xof - -C " + shellQuote(dir)
+}
+
 // tarCreateCmd is the remote command that streams name (inside parent) as a tar archive on stdout.
 func tarCreateCmd(parent, name string, gzip bool) string {
 	flags := "-cf"
@@ -126,11 +133,11 @@ func remoteCmdErr(what string, err error, stderr *syncBuffer) error {
 	return fmt.Errorf("%s: %w", what, err)
 }
 
-// runRemote starts cmd on alias and runs fn with the command's stdin and stdout. Cancelling ctx
-// closes the session. If fn returns nil, the rest of stdout is drained so the command can finish.
+// runRemote starts cmd on alias and runs fn with the command's stdin and stdout. what names the
+// command in errors ("remote tar"). Cancelling ctx signals the command and closes the session. If fn returns nil, the rest of stdout is drained so the command can finish.
 // The outcome is settled by settleRemote: a local error from fn wins, and a broken pipe defers
 // to the remote exit status.
-func (s *SessionService) runRemote(ctx context.Context, alias, cmd string, fn func(stdin io.WriteCloser, stdout io.Reader) error) error {
+func (s *SessionService) runRemote(ctx context.Context, alias, what, cmd string, fn func(stdin io.WriteCloser, stdout io.Reader) error) error {
 	sess, err := s.newSSHSession(alias)
 	if err != nil {
 		return err
@@ -140,16 +147,21 @@ func (s *SessionService) runRemote(ctx context.Context, alias, cmd string, fn fu
 	sess.Stderr = &stderr
 	stdin, err := sess.StdinPipe()
 	if err != nil {
-		return fmt.Errorf("pipe remote tar stdin: %w", err)
+		return fmt.Errorf("pipe %s stdin: %w", what, err)
 	}
 	stdout, err := sess.StdoutPipe()
 	if err != nil {
-		return fmt.Errorf("pipe remote tar stdout: %w", err)
+		return fmt.Errorf("pipe %s stdout: %w", what, err)
 	}
 	if err := sess.Start(cmd); err != nil {
-		return fmt.Errorf("start remote tar: %w", err)
+		return fmt.Errorf("start %s: %w", what, err)
 	}
-	stop := context.AfterFunc(ctx, func() { sess.Close() })
+	// The signal stops a command that never touches its pipes (cp), which a closed session alone
+	// would leave running. Servers that do not take signals just ignore it.
+	stop := context.AfterFunc(ctx, func() {
+		_ = sess.Signal(ssh.SIGTERM)
+		sess.Close()
+	})
 	defer stop()
 
 	localErr := fn(stdin, stdout)
@@ -157,13 +169,13 @@ func (s *SessionService) runRemote(ctx context.Context, alias, cmd string, fn fu
 		// Read to the end so the remote side can exit cleanly.
 		_, localErr = io.Copy(io.Discard, stdout)
 	}
-	return settleRemote(sess, "remote tar", localErr, &stderr)
+	return settleRemote(sess, what, localErr, &stderr)
 }
 
 // tarStream runs cmd on alias and copies its stdout to w, reporting progress for tr.
 func (s *SessionService) tarStream(ctx context.Context, alias string, tr Transfer, cmd string, w io.Writer) (int64, error) {
 	var n int64
-	err := s.runRemote(ctx, alias, cmd, func(_ io.WriteCloser, stdout io.Reader) error {
+	err := s.runRemote(ctx, alias, "remote tar", cmd, func(_ io.WriteCloser, stdout io.Reader) error {
 		var err error
 		n, err = s.copyTransfer(ctx, tr, 0, w, stdout)
 		return err

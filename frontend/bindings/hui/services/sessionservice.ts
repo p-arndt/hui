@@ -54,6 +54,21 @@ export function ConnectTrusting(alias: string, fingerprint: string): $Cancellabl
 }
 
 /**
+ * Copy copies the remote file or folder src on srcAlias into dstDir on dstAlias and returns the
+ * new path. On one host with a shell the host copies it itself (cp). Otherwise hui relays it,
+ * since one host cannot log in to the other: a tar stream from one tar to the other when both
+ * have tar, and over SFTP otherwise (which drops modes when the target has no tar).
+ * 
+ * When dstDir already has the name, overwrite replaces that entry; without overwrite, or when
+ * pasting onto the source itself, the copy gets a free name ("name (1)"). The copy is built in
+ * a hidden staging folder inside dstDir and moved into place once complete, so a failed or
+ * cancelled copy leaves nothing behind.
+ */
+export function Copy(srcAlias: string, src: string, dstAlias: string, dstDir: string, overwrite: boolean): $CancellablePromise<string> {
+    return $Call.ByID(4244298798, srcAlias, src, dstAlias, dstDir, overwrite);
+}
+
+/**
  * CreateFile creates an empty remote file. It fails if path already exists.
  */
 export function CreateFile(alias: string, path: string): $CancellablePromise<void> {

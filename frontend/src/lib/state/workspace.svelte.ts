@@ -79,6 +79,13 @@ export function isCancelled(t: Transfer): boolean {
   return t.finished && /cancelled/i.test(t.error ?? "");
 }
 
+/** How a transfer's direction reads: the noun ("Upload") and the running form ("Uploading"). */
+export function transferWords(t: Transfer): [noun: string, running: string] {
+  if (t.direction === "upload") return ["Upload", "Uploading"];
+  if (t.direction === "copy") return ["Copy", "Copying"];
+  return ["Download", "Downloading"];
+}
+
 function basename(p: string): string {
   const parts = p.split("/").filter(Boolean);
   return parts[parts.length - 1] ?? p;
@@ -215,7 +222,8 @@ class Workspace {
         const i = this.transfers.findIndex((x) => x.id === t.id);
         this.transfers = i < 0 ? [...this.transfers, t] : this.transfers.map((x, j) => (j === i ? t : x));
         if (t.finished) {
-          if (t.error && !isCancelled(t)) toast.error(`${t.direction === "upload" ? "Upload" : "Download"} of ${t.name} failed`, { description: t.error });
+          // A failed paste is toasted by the explorer that waits for it.
+          if (t.error && !isCancelled(t) && t.direction !== "copy") toast.error(`${transferWords(t)[0]} of ${t.name} failed`, { description: t.error });
           setTimeout(() => (this.transfers = this.transfers.filter((x) => x.id !== t.id)), 2500);
         }
       }),

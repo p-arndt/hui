@@ -488,7 +488,7 @@ export class Transfer {
     "alias": string;
 
     /**
-     * "upload" | "download"
+     * "upload" | "download" | "copy"
      */
     "direction": string;
     "name": string;

@@ -9,11 +9,11 @@ import { joinPath, parentPath, type TreeNode } from "./format";
 
 /** What a new inline name creates. */
 export type CreateKind = "file" | "folder";
-/** The answer to a name clash: replace, leave the clashing items out, or stop. */
-export type ConflictChoice = "overwrite" | "skip" | "cancel";
-/** A clash waiting for the user: names already present in dir, for an upload or a move. */
+/** The answer to a name clash: replace, leave the clashing items out, keep both (a paste), or stop. */
+export type ConflictChoice = "overwrite" | "skip" | "keep" | "cancel";
+/** A clash waiting for the user: names already present in dir, for an upload, a move or a paste. */
 export interface ConflictAsk {
-  mode: "upload" | "move";
+  mode: "upload" | "move" | "copy";
   dir: string;
   names: string[];
   resolve: (choice: ConflictChoice) => void;
@@ -23,6 +23,32 @@ export interface ConflictAsk {
 const localName = (p: string) => p.split(/[\\/]/).filter(Boolean).pop() ?? p;
 /** The last path segment of a POSIX remote path. */
 const remoteName = (p: string) => p.slice(p.lastIndexOf("/") + 1);
+/** A file or folder copied in some explorer, waiting to be pasted into this or another host. */
+export interface CopiedItem {
+  alias: string;
+  path: string;
+  name: string;
+}
+/** The copied item, shared by every explorer so a paste can land on another host. */
+export const clipboard = $state<{ item: CopiedItem | null }>({ item: null });
+/** The row being dragged and the explorer it came from, shared so a drop can land in another one. */
+export const dragged: { item: CopiedItem | null; from: Explorer | null } = { item: null, from: null };
+
+/**
+ * Keeps the clipboard pointing at its item when that item, or a folder above it, is renamed or
+ * moved to `to` on alias; with `to` null (deleted) the clipboard is cleared.
+ */
+function followCopied(alias: string, from: string, to: string | null): void {
+  const item = clipboard.item;
+  if (!item || item.alias !== alias) return;
+  if (item.path !== from && !item.path.startsWith(from + "/")) return;
+  if (to === null) clipboard.item = null;
+  else {
+    const path = to + item.path.slice(from.length);
+    clipboard.item = { ...item, path, name: remoteName(path) };
+  }
+}
+
 /** Toasts a failed transfer, except one the user cancelled (the status bar already says so). */
 const transferError = (e: unknown) => {
   const msg = errMsg(e);
@@ -196,6 +222,7 @@ export class Explorer {
         const to = joinPath(dir, name);
         if (to !== from) {
           await SessionService.Rename(this.alias, from, to);
+          followCopied(this.alias, from, to);
           await this.list(dir);
           if (this.expanded.delete(from)) this.expanded.add(to);
           this.select(to);
@@ -223,6 +250,7 @@ export class Explorer {
     this.deleting = true;
     try {
       await SessionService.Remove(this.alias, node.path, node.isDir);
+      followCopied(this.alias, node.path, null);
       // Move the selection to a neighbour so the keyboard keeps working.
       const i = this.rows.findIndex((r) => r.path === node.path);
       const next = this.rows[i + 1]?.depth === node.depth ? this.rows[i + 1] : this.rows[i - 1];
@@ -310,6 +338,7 @@ export class Explorer {
         overwrite = true;
       }
       const to = await SessionService.Move(this.alias, src, dstDir, overwrite);
+      followCopied(this.alias, src, to);
       const srcDir = parentPath(src);
       await Promise.all([...new Set([srcDir, dstDir])].map((d) => this.list(d)));
       this.reveal(dstDir);
@@ -324,6 +353,54 @@ export class Explorer {
       toast.success(`Moved ${name}`, { description: to });
     } catch (e) {
       toast.error(`Could not move ${name}`, { description: errMsg(e) });
+    }
+  }
+
+  /** Remembers node for a later paste, here or in another host's explorer. */
+  copy(node: TreeNode): void {
+    clipboard.item = { alias: this.alias, path: node.path, name: node.name };
+    toast.success(`Copied ${node.name}`, { description: "Paste it into a folder, on this host or another." });
+  }
+
+  /**
+   * Copies the clipboard item into dir. Pasting next to the original makes a numbered copy;
+   * any other clash asks first. Between hosts, hui relays the content.
+   */
+  async paste(dir: string): Promise<void> {
+    const item = clipboard.item;
+    if (!item) return;
+    // Pasting onto the copied folder itself (Ctrl+C, Ctrl+V on one row) duplicates it beside itself.
+    if (item.alias === this.alias && dir === item.path) dir = parentPath(item.path);
+    await this.copyIn(item, dir);
+  }
+
+  /** Whether item may be copied into dir: anywhere but into itself on its own host. */
+  canCopy(item: CopiedItem, dir: string): boolean {
+    if (!dir) return false;
+    return item.alias !== this.alias || (dir !== item.path && !dir.startsWith(item.path + "/"));
+  }
+
+  /** Copies item (from this host or another) into dir: a paste or a drop. */
+  async copyIn(item: CopiedItem, dir: string): Promise<void> {
+    try {
+      const sameFolder = item.alias === this.alias && parentPath(item.path) === dir;
+      let overwrite = false;
+      if (!sameFolder && ((await SessionService.Existing(this.alias, dir, [item.name])) ?? []).length > 0) {
+        const choice = await this.askConflict("copy", dir, [item.name]);
+        if (choice === "cancel") return;
+        overwrite = choice === "overwrite";
+      }
+      let to = "";
+      try {
+        to = await SessionService.Copy(item.alias, item.path, this.alias, dir, overwrite);
+      } finally {
+        await this.list(dir);
+        this.reveal(dir);
+      }
+      this.select(to);
+      toast.success(`Pasted ${item.name}`, { description: to });
+    } catch (e) {
+      transferError(e);
     }
   }
 

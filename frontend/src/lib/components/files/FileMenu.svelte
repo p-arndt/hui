@@ -4,8 +4,10 @@
   // backdrop-filter makes it the containing block of fixed elements, so x/y are relative to
   // the file browser, not the viewport.
   import Archive from "@lucide/svelte/icons/archive";
+  import ClipboardPaste from "@lucide/svelte/icons/clipboard-paste";
   import Copy from "@lucide/svelte/icons/copy";
   import Download from "@lucide/svelte/icons/download";
+  import Link from "@lucide/svelte/icons/link";
   import FilePlus from "@lucide/svelte/icons/file-plus";
   import FolderOpen from "@lucide/svelte/icons/folder-open";
   import FolderPlus from "@lucide/svelte/icons/folder-plus";
@@ -19,7 +21,7 @@
   import * as DropdownMenu from "$lib/components/ui/dropdown-menu";
   import { settings } from "$lib/state/settings.svelte";
   import { ws } from "$lib/state/workspace.svelte";
-  import type { Explorer } from "./explorer.svelte";
+  import { clipboard, type Explorer } from "./explorer.svelte";
   import type { TreeNode } from "./format";
   import type { Icon } from "./icons";
 
@@ -49,6 +51,13 @@
   </DropdownMenu.Item>
 {/snippet}
 
+{#snippet paste(dir: string)}
+  {#if clipboard.item}
+    {@const from = clipboard.item.alias === alias ? "" : ` from ${clipboard.item.alias}`}
+    {@render item(`Paste ${clipboard.item.name}${from}`, ClipboardPaste, () => explorer.paste(dir), "Ctrl+V")}
+  {/if}
+{/snippet}
+
 <DropdownMenu.Root bind:open>
   <DropdownMenu.Trigger
     class="pointer-events-none absolute size-px opacity-0"
@@ -74,7 +83,9 @@
       {@render item("Upload files…", Upload, () => explorer.pickUpload(dir, false))}
       {@render item("Upload folder…", FolderUp, () => explorer.pickUpload(dir, true))}
       <DropdownMenu.Separator />
-      {@render item("Copy path", Copy, () => explorer.copyPath(node.path))}
+      {@render item("Copy", Copy, () => explorer.copy(node), "Ctrl+C")}
+      {@render paste(dir)}
+      {@render item("Copy path", Link, () => explorer.copyPath(node.path))}
       {@render item("Rename", Pencil, () => explorer.startRename(node), "F2")}
       {@render item("Delete", Trash, () => (explorer.toDelete = node), "Del", true)}
     {:else}
@@ -82,6 +93,7 @@
       {@render item("New folder", FolderPlus, () => explorer.startCreate(explorer.root))}
       {@render item("Upload files…", Upload, () => explorer.pickUpload(explorer.root, false))}
       {@render item("Upload folder…", FolderUp, () => explorer.pickUpload(explorer.root, true))}
+      {@render paste(explorer.root)}
       {@render item("Open shell here", SquareTerminal, () => ws.openShell(alias, explorer.root))}
       {@render item("Refresh", RefreshCw, () => explorer.refresh())}
     {/if}

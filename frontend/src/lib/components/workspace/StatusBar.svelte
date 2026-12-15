@@ -7,7 +7,7 @@
 	import { Progress } from "$lib/components/ui/progress";
 	import { keys, type Zone } from "$lib/keys.svelte";
 	import { settings } from "$lib/state/settings.svelte";
-	import { isCancelled, ws } from "$lib/state/workspace.svelte";
+	import { isCancelled, transferWords, ws } from "$lib/state/workspace.svelte";
 	import { humanSize } from "$lib/components/files/format";
 	import { addressOf } from "$lib/status";
 
@@ -97,16 +97,16 @@
 			<div class="flex min-w-0 items-center gap-2 text-muted-foreground">
 				{#if transfer.finished}
 					<span class="measured truncate">
-						{transfer.direction === "upload" ? "Upload" : "Download"} of {transfer.name} cancelled
+						{transferWords(transfer)[0]} of {transfer.name} cancelled
 					</span>
 				{:else}
 					{#if transfer.total > 0}
 						<Progress value={percent} class="w-20 shrink-0" aria-label="Transfer progress" />
 					{/if}
 					<span class="measured truncate">
-						{transfer.direction === "upload" ? "Uploading" : "Downloading"}
+						{transferWords(transfer)[1]}
 						{transfer.name}
-						{transfer.total > 0 ? `${percent}%` : humanSize(transfer.done)}
+						{transfer.total > 0 ? `${percent}%` : transfer.done > 0 ? humanSize(transfer.done) : ""}
 					</span>
 					<Button
 						variant="ghost"

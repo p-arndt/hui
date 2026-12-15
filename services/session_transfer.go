@@ -263,9 +263,9 @@ func (s *SessionService) uploadFolder(alias string, sc *sftpx.Client, remoteDir,
 
 	var n int64
 	if s.remoteHasTar(alias) {
-		n, err = s.tarUpload(ctx, alias, tr, remoteDir, nodes)
+		n, err = s.tarUpload(ctx, alias, tr, remoteDir, nodes, openLocal)
 	} else {
-		n, err = s.sftpUpload(ctx, sc, tr, remoteDir, nodes)
+		n, err = s.sftpUpload(ctx, sc, tr, remoteDir, nodes, openLocal)
 	}
 	if err != nil {
 		err = fmt.Errorf("upload %s: %w", name, err)
@@ -278,15 +278,20 @@ func (s *SessionService) uploadFolder(alias string, sc *sftpx.Client, remoteDir,
 	return err
 }
 
-// tarUpload streams the folder tree as a tar archive into `tar -xf -` on the remote host.
-func (s *SessionService) tarUpload(ctx context.Context, alias string, tr Transfer, remoteDir string, nodes []treeNode) (int64, error) {
+// openTreeNode opens the content of a regular-file treeNode for reading.
+type openTreeNode func(treeNode) (io.ReadCloser, error)
+
+// openLocal reads a node of a localTree.
+func openLocal(n treeNode) (io.ReadCloser, error) { return os.Open(n.Src) }
+
+// tarUpload streams the tree as a tar archive into `tar -xf -` on the remote host. open reads
+// each file's content, from this machine or from another host.
+func (s *SessionService) tarUpload(ctx context.Context, alias string, tr Transfer, remoteDir string, nodes []treeNode, open openTreeNode) (int64, error) {
 	var n int64
-	err := s.runRemote(ctx, alias, "tar -xf - -C "+shellQuote(remoteDir), func(stdin io.WriteCloser, _ io.Reader) error {
+	err := s.runRemote(ctx, alias, "remote tar", tarExtractCmd(remoteDir), func(stdin io.WriteCloser, _ io.Reader) error {
 		tw := tar.NewWriter(stdin)
 		var err error
-		n, err = writeTarTree(ctx, tw, nodes, func(node treeNode) (io.ReadCloser, error) {
-			return os.Open(node.Src)
-		}, func(done int64) {
+		n, err = writeTarTree(ctx, tw, nodes, open, func(done int64) {
 			tr.Done = done
 			s.send(EventTransfer, tr)
 		})
@@ -303,7 +308,7 @@ func (s *SessionService) tarUpload(ctx context.Context, alias string, tr Transfe
 
 // sftpUpload copies the tree file by file over SFTP, creating remote folders as needed. It does
 // not set modes: existing entries keep theirs, and new ones get the server's defaults.
-func (s *SessionService) sftpUpload(ctx context.Context, sc *sftpx.Client, tr Transfer, remoteDir string, nodes []treeNode) (int64, error) {
+func (s *SessionService) sftpUpload(ctx context.Context, sc *sftpx.Client, tr Transfer, remoteDir string, nodes []treeNode, open openTreeNode) (int64, error) {
 	var done int64
 	for _, n := range nodes {
 		if err := ctx.Err(); err != nil {
@@ -316,7 +321,7 @@ func (s *SessionService) sftpUpload(ctx context.Context, sc *sftpx.Client, tr Tr
 			}
 			continue
 		}
-		src, err := os.Open(n.Src)
+		src, err := open(n)
 		if err != nil {
 			return done, fmt.Errorf("open %s: %w", n.Src, err)
 		}
@@ -388,7 +393,7 @@ func (s *SessionService) fetchRemoteFolder(ctx context.Context, alias string, sc
 	clean := path.Clean(remotePath)
 	if s.remoteHasTar(alias) {
 		var n int64
-		err := s.runRemote(ctx, alias, tarCreateCmd(path.Dir(clean), path.Base(clean), false), func(_ io.WriteCloser, stdout io.Reader) error {
+		err := s.runRemote(ctx, alias, "remote tar", tarCreateCmd(path.Dir(clean), path.Base(clean), false), func(_ io.WriteCloser, stdout io.Reader) error {
 			var err error
 			n, err = extractTar(ctx, stdout, dstRoot, func(done int64) {
 				tr.Done = done
