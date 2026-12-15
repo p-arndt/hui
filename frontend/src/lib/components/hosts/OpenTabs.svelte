@@ -27,6 +27,7 @@
 	import FileCodeIcon from "@lucide/svelte/icons/file-code-2";
 	import FolderTreeIcon from "@lucide/svelte/icons/folder-tree";
 	import XIcon from "@lucide/svelte/icons/x";
+	import EllipsisIcon from "@lucide/svelte/icons/ellipsis";
 
 	const TAB_ICON = {
 		shell: SquareTerminalIcon,
@@ -37,12 +38,23 @@
 	let {
 		cursor = null,
 		listFocused = false,
+		onmenu,
 	}: {
 		/** The tab the sidebar's keyboard cursor (j/k, arrows) is on, if any. */
 		cursor?: string | null;
 		/** Whether the sidebar list has the keyboard, so the cursor reads as focus. */
 		listFocused?: boolean;
+		/** Right-click on a host header or one of its tabs: opens the host's menu at the pointer. */
+		onmenu?: (alias: string, x: number, y: number, tab?: string) => void;
 	} = $props();
+
+	function menuFor(alias: string, tab?: string) {
+		return (e: MouseEvent) => {
+			if (!onmenu) return;
+			e.preventDefault();
+			onmenu(alias, e.clientX, e.clientY, tab);
+		};
+	}
 
 	const openGroups = $derived(groupOpenTabs(ws.tabs));
 
@@ -57,9 +69,24 @@
 			<span class="measured ml-auto text-[10px] font-normal tabular-nums normal-case text-muted-foreground/60">{ws.tabs.length}</span>
 		</div>
 		{#each openGroups as g (g.alias)}
-			<div class="flex h-7 items-center gap-2.5 px-2.5">
+			<div class="group flex h-7 items-center gap-2.5 px-2.5" role="presentation" oncontextmenu={menuFor(g.alias)}>
 				<StatusDot status={ws.statuses[g.alias]} class={asStatus(ws.statuses[g.alias]) === "idle" ? "opacity-50" : undefined} />
 				<span class="min-w-0 flex-1 truncate text-[13px] font-medium text-ink-2">{g.alias}</span>
+				{#if onmenu}
+					<Button
+						variant="ghost"
+						size="icon-xs"
+						tabindex={-1}
+						aria-label="Actions for {g.alias}"
+						class="hidden group-hover:inline-flex focus-visible:inline-flex [&_svg]:size-3.5"
+						onclick={(e) => {
+							const r = e.currentTarget.getBoundingClientRect();
+							onmenu(g.alias, r.left, r.bottom);
+						}}
+					>
+						<EllipsisIcon />
+					</Button>
+				{/if}
 			</div>
 			<div class="flex flex-col gap-0.5">
 				{#each g.tabs as t (t.key ?? t.id)}

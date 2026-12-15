@@ -52,7 +52,7 @@
 	let inputEl = $state<HTMLInputElement | null>(null);
 	let scrollEl = $state<HTMLDivElement | null>(null);
 	let listEl = $state<HTMLDivElement | null>(null);
-	let menu = $state<{ host: Host; x: number; y: number } | null>(null);
+	let menu = $state<{ host: Host; x: number; y: number; tab?: string } | null>(null);
 	let menuOpen = $state(false);
 
 	const q = $derived(query.trim().toLowerCase());
@@ -191,8 +191,8 @@
 		focusContent();
 	}
 
-	function openMenu(host: Host, x: number, y: number) {
-		menu = { host, x, y };
+	function openMenu(host: Host, x: number, y: number, tab?: string) {
+		menu = { host, x, y, tab };
 		menuOpen = true;
 	}
 
@@ -346,7 +346,14 @@
 
 	<!-- One scroll area: open tabs on top, the host list below. -->
 	<div bind:this={scrollEl} class="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
-		{#if settings.sidebarStyle === "activity"}<OpenTabs cursor={tabCursor} {listFocused} />{/if}
+		{#if settings.sidebarStyle === "activity"}<OpenTabs
+				cursor={tabCursor}
+				{listFocused}
+				onmenu={(alias, x, y, tab) => {
+					const host = ws.hosts.find((h) => h.alias === alias);
+					if (host) openMenu(host, x, y, tab);
+				}}
+			/>{/if}
 
 		<!-- List. Inline outline: none, because the selected row shows focus and the global
 		     :focus-visible ring is unlayered, so no utility class can remove it. -->
@@ -514,6 +521,14 @@
 	<DropdownMenu.Content class="w-52" align="start">
 		{#if menu}
 			{@const h = menu.host}
+			{@const tab = menu.tab}
+			{#if tab}
+				<DropdownMenu.Item onSelect={() => ws.closeTab(tab)}>
+					<XIcon />
+					Close tab
+				</DropdownMenu.Item>
+				<DropdownMenu.Separator />
+			{/if}
 			<DropdownMenu.Item onSelect={() => void ws.openShell(h.alias)}>
 				<SquareTerminalIcon />
 				New shell
