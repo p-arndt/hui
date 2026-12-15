@@ -83,7 +83,9 @@
 <svelte:window onkeydown={onKey} oncontextmenu={blockNativeMenu} />
 
 <Tooltip.Provider delayDuration={400}>
-	<div class="app-root relative isolate flex h-screen w-screen flex-col overflow-hidden bg-chrome text-sm text-foreground">
+	<!-- overflow-clip, not hidden: the art is wider than a small window, and a hidden box can
+	     still be scrolled by focus or scrollIntoView (a Select opening did), shifting the app. -->
+	<div class="app-root relative isolate flex h-screen w-screen flex-col overflow-clip bg-chrome text-sm text-foreground">
 		{#if appearance.background !== "none"}
 			<!-- The art twice: crisp behind the title bar and sidebar, and huge and blurred behind the
 			     whole window, so its light runs on under the panels instead of stopping at an edge. -->
