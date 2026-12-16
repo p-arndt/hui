@@ -133,7 +133,7 @@ const TAB_ICONS: Record<TabKind, typeof SearchIcon> = {
 					hint: "Open",
 					icon: NetworkIcon,
 					run: () => {
-						ws.tunnelsFor = alias;
+						ws.showTunnels(alias);
 					},
 				},
 				{

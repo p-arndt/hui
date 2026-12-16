@@ -77,7 +77,7 @@ a tmux pane and hui on the desktop.
 | 📁 **VS Code style explorer** | A lazy file tree with indent guides, inline rename, new folder, delete, upload and download, keyboard driven like VS Code. |
 | ✎ **An editor that saves to the server** | Select a file and edit it in place: syntax highlighting for YAML, JSON, shell, Dockerfile, nginx, `.env`, Go, Python, SQL and many more. Optional vim mode (`:w` saves). Writes are atomic and keep the file's permissions, and switching files never drops unsaved edits without asking. |
 | 🧑‍💻 **…or your own editor** | One click runs `vim` (or whatever you set) *on the server* in a tab, for files too large or too binary for the built-in one. |
-| ⇄ **Tunnels** | Local and remote forwards per host, started and stopped with one click, restored on reconnect. |
+| ⇄ **Tunnels** | Local and remote forwards saved with the host, each named and set to start when it connects. **Tunnels** in the status bar lists them all to add, edit, start and stop; a host row shows the ports that are up. |
 | 🔑 **2FA and passwords** | A dialog appears the moment the server asks. Nothing is stored. |
 | 🔐 **Honest host keys** | An unknown key stops the connection and shows the fingerprint. A mismatch is always an error. |
 | 🔁 **Reconnect** | A dropped connection is noticed, its tabs say so, and one click (or `Ctrl+Shift+R`) puts the shells and tunnels back. |

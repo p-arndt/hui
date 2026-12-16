@@ -1,7 +1,7 @@
 <script lang="ts">
 	// The host sidebar: filter, pinned and grouped hosts in one-line rows. In the "activity"
 	// style the open tabs sit on top of the list (OpenTabs).
-	import type { Host } from "$bindings/hui/services/models";
+	import type { Host, TunnelInfo } from "$bindings/hui/services/models";
 	import { flip } from "svelte/animate";
 	import { prefersReducedMotion } from "svelte/motion";
 	import { tick } from "svelte";
@@ -28,6 +28,7 @@
 	import FolderPlusIcon from "@lucide/svelte/icons/folder-plus";
 	import FolderInputIcon from "@lucide/svelte/icons/folder-input";
 	import ArrowLeftRightIcon from "@lucide/svelte/icons/arrow-left-right";
+	import TriangleAlertIcon from "@lucide/svelte/icons/triangle-alert";
 	import CodeIcon from "@lucide/svelte/icons/code";
 	import PencilIcon from "@lucide/svelte/icons/pencil";
 	import UnplugIcon from "@lucide/svelte/icons/unplug";
@@ -41,6 +42,25 @@
 
 	/** Row height of a host row in px (h-8), for the half-page vim motions. */
 	const ROW_PX = 32;
+
+	/** Listening ports shown on a host row before the rest is folded into "+n". */
+	const MARKER_PORTS = 2;
+
+	/** The port a running tunnel listens on. */
+	function tunnelPort(t: TunnelInfo): string {
+		return t.listen.slice(t.listen.lastIndexOf(":") + 1) || String(t.forward.bindPort);
+	}
+
+	/** Hover text of a host's tunnel marker: every saved tunnel with its state, failed ones with the reason. */
+	function tunnelTip(alias: string): string {
+		return (ws.tunnels[alias] ?? [])
+			.map((t) => {
+				const label = ws.tunnelLabel(alias, t.forward);
+				if (t.running) return `● ${label} · ${t.listen || `${t.forward.bindHost}:${t.forward.bindPort}`}`;
+				return t.error ? `⚠ ${label}: ${t.error}` : `○ ${label} · stopped`;
+			})
+			.join("\n");
+	}
 
 	function loadCollapsed(): string[] {
 		try {
@@ -930,7 +950,9 @@
 							{/if}
 							{#each s.items as { host: h, hit, ghost } (h.alias)}
 								{@const selected = ws.selected === h.alias}
-								{@const tunnels = ws.runningTunnels(h.alias)}
+								{@const saved = ws.tunnels[h.alias] ?? []}
+								{@const up = saved.filter((t) => t.running)}
+								{@const failed = ws.failedTunnels(h.alias)}
 								{@const connected = asStatus(ws.statuses[h.alias]) === "connected"}
 								{@const idle = asStatus(ws.statuses[h.alias]) === "idle"}
 								{@const side = slotText(h, settings.hostRowSide)}
@@ -979,17 +1001,43 @@
 											<!-- Connected hosts read brighter, so the list shows where you are logged in. -->
 											<span
 												class={cn(
-													"min-w-0 flex-1 truncate text-[13px] [font-variant-numeric:tabular-nums]",
+													"min-w-0 truncate text-[13px] [font-variant-numeric:tabular-nums]",
 													connected || selected ? "font-medium text-foreground" : "text-ink-2 group-hover:text-foreground",
 												)}
 											>
 												{#each runs(h.alias, hit) as r, ri (ri)}{#if r.hit}<span class="text-signal-text">{r.text}</span>{:else}{r.text}{/if}{/each}
 											</span>
-											{#if tunnels > 0}
-												<span class="measured shrink-0 text-[10px] text-cool" title="{tunnels} running tunnel{tunnels === 1 ? '' : 's'}">⇄{tunnels}</span>
-											{/if}
+											<!-- The host's tunnels: the ports that are up, a warning for one that failed, else a dim ⇄.
+											     Always there on a host that has tunnels, is connected or is selected, on hover elsewhere,
+											     and right after the alias so it stays put when hovering swaps the side text for the buttons. -->
+											<button
+												type="button"
+												tabindex={-1}
+												data-tunnels-entry
+												class={cn(
+													"measured -mx-1 h-5 shrink-0 items-center gap-1 rounded-[var(--radius-chip)] px-1 text-[10.5px] transition-colors duration-(--dur-micro) hover:bg-foreground/[0.08] focus-visible:inline-flex",
+													saved.length || connected || selected ? "inline-flex" : "hidden group-hover:inline-flex",
+													up.length ? "text-cool" : "text-muted-foreground/60 hover:text-foreground",
+												)}
+												title={saved.length ? tunnelTip(h.alias) : "Add a tunnel (port forward)"}
+												aria-label={saved.length
+													? `Tunnels on ${h.alias}: ${up.length} of ${saved.length} running${failed.length ? `, ${failed.length} failed` : ""}`
+													: `Add a tunnel to ${h.alias}`}
+												onclick={(e) => {
+													e.stopPropagation();
+													ws.showTunnels(h.alias);
+												}}
+												ondblclick={(e) => e.stopPropagation()}
+											>
+												<ArrowLeftRightIcon class="size-3" aria-hidden="true" />
+												{#if up.length}
+													<span>{up.slice(0, MARKER_PORTS).map(tunnelPort).join(" ")}{#if up.length > MARKER_PORTS}<span class="ml-1 opacity-70">+{up.length - MARKER_PORTS}</span>{/if}</span>
+												{/if}
+												{#if failed.length}<TriangleAlertIcon class="size-3 text-bad" aria-hidden="true" />{/if}
+											</button>
+											<span class="min-w-0 flex-1" aria-hidden="true"></span>
 											{#if side}
-												<span class="measured ml-auto max-w-[45%] shrink truncate text-right text-[11.5px] text-muted-foreground/70 group-hover:hidden">{side}</span>
+												<span class="measured max-w-[45%] shrink truncate text-right text-[11.5px] text-muted-foreground/70 group-hover:hidden">{side}</span>
 											{/if}
 											<Button
 												variant="ghost"
@@ -1092,7 +1140,7 @@
 				<FolderTreeIcon />
 				Open files
 			</DropdownMenu.Item>
-			<DropdownMenu.Item onSelect={() => (ws.tunnelsFor = h.alias)}>
+			<DropdownMenu.Item onSelect={() => ws.showTunnels(h.alias)}>
 				<ArrowLeftRightIcon />
 				Tunnels…
 			</DropdownMenu.Item>

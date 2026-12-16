@@ -12,6 +12,7 @@
 	import { settings, type OpenWith } from "$lib/state/settings.svelte";
 	import { cn } from "$lib/utils.js";
 	import LoaderIcon from "@lucide/svelte/icons/loader-circle";
+	import HostTunnels, { escapeTunnelForm, type PendingTunnel } from "$lib/components/tunnels/HostTunnels.svelte";
 
 	type Field =
 		| "alias"
@@ -65,6 +66,10 @@
 	let submitError = $state("");
 	let busy = $state(false);
 	let advancedOpen = $state(false);
+	let tunnelsOpen = $state(false);
+	/** Tunnels added while creating a host; saved once the host exists. */
+	let pendingTunnels = $state<PendingTunnel[]>([]);
+	const tunnelCount = $derived(ws.editing ? (ws.tunnels[ws.editing.alias] ?? []).length : pendingTunnels.length);
 	/** This host's own "open with", kept in hui's settings rather than with the host. */
 	let openWith = $state<OpenWith | "default">("default");
 	const OPEN_WITH_OPTIONS = $derived<{ value: OpenWith | "default"; label: string }[]>([
@@ -87,6 +92,10 @@
 			busy = false;
 			openWith = (h && settings.hostOpenWith[h.alias]) || "default";
 			advancedOpen = Boolean(h && (openWith !== "default" || h.defaultDir || h.startupCommand || h.group || h.tags?.length || h.proxyJump || h.proxyCommand));
+			pendingTunnels = [];
+			// Folded away only while there is nothing in it.
+			tunnelsOpen = Boolean(h && (ws.tunnels[h.alias] ?? []).length);
+			if (h) void ws.loadTunnels(h.alias);
 		});
 	});
 
@@ -151,10 +160,25 @@
 			settings.setHostOpenWith(alias, openWith === "default" ? undefined : openWith);
 			ws.hostDialogOpen = false;
 			toast.success(`Saved ${alias}`);
+			if (!isEdit && pendingTunnels.length) void createPendingTunnels(alias, pendingTunnels);
 		} catch (err) {
 			submitError = errMsg(err);
 		} finally {
 			busy = false;
+		}
+	}
+
+	/** Creates the tunnels added to a new host; a failure is reported but keeps the saved host. */
+	async function createPendingTunnels(alias: string, list: PendingTunnel[]) {
+		for (const t of list) {
+			try {
+				await ws.saveForward(alias, t.forward, t.meta);
+			} catch (err) {
+				const f = t.forward;
+				toast.error(`Could not add tunnel ${t.meta.name || `${f.bindPort} → ${f.targetPort}`} to ${alias}`, {
+					description: errMsg(err),
+				});
+			}
 		}
 	}
 
@@ -199,7 +223,10 @@
 
 <Dialog.Root bind:open={ws.hostDialogOpen}>
 	<!-- Capped to the window: the fields scroll, the header and the buttons stay put. -->
-	<Dialog.Content class="max-h-[calc(100vh-2rem)] grid-rows-[auto_minmax(0,1fr)] gap-4 p-5 sm:max-w-[560px]">
+	<Dialog.Content
+		class="max-h-[calc(100vh-2rem)] grid-rows-[auto_minmax(0,1fr)] gap-4 p-5 sm:max-w-[560px]"
+		onEscapeKeydown={escapeTunnelForm}
+	>
 		<Dialog.Header>
 			<Dialog.Title>{isEdit ? `Edit ${editingAlias}` : "New host"}</Dialog.Title>
 		</Dialog.Header>
@@ -254,6 +281,18 @@
 							hint: "Runs without a shell; %h %p %r %n expand.",
 							wide: true,
 						})}
+					</div>
+				</Disclosure>
+
+				<Disclosure bind:open={tunnelsOpen}>
+					{#snippet label()}Tunnels{#if tunnelCount > 0}<span class="ml-0.5 tabular-nums text-muted-foreground/70">{tunnelCount}</span>{/if}{/snippet}
+					<div class="flex flex-col gap-2 pt-3">
+						{#if tunnelCount === 0}
+							<p class="text-xs text-muted-foreground">
+								Forward a port between this machine and the server, e.g. its Postgres on 5432 to localhost:5433.
+							</p>
+						{/if}
+						<HostTunnels alias={isEdit ? editingAlias : null} bind:pending={pendingTunnels} />
 					</div>
 				</Disclosure>
 			</div>
