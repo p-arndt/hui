@@ -35,3 +35,19 @@ func TestVSCodeArgsRefuses(t *testing.T) {
 		}
 	}
 }
+
+// Every character cmd.exe acts on is refused in the folder and the alias (Windows only:
+// elsewhere cmdMeta is empty and nothing is in between).
+func TestVSCodeArgsRefusesCmdMeta(t *testing.T) {
+	for _, c := range cmdMeta {
+		if got, err := vscodeArgs("web1", `/srv/x`+string(c)+`calc`); err == nil {
+			t.Errorf("folder with %q: got %q, want an error", c, got)
+		}
+		if got, err := vscodeArgs("web"+string(c)+"1", ""); err == nil {
+			t.Errorf("alias with %q: got %q, want an error", c, got)
+		}
+	}
+	if _, err := vscodeArgs("web1", `/srv/x" & calc & "`); err == nil && cmdMeta != "" {
+		t.Fatal(`folder x" & calc & " passed`)
+	}
+}

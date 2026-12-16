@@ -90,6 +90,10 @@ func (s *HostService) OpenInVSCode(alias, dir string) error {
 	} else if !ok {
 		return fmt.Errorf("unknown host %q", alias)
 	}
+	// VS Code finds the host only through the Include line in ~/.ssh/config.
+	if err := s.st.IncludeWarning(); err != nil {
+		return fmt.Errorf("VS Code cannot find %s: %w", alias, err)
+	}
 	if strings.ContainsFunc(dir, func(r rune) bool { return r < 0x20 || r == 0x7f }) {
 		dir = ""
 	}

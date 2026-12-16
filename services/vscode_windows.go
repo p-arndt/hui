@@ -14,3 +14,6 @@ const createNoWindow = 0x08000000
 func hideConsole(cmd *exec.Cmd) {
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: createNoWindow}
 }
+
+// cmdMeta are the characters cmd.exe acts on inside or outside quotes when it runs code.cmd.
+const cmdMeta = `"%&|<>^!`

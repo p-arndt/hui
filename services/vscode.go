@@ -3,14 +3,15 @@ package services
 import (
 	"errors"
 	"os/exec"
+	"strings"
 )
 
 // openVSCode is a variable so tests can observe the launch without starting VS Code.
 var openVSCode = launchVSCode
 
 // launchVSCode opens the host alias in VS Code Remote-SSH, in dir if it is not empty. The
-// alias resolves through ~/.ssh/config, which the hop store's Include covers. "code" runs
-// directly, not through "cmd /c", so nothing in alias or dir is re-parsed by a shell.
+// alias resolves through ~/.ssh/config, which the hop store's Include covers. On Windows
+// "code" is code.cmd, which runs through cmd.exe; vscodeArgs refuses what cmd.exe would read.
 func launchVSCode(alias, dir string) error {
 	args, err := vscodeArgs(alias, dir)
 	if err != nil {
@@ -22,17 +23,30 @@ func launchVSCode(alias, dir string) error {
 	}
 	cmd := exec.Command(bin, args...)
 	hideConsole(cmd)
-	return cmd.Start()
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	// The CLI hands off to the VS Code window and exits; reap it.
+	go func() { _ = cmd.Wait() }()
+	return nil
 }
 
 // vscodeArgs builds the "code" argument list. A dir starting with "-" is refused: code
-// would read it as a flag.
+// would read it as a flag. So is any of cmdMeta in alias or dir: Go quotes arguments for
+// CommandLineToArgv, not for cmd.exe, so a folder named `x" & calc & "` on the server
+// would run calc here.
 func vscodeArgs(alias, dir string) ([]string, error) {
 	if alias == "" {
 		return nil, errors.New("no host alias")
 	}
 	if len(dir) > 0 && dir[0] == '-' {
 		return nil, errors.New("remote folder must not start with '-'")
+	}
+	if strings.ContainsAny(alias, cmdMeta) {
+		return nil, errors.New("VS Code cannot be started for a host alias containing any of " + cmdMeta)
+	}
+	if strings.ContainsAny(dir, cmdMeta) {
+		return nil, errors.New("VS Code cannot be started for a folder containing any of " + cmdMeta)
 	}
 	args := []string{"--remote", "ssh-remote+" + alias}
 	if dir != "" {
