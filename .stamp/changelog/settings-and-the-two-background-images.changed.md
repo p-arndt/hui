@@ -1,1 +1,0 @@
-Settings and the two background images now live in settings.json and an images folder next to keybindings.json; hand edits apply while hui runs, and settings from older versions move over on first start

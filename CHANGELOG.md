@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.8.0 - 2026-12-16
+
+### Added
+
+- Open a host in VS Code (Remote-SSH) from its menu or the command palette (in the folder its shell is in), or a folder from the file explorer ([#9](https://github.com/p-arndt/hui/issues/9)).
+- Settings → General → Open hosts with: Enter or a double-click on a host opens a terminal or its files, and Ctrl+Enter the other; a host can choose its own under Edit → Advanced
+
+### Changed
+
+- One Vim mode switch in Settings → Files turns on vim keys in the host list and file tree and vim in the editor; it is now off by default, so lists use the arrow keys and the editor edits like any other (#8)
+- Settings and the two background images now live in settings.json and an images folder next to keybindings.json; hand edits apply while hui runs, and settings from older versions move over on first start
+- Settings are regrouped by part of the app (General, Appearance, Sidebar, Terminal, Server, Keyboard, About), with a search field, a reset button on every changed setting and a live terminal preview
+
 ## 0.7.0 - 2026-12-15
 
 ### Added
