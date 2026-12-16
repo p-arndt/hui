@@ -1,6 +1,9 @@
 // Typed wrappers around the Go -> frontend events declared in services/types.go.
 import { Events } from "@wailsio/runtime";
 import type {
+  AgentActivity,
+  AgentRequest,
+  AgentState,
   AuthPrompt,
   ConnEvent,
   FilesDropped,
@@ -20,7 +23,18 @@ export const EV = {
   transfer: "transfer:progress",
   filesDropped: "files:dropped",
   keybindings: "keybindings:changed",
+  agentRequest: "agent:request",
+  agentRequestDone: "agent:request:done",
+  agentState: "agent:state",
+  agentActivity: "agent:activity",
 } as const;
+
+/** services.AgentRequestDone; not in the generated models, no method returns it. */
+export interface AgentRequestDone {
+  id: string;
+  /** "allowed" | "declined" | "timeout" | "removed" */
+  outcome: string;
+}
 
 type Unsub = () => void;
 
@@ -59,4 +73,20 @@ export function b64ToBytes(b64: string): Uint8Array {
 /** keybindings.json was edited outside hui. */
 export function onKeybindings(fn: (e: KeybindingsFile) => void): Unsub {
   return Events.On(EV.keybindings, (ev: { data: KeybindingsFile }) => fn(ev.data));
+}
+
+/** A new approval request from an agent. */
+export function onAgentRequest(fn: (e: AgentRequest) => void): Unsub {
+  return Events.On(EV.agentRequest, (ev: { data: AgentRequest }) => fn(ev.data));
+}
+/** A request was settled (answered, timed out, or its client went away). */
+export function onAgentRequestDone(fn: (e: AgentRequestDone) => void): Unsub {
+  return Events.On(EV.agentRequestDone, (ev: { data: AgentRequestDone }) => fn(ev.data));
+}
+export function onAgentState(fn: (e: AgentState) => void): Unsub {
+  return Events.On(EV.agentState, (ev: { data: AgentState }) => fn(ev.data));
+}
+/** One finished (or refused) agent tool call. */
+export function onAgentActivity(fn: (e: AgentActivity) => void): Unsub {
+  return Events.On(EV.agentActivity, (ev: { data: AgentActivity }) => fn(ev.data));
 }

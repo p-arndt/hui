@@ -16,6 +16,10 @@
 	import FileTextIcon from "@lucide/svelte/icons/file-text";
 	import ArrowDownToLineIcon from "@lucide/svelte/icons/arrow-down-to-line";
 	import { updater } from "$lib/state/updater.svelte";
+	import { agent } from "$lib/state/agent.svelte";
+	import BotIcon from "@lucide/svelte/icons/bot";
+	import OctagonXIcon from "@lucide/svelte/icons/octagon-x";
+	import ActivityIcon from "@lucide/svelte/icons/activity";
 	import * as Dialog from "$lib/components/ui/dialog";
 	import { Button } from "$lib/components/ui/button";
 	import { Kbd } from "$lib/components/ui/kbd";
@@ -61,6 +65,7 @@ const ACTION_KEY_IDS: Partial<Record<string, string>> = {
 	"close-tab": "tab.close",
 	disconnect: "host.disconnect",
 	reconnect: "host.reconnect",
+	"agent-kill": "agent.kill",
 };
 
 const TAB_ICONS: Record<TabKind, typeof SearchIcon> = {
@@ -167,6 +172,12 @@ const TAB_ICONS: Record<TabKind, typeof SearchIcon> = {
 		action("settings", "Settings", SettingsIcon, () => {
 			ws.settingsOpen = true;
 		});
+		action("agent-settings", "Agent: Settings", BotIcon, () => agent.openSettings());
+		action("agent-activity", "Agent: Activity", ActivityIcon, () => {
+			agent.activityOpen = true;
+		});
+		// Always offered, even if the state looks off: a stale state must not hide the kill switch.
+		action("agent-kill", "Agent: Kill switch", OctagonXIcon, () => void agent.kill(), "disconnect every agent, turn it off");
 		action("updates", "Check for updates", ArrowDownToLineIcon, () => void updater.checkForUpdates());
 		action("sidebar", "Toggle sidebar", PanelLeftIcon, () => {
 			ws.sidebarOpen = !ws.sidebarOpen;

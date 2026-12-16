@@ -15,6 +15,7 @@
 	import Disclosure from "$lib/components/common/Disclosure.svelte";
 	import IconButton from "$lib/components/common/IconButton.svelte";
 	import StatusDot from "$lib/components/common/StatusDot.svelte";
+	import { agent } from "$lib/state/agent.svelte";
 	import { matchHost, runs, targetOf, type Match } from "./match";
 	import DownloadIcon from "@lucide/svelte/icons/download";
 	import PlusIcon from "@lucide/svelte/icons/plus";
@@ -985,6 +986,14 @@
 											>
 												{#each runs(h.alias, hit) as r, ri (ri)}{#if r.hit}<span class="text-signal-text">{r.text}</span>{:else}{r.text}{/if}{/each}
 											</span>
+											{#if agent.isActive(h.alias)}
+												<span class="relative flex size-1.5 shrink-0" title="An agent is working on {h.alias}">
+													<span class="absolute inset-0 animate-ping rounded-full bg-signal opacity-60" aria-hidden="true"></span>
+													<span class="relative size-1.5 rounded-full bg-signal" aria-hidden="true"></span>
+												</span>
+											{:else if agent.isUsed(h.alias)}
+												<span class="size-1.5 shrink-0 rounded-full bg-signal/40" title="Used by a connected agent" aria-hidden="true"></span>
+											{/if}
 											{#if tunnels > 0}
 												<span class="measured shrink-0 text-[10px] text-cool" title="{tunnels} running tunnel{tunnels === 1 ? '' : 's'}">⇄{tunnels}</span>
 											{/if}

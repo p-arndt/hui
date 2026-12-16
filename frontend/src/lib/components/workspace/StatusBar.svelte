@@ -2,6 +2,9 @@
 	import XIcon from "@lucide/svelte/icons/x";
 	import ArrowLeftRightIcon from "@lucide/svelte/icons/arrow-left-right";
 	import KeyboardIcon from "@lucide/svelte/icons/keyboard";
+	import OctagonXIcon from "@lucide/svelte/icons/octagon-x";
+	import IconButton from "$lib/components/common/IconButton.svelte";
+	import { agent } from "$lib/state/agent.svelte";
 	import { ConnStatus } from "$bindings/hui/services/index";
 	import { Button } from "$lib/components/ui/button";
 	import { Progress } from "$lib/components/ui/progress";
@@ -119,6 +122,38 @@
 						<XIcon />
 					</Button>
 				{/if}
+			</div>
+		{/if}
+
+		<!-- SPIKE: the agent interface, only while it is on. -->
+		{#if agent.enabled}
+			<div class="flex shrink-0 items-center gap-1 [--wails-draggable:no-drag]">
+				<button
+					type="button"
+					title="Agent activity · {agent.clientCount} connected · {agent.pending} waiting for you"
+					class={[
+						"measured inline-flex h-4 shrink-0 cursor-default items-center gap-1 rounded-[var(--radius-chip)] px-1.5 text-[10.5px] font-semibold tracking-[0.08em] transition-colors duration-(--dur-micro)",
+						agent.pending > 0
+							? "bg-signal-soft text-signal-text"
+							: "bg-foreground/[0.06] text-muted-foreground hover:bg-foreground/[0.1] hover:text-foreground",
+					]}
+					onclick={() => (agent.activityOpen = true)}
+				>
+					AGENT
+					<span class="measured font-normal tracking-normal">{agent.clientCount}</span>
+					{#if agent.pending > 0}
+						<span class="measured font-normal tracking-normal">· {agent.pending} waiting</span>
+					{/if}
+				</button>
+				<IconButton
+					label="Kill switch: disconnect every agent and turn the interface off"
+					side="top"
+					size="icon-xs"
+					class="hover:text-bad"
+					onclick={() => void agent.kill()}
+				>
+					<OctagonXIcon class="size-3.5" />
+				</IconButton>
 			</div>
 		{/if}
 	</div>

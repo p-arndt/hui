@@ -6,6 +6,7 @@ import { toast } from "svelte-sonner";
 import { ConnStatus } from "$bindings/hui/services/index";
 import { ws } from "$lib/state/workspace.svelte";
 import { settings } from "$lib/state/settings.svelte";
+import { agent } from "$lib/state/agent.svelte";
 import { chordKeyFromEvent, comboFromEvent, formatCombo } from "$lib/combo";
 
 export interface Chord {
@@ -114,6 +115,8 @@ class Keys {
     { id: "app.palette", label: "Command palette", group: "App", keys: ["ctrl+shift+p", "ctrl+shift+k"], chord: ["p"], run: () => (ws.paletteOpen = true) },
     { id: "app.settings", label: "Settings", group: "App", keys: ["ctrl+comma"], chord: [","], run: () => (ws.settingsOpen = true) },
     { id: "app.keys", label: "All keys", group: "App", keys: [], chord: ["?"], run: () => (this.cardOpen = true) },
+    // SPIKE: a three-modifier combo no shell or editor uses; works from anywhere, a terminal too.
+    { id: "agent.kill", label: "Agent kill switch", group: "App", keys: ["ctrl+alt+shift+k"], chord: [], run: () => void agent.kill() },
     {
       id: "tab.new-shell",
       label: "New shell",

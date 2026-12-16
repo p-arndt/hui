@@ -25,6 +25,9 @@
 	import LeaderMenu from "$lib/components/workspace/LeaderMenu.svelte";
 	import Bunny from "$lib/components/easter/Bunny.svelte";
 	import { bunny } from "$lib/state/bunny.svelte";
+	import AgentRequests from "$lib/components/agent/AgentRequests.svelte";
+	import AgentActivity from "$lib/components/agent/AgentActivity.svelte";
+	import { agent } from "$lib/state/agent.svelte";
 
 	$effect(() => {
 		appearance.apply(document.documentElement);
@@ -34,6 +37,7 @@
 	onMount(() => ws.init());
 	onMount(() => updater.start());
 	onMount(() => void keybindings.init());
+	onMount(() => agent.start());
 
 	// The sidebar pane follows ws.sidebarOpen; dragging it closed writes back through onCollapse.
 	let sidebarPane = $state<ReturnType<typeof Resizable.Pane> | null>(null);
@@ -153,6 +157,8 @@
 	<TunnelsDialog />
 	<AuthPromptDialog />
 	<HostKeyDialog />
+	<AgentActivity />
+	<AgentRequests />
 
 	<ConfirmDialog
 		open={ws.confirmDelete !== null}
@@ -167,7 +173,8 @@
 		It is removed from ~/.ssh/hop.config. Open shells and tunnels on it are not affected until they close.
 	</ConfirmDialog>
 
-	<Toaster position="bottom-right" offset={40} />
+	<!-- Agent request cards own the bottom right; toasts make room instead of covering them. -->
+	<Toaster position={agent.requests.length ? "top-right" : "bottom-right"} offset={40} />
 
 	{#if bunny.out}<Bunny />{/if}
 </Tooltip.Provider>

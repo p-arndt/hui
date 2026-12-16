@@ -6,6 +6,347 @@
 import { Create as $Create } from "@wailsio/runtime";
 
 /**
+ * AgentActivity is one finished (or refused) tool call. Never contains output.
+ */
+export class AgentActivity {
+    /**
+     * unix ms
+     */
+    "time": number;
+    "clientName": string;
+    "alias": string;
+    "tool": string;
+
+    /**
+     * command, path or parameters, short
+     */
+    "detail": string;
+
+    /**
+     * "auto" | Outcome* | "aborted" | "error"
+     */
+    "decision": string;
+
+    /**
+     * -1 if not a command
+     */
+    "exitCode": number;
+    "durationMs": number;
+    "outputBytes": number;
+    "error": string;
+
+    /**
+     * Summary is the first line of a failed command's error output (or output), so the user
+     * sees why it failed. Shown live and kept in memory only: never written to the log file.
+     */
+    "summary"?: string;
+
+    /** Creates a new AgentActivity instance. */
+    constructor($$source: Partial<AgentActivity> = {}) {
+        if (!("time" in $$source)) {
+            this["time"] = 0;
+        }
+        if (!("clientName" in $$source)) {
+            this["clientName"] = "";
+        }
+        if (!("alias" in $$source)) {
+            this["alias"] = "";
+        }
+        if (!("tool" in $$source)) {
+            this["tool"] = "";
+        }
+        if (!("detail" in $$source)) {
+            this["detail"] = "";
+        }
+        if (!("decision" in $$source)) {
+            this["decision"] = "";
+        }
+        if (!("exitCode" in $$source)) {
+            this["exitCode"] = 0;
+        }
+        if (!("durationMs" in $$source)) {
+            this["durationMs"] = 0;
+        }
+        if (!("outputBytes" in $$source)) {
+            this["outputBytes"] = 0;
+        }
+        if (!("error" in $$source)) {
+            this["error"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new AgentActivity instance from a string or object.
+     */
+    static createFrom($$source: any = {}): AgentActivity {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new AgentActivity($$parsedSource as Partial<AgentActivity>);
+    }
+}
+
+/**
+ * AgentClient is one allowed MCP client connection.
+ */
+export class AgentClient {
+    "id": string;
+
+    /**
+     * "<client name> #<n>"
+     */
+    "name": string;
+    "connectedAt": number;
+
+    /** Creates a new AgentClient instance. */
+    constructor($$source: Partial<AgentClient> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("connectedAt" in $$source)) {
+            this["connectedAt"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new AgentClient instance from a string or object.
+     */
+    static createFrom($$source: any = {}): AgentClient {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new AgentClient($$parsedSource as Partial<AgentClient>);
+    }
+}
+
+/**
+ * AgentRequest is one open request for approval.
+ */
+export class AgentRequest {
+    "id": string;
+
+    /**
+     * Request* constant
+     */
+    "kind": string;
+    "clientId": string;
+
+    /**
+     * "<name> #<n>", or the reported name for RequestClient
+     */
+    "clientName": string;
+
+    /**
+     * "" for RequestClient
+     */
+    "alias": string;
+
+    /**
+     * RequestCommand: the full command
+     */
+    "command": string;
+
+    /**
+     * RequestSensitive: the resolved path
+     */
+    "path": string;
+
+    /**
+     * the tool that asked, e.g. "run_command"
+     */
+    "tool": string;
+
+    /**
+     * what the agent says it needs this for
+     */
+    "reason": string;
+
+    /**
+     * unix ms
+     */
+    "createdAt": number;
+
+    /**
+     * unix ms
+     */
+    "expiresAt": number;
+
+    /** Creates a new AgentRequest instance. */
+    constructor($$source: Partial<AgentRequest> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("kind" in $$source)) {
+            this["kind"] = "";
+        }
+        if (!("clientId" in $$source)) {
+            this["clientId"] = "";
+        }
+        if (!("clientName" in $$source)) {
+            this["clientName"] = "";
+        }
+        if (!("alias" in $$source)) {
+            this["alias"] = "";
+        }
+        if (!("command" in $$source)) {
+            this["command"] = "";
+        }
+        if (!("path" in $$source)) {
+            this["path"] = "";
+        }
+        if (!("tool" in $$source)) {
+            this["tool"] = "";
+        }
+        if (!("reason" in $$source)) {
+            this["reason"] = "";
+        }
+        if (!("createdAt" in $$source)) {
+            this["createdAt"] = 0;
+        }
+        if (!("expiresAt" in $$source)) {
+            this["expiresAt"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new AgentRequest instance from a string or object.
+     */
+    static createFrom($$source: any = {}): AgentRequest {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new AgentRequest($$parsedSource as Partial<AgentRequest>);
+    }
+}
+
+/**
+ * AgentSettings is what Settings > Agent shows and edits.
+ */
+export class AgentSettings {
+    "enabled": boolean;
+
+    /**
+     * ApprovalTimeoutSec: unanswered requests count as declined after this.
+     */
+    "approvalTimeoutSec": number;
+
+    /**
+     * HostLevels: alias -> level. A missing alias inherits its folder's level.
+     */
+    "hostLevels": { [_ in string]?: string };
+
+    /**
+     * FolderLevels: folder name -> level. A missing folder is "off".
+     */
+    "folderLevels": { [_ in string]?: string };
+
+    /**
+     * ConfigLine is the command an MCP client must run, e.g. `"C:\...\hui.exe" mcp`.
+     */
+    "configLine": string;
+
+    /** Creates a new AgentSettings instance. */
+    constructor($$source: Partial<AgentSettings> = {}) {
+        if (!("enabled" in $$source)) {
+            this["enabled"] = false;
+        }
+        if (!("approvalTimeoutSec" in $$source)) {
+            this["approvalTimeoutSec"] = 0;
+        }
+        if (!("hostLevels" in $$source)) {
+            this["hostLevels"] = {};
+        }
+        if (!("folderLevels" in $$source)) {
+            this["folderLevels"] = {};
+        }
+        if (!("configLine" in $$source)) {
+            this["configLine"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new AgentSettings instance from a string or object.
+     */
+    static createFrom($$source: any = {}): AgentSettings {
+        const $$createField2_0 = $$createType0;
+        const $$createField3_0 = $$createType0;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("hostLevels" in $$parsedSource) {
+            $$parsedSource["hostLevels"] = $$createField2_0($$parsedSource["hostLevels"]);
+        }
+        if ("folderLevels" in $$parsedSource) {
+            $$parsedSource["folderLevels"] = $$createField3_0($$parsedSource["folderLevels"]);
+        }
+        return new AgentSettings($$parsedSource as Partial<AgentSettings>);
+    }
+}
+
+/**
+ * AgentState is everything the status bar and the sidebar marks need.
+ */
+export class AgentState {
+    "enabled": boolean;
+    "clients": AgentClient[];
+    "pending": number;
+
+    /**
+     * a tool runs there right now
+     */
+    "activeHosts": string[];
+
+    /**
+     * used by a connected client since it connected
+     */
+    "usedHosts": string[];
+
+    /** Creates a new AgentState instance. */
+    constructor($$source: Partial<AgentState> = {}) {
+        if (!("enabled" in $$source)) {
+            this["enabled"] = false;
+        }
+        if (!("clients" in $$source)) {
+            this["clients"] = [];
+        }
+        if (!("pending" in $$source)) {
+            this["pending"] = 0;
+        }
+        if (!("activeHosts" in $$source)) {
+            this["activeHosts"] = [];
+        }
+        if (!("usedHosts" in $$source)) {
+            this["usedHosts"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new AgentState instance from a string or object.
+     */
+    static createFrom($$source: any = {}): AgentState {
+        const $$createField1_0 = $$createType2;
+        const $$createField3_0 = $$createType3;
+        const $$createField4_0 = $$createType3;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("clients" in $$parsedSource) {
+            $$parsedSource["clients"] = $$createField1_0($$parsedSource["clients"]);
+        }
+        if ("activeHosts" in $$parsedSource) {
+            $$parsedSource["activeHosts"] = $$createField3_0($$parsedSource["activeHosts"]);
+        }
+        if ("usedHosts" in $$parsedSource) {
+            $$parsedSource["usedHosts"] = $$createField4_0($$parsedSource["usedHosts"]);
+        }
+        return new AgentState($$parsedSource as Partial<AgentState>);
+    }
+}
+
+/**
  * AuthPrompt asks the user for passwords / OTP codes during a handshake.
  * The UI must answer with SessionService.AnswerPrompt(ID, answers, cancel).
  */
@@ -66,7 +407,7 @@ export class AuthPrompt {
      * Creates a new AuthPrompt instance from a string or object.
      */
     static createFrom($$source: any = {}): AuthPrompt {
-        const $$createField4_0 = $$createType1;
+        const $$createField4_0 = $$createType5;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("questions" in $$parsedSource) {
             $$parsedSource["questions"] = $$createField4_0($$parsedSource["questions"]);
@@ -231,7 +572,7 @@ export class FilesDropped {
      * Creates a new FilesDropped instance from a string or object.
      */
     static createFrom($$source: any = {}): FilesDropped {
-        const $$createField2_0 = $$createType2;
+        const $$createField2_0 = $$createType3;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("paths" in $$parsedSource) {
             $$parsedSource["paths"] = $$createField2_0($$parsedSource["paths"]);
@@ -379,7 +720,7 @@ export class Host {
      * Creates a new Host instance from a string or object.
      */
     static createFrom($$source: any = {}): Host {
-        const $$createField7_0 = $$createType2;
+        const $$createField7_0 = $$createType3;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("tags" in $$parsedSource) {
             $$parsedSource["tags"] = $$createField7_0($$parsedSource["tags"]);
@@ -458,9 +799,9 @@ export class OrderUpdate {
      * Creates a new OrderUpdate instance from a string or object.
      */
     static createFrom($$source: any = {}): OrderUpdate {
-        const $$createField0_0 = $$createType2;
-        const $$createField1_0 = $$createType2;
-        const $$createField2_0 = $$createType3;
+        const $$createField0_0 = $$createType3;
+        const $$createField1_0 = $$createType3;
+        const $$createField2_0 = $$createType6;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("folders" in $$parsedSource) {
             $$parsedSource["folders"] = $$createField0_0($$parsedSource["folders"]);
@@ -682,7 +1023,7 @@ export class TunnelInfo {
      * Creates a new TunnelInfo instance from a string or object.
      */
     static createFrom($$source: any = {}): TunnelInfo {
-        const $$createField1_0 = $$createType4;
+        const $$createField1_0 = $$createType7;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("forward" in $$parsedSource) {
             $$parsedSource["forward"] = $$createField1_0($$parsedSource["forward"]);
@@ -743,8 +1084,11 @@ export class UpdateStatus {
 }
 
 // Private type creation functions
-const $$createType0 = PromptQuestion.createFrom;
-const $$createType1 = $Create.Array($$createType0);
-const $$createType2 = $Create.Array($Create.Any);
-const $$createType3 = $Create.Map($Create.Any, $$createType2);
-const $$createType4 = Forward.createFrom;
+const $$createType0 = $Create.Map($Create.Any, $Create.Any);
+const $$createType1 = AgentClient.createFrom;
+const $$createType2 = $Create.Array($$createType1);
+const $$createType3 = $Create.Array($Create.Any);
+const $$createType4 = PromptQuestion.createFrom;
+const $$createType5 = $Create.Array($$createType4);
+const $$createType6 = $Create.Map($Create.Any, $$createType3);
+const $$createType7 = Forward.createFrom;

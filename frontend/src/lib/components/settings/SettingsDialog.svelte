@@ -5,9 +5,10 @@
 	import KeyboardIcon from "@lucide/svelte/icons/keyboard";
 	import FolderOpenIcon from "@lucide/svelte/icons/folder-open";
 	import InfoIcon from "@lucide/svelte/icons/info";
+	import BotIcon from "@lucide/svelte/icons/bot";
 	import Maximize2Icon from "@lucide/svelte/icons/maximize-2";
 	import Minimize2Icon from "@lucide/svelte/icons/minimize-2";
-	import type { Snippet } from "svelte";
+	import { untrack, type Snippet } from "svelte";
 	import * as Dialog from "$lib/components/ui/dialog";
 	import * as Tabs from "$lib/components/ui/tabs";
 	import * as ToggleGroup from "$lib/components/ui/toggle-group";
@@ -24,6 +25,8 @@
 	import { terminalImage } from "$lib/state/terminal-image.svelte";
 	import { SCHEMES, findScheme } from "$lib/components/terminal/schemes";
 	import ShortcutsEditor from "./ShortcutsEditor.svelte";
+	import AgentSettings from "./AgentSettings.svelte";
+	import { agent } from "$lib/state/agent.svelte";
 	import ComboInput from "$lib/components/common/ComboInput.svelte";
 	import { appearance } from "$lib/state/appearance.svelte";
 	import { updater } from "$lib/state/updater.svelte";
@@ -122,10 +125,22 @@
 		{ value: "terminal", label: "Terminal", hint: "Font, colours, background image and how the terminal behaves.", icon: SquareTerminalIcon },
 		{ value: "files", label: "Files", hint: "Opening, following and editing files on your servers.", icon: FolderOpenIcon },
 		{ value: "keyboard", label: "Keyboard", hint: "Shortcuts, the leader chord and vim-style keys.", icon: KeyboardIcon },
+		{ value: "agent", label: "Agent", hint: "Let MCP clients such as Claude Code use your hosts, host by host.", icon: BotIcon },
 		{ value: "about", label: "About", hint: "Version and updates.", icon: InfoIcon },
 	] as const;
 
 	let section = $state<string>("appearance");
+
+	// Opened for one section (palette "Agent: Settings"): go there, once.
+	$effect(() => {
+		if (!ws.settingsOpen || !agent.settingsSection) return;
+		section = agent.settingsSection;
+		agent.settingsSection = null;
+	});
+	// Fresh levels and clients whenever the Agent section shows.
+	$effect(() => {
+		if (ws.settingsOpen && section === "agent") untrack(() => void agent.load());
+	});
 	/** Maximised: the whole window, for the shortcut table and keybindings.json. */
 	let wide = $state(false);
 	const current = $derived(SECTIONS.find((x) => x.value === section) ?? SECTIONS[0]);
@@ -606,6 +621,10 @@
 						{@render group("Vim", vimRows)}
 						<ShortcutsEditor />
 						</div>
+					</Tabs.Content>
+
+					<Tabs.Content value="agent" class="outline-none">
+						<AgentSettings {row} {group} />
 					</Tabs.Content>
 
 					<Tabs.Content value="about" class="outline-none">
