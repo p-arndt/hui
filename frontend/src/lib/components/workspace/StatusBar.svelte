@@ -32,7 +32,7 @@
 
 	const hint = $derived.by(() => {
 		const z = keys.zone;
-		if (!z || ((z === "hosts" || z === "files") && !settings.vimKeys)) return "";
+		if (!z || ((z === "hosts" || z === "files") && !settings.vimMode)) return "";
 		const leader = z === "terminal" && keys.leaderLabel ? ` · ${keys.leaderLabel} leader` : "";
 		return HINT[z] + leader;
 	});

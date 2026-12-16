@@ -712,7 +712,7 @@
 			focusContent();
 			return;
 		}
-		if (!inFilter && settings.vimKeys) {
+		if (!inFilter && settings.vimMode) {
 			const m = vimMotion(e, vim);
 			if (m) {
 				e.preventDefault();

@@ -255,7 +255,7 @@ class Keys {
     if (combo && this.keysOf(LEADER_ID).includes(combo)) {
       if (document.querySelector("[role='dialog'], [role='alertdialog']")) return;
       // In the editor's vim mode Ctrl+O is vim's jump back; the direct shortcuts work there.
-      if (settings.editorVim && combo === "ctrl+o" && (e.target as HTMLElement | null)?.closest?.(".cm-editor")) return;
+      if (settings.vimMode && combo === "ctrl+o" && (e.target as HTMLElement | null)?.closest?.(".cm-editor")) return;
       e.preventDefault();
       e.stopPropagation();
       this.leader = true;

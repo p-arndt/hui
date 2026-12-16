@@ -79,7 +79,7 @@
     <Dialog.Header>
       <Dialog.Title>Keys</Dialog.Title>
       <Dialog.Description>
-        Vim motions in lists are {settings.vimKeys ? "on" : "off"} — change it in Settings → Terminal.
+        Vim mode is {settings.vimMode ? "on" : "off"} — change it in Settings → Files.
       </Dialog.Description>
     </Dialog.Header>
     <div class="grid gap-6 sm:grid-cols-3">
@@ -88,7 +88,7 @@
           <h3 class="section-label mb-2">{group.title}</h3>
           <dl class="grid gap-1.5 text-[13px]">
             {#each group.rows as [ks, label] (label)}
-              {#if group.title !== "In lists" || settings.vimKeys || !/^[jhg]|Ctrl\+D/.test(ks[0])}
+              {#if group.title !== "In lists" || settings.vimMode || !/^[jhg]|Ctrl\+D/.test(ks[0])}
                 <div class="flex items-start gap-2">
                   <dt class="flex shrink-0 gap-1">{#each ks as k, i (i)}<Kbd>{k}</Kbd>{/each}</dt>
                   <dd class="text-ink-2">{label}</dd>

@@ -141,7 +141,7 @@
   function onkeydown(ev: KeyboardEvent): void {
     if (explorer.editing) return;
     const rows = explorer.rows;
-    if (settings.vimKeys) {
+    if (settings.vimMode) {
       const m = vimMotion(ev, vim);
       if (m === "halfDown" || m === "halfUp") {
         ev.preventDefault();

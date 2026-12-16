@@ -87,7 +87,7 @@
       <Badge variant="signal" class="measured mr-1 text-[10px]" title="Running {settings.followCommand} on {alias}">LIVE</Badge>
     {:else if truncated}
       <Badge class="measured mr-1 text-[10px]" title="The file is larger than 512 KiB: this is its end, read-only. Follow it or download it for the rest.">LAST 512 KiB</Badge>
-    {:else if settings.editorVim && text !== null}
+    {:else if settings.vimMode && text !== null}
       <Badge class="measured mr-1 text-[10px]" title="Vim mode — :w saves. Turn it off in Settings.">VIM</Badge>
     {/if}
     <span class="measured mr-2 hidden text-[11px] text-muted-foreground xl:inline" title={absTime(node.entry.modTime)}>
@@ -151,7 +151,7 @@
         bind:this={editor}
         value={text}
         filename={node.name}
-        vimMode={settings.editorVim}
+        vimMode={settings.vimMode}
         autoSave={settings.autoSave}
         fontSize={settings.fontSize}
         readOnly={truncated}

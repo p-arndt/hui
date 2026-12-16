@@ -52,10 +52,12 @@ export interface Settings {
   terminalStyle: TerminalStyle;
   /** Light or dark chrome. */
   theme: "dark" | "light";
-  /** j/k/h/l, gg/G, Ctrl+D/U in the host list, file tree and palette. */
-  vimKeys: boolean;
-  /** Vim mode in the built-in editor (:w saves). */
-  editorVim: boolean;
+  /**
+   * Vim everywhere it applies: j/k/h/l, gg/G and Ctrl+D/U in the host list and file tree, and vim
+   * mode in the built-in editor (:w saves). Off, lists use the arrow keys and the editor edits like
+   * any other.
+   */
+  vimMode: boolean;
   /**
    * Rebound shortcuts by action id (see keys.svelte.ts); only what differs from the defaults.
    * Kept in keybindings.json, not here (see keybindings.svelte.ts); localStorage only ever held
@@ -111,8 +113,7 @@ export const settingsDefaults: Settings = {
   followCommand: "tail -n 200 -F",
   theme: "dark",
   terminalStyle: "dark",
-  vimKeys: true,
-  editorVim: true,
+  vimMode: false,
   shortcuts: {},
   sidebarStyle: "activity",
   hostRowSide: "hostname",
@@ -149,8 +150,15 @@ function load(): Settings {
     if (!["block", "bar", "underline"].includes(s.cursorStyle)) s.cursorStyle = "block";
     if (s.theme !== "light") s.theme = "dark";
     if (!TERMINAL_STYLES.includes(s.terminalStyle)) s.terminalStyle = settingsDefaults.terminalStyle;
-    s.vimKeys = s.vimKeys !== false;
-    s.editorVim = s.editorVim !== false;
+    // Before vimMode there were two switches, both on by default; a hui that stored them keeps vim
+    // unless one of them was turned off.
+    const old = raw as { vimKeys?: unknown; editorVim?: unknown };
+    if (typeof raw.vimMode !== "boolean" && ("vimKeys" in old || "editorVim" in old)) {
+      s.vimMode = old.vimKeys !== false && old.editorVim !== false;
+    }
+    s.vimMode = s.vimMode === true;
+    delete (s as Partial<typeof old>).vimKeys;
+    delete (s as Partial<typeof old>).editorVim;
     s.autoSave = s.autoSave === true;
     const glass = Number(s.glassTransparency);
     s.glassTransparency = Number.isFinite(glass) ? Math.min(GLASS_MAX, Math.max(0, Math.round(glass))) : settingsDefaults.glassTransparency;
@@ -246,8 +254,7 @@ class SettingsState implements Settings {
   followCommand = $state(settingsDefaults.followCommand);
   theme = $state<"dark" | "light">(settingsDefaults.theme);
   terminalStyle = $state<TerminalStyle>(settingsDefaults.terminalStyle);
-  vimKeys = $state(settingsDefaults.vimKeys);
-  editorVim = $state(settingsDefaults.editorVim);
+  vimMode = $state(settingsDefaults.vimMode);
   shortcuts = $state<ShortcutOverrides>({});
   sidebarStyle = $state<SidebarStyle>(settingsDefaults.sidebarStyle);
   hostRowSide = $state<HostRowField>(settingsDefaults.hostRowSide);
@@ -289,8 +296,7 @@ class SettingsState implements Settings {
       followCommand: this.followCommand,
       theme: this.theme,
       terminalStyle: this.terminalStyle,
-      vimKeys: this.vimKeys,
-      editorVim: this.editorVim,
+      vimMode: this.vimMode,
       shortcuts: {},
       sidebarStyle: this.sidebarStyle,
       hostRowSide: this.hostRowSide,

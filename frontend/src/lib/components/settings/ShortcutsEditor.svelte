@@ -247,7 +247,7 @@
 				<CodeEditor
 					value={jsonText}
 					filename="keybindings.jsonc"
-					vimMode={settings.editorVim}
+					vimMode={settings.vimMode}
 					fontSize={settings.fontSize}
 					lineWrap
 					extensions={editing}

@@ -1,0 +1,1 @@
+One Vim mode switch in Settings → Files turns on vim keys in the host list and file tree and vim in the editor; it is now off by default, so lists use the arrow keys and the editor edits like any other (#8)

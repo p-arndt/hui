@@ -120,8 +120,8 @@
 	const SECTIONS = [
 		{ value: "appearance", label: "Appearance", hint: "Theme, background and how much of it shows through.", icon: PaletteIcon },
 		{ value: "terminal", label: "Terminal", hint: "Font, colours, background image and how the terminal behaves.", icon: SquareTerminalIcon },
-		{ value: "files", label: "Files", hint: "Opening, following and editing files on your servers.", icon: FolderOpenIcon },
-		{ value: "keyboard", label: "Keyboard", hint: "Shortcuts, the leader chord and vim-style keys.", icon: KeyboardIcon },
+		{ value: "files", label: "Files", hint: "Opening, following and editing files on your servers, and vim mode.", icon: FolderOpenIcon },
+		{ value: "keyboard", label: "Keyboard", hint: "Shortcuts and the leader chord.", icon: KeyboardIcon },
 		{ value: "about", label: "About", hint: "Version and updates.", icon: InfoIcon },
 	] as const;
 
@@ -583,7 +583,11 @@
 							{@render row("Remote editor", "Runs on the server when you open a file there. Pick one or type your own command.", editorCtl, "terminal-editor")}
 							{@render row("Follow command", "Runs on the server when you follow a file, e.g. a log. The path is added at the end.", followCtl, "terminal-follow")}
 						{/snippet}
+						{#snippet vimModeCtl()}
+							<Switch id="setting-vimMode" checked={settings.vimMode} onCheckedChange={(vimMode) => settings.set({ vimMode })} />
+						{/snippet}
 						{#snippet editorRows()}
+							{@render row("Vim mode", "Vim in the editor (:w saves) and j k h l, gg G, Ctrl+D/U in the file tree and host list. Off: the editor edits like any other, lists use the arrow keys.", vimModeCtl, "setting-vimMode")}
 							{@render row("Auto save", "Saves a file a second after you stop typing.", autoSaveCtl, "setting-autoSave")}
 						{/snippet}
 						{@render group("On the server", serverRows)}
@@ -593,17 +597,6 @@
 
 					<Tabs.Content value="keyboard" class="min-w-0 outline-none">
 						<div class="flex min-w-0 flex-col gap-7">
-						{#snippet vimListCtl()}
-							<Switch id="setting-vimKeys" checked={settings.vimKeys} onCheckedChange={(vimKeys) => settings.set({ vimKeys })} />
-						{/snippet}
-						{#snippet vimEditorCtl()}
-							<Switch id="setting-editorVim" checked={settings.editorVim} onCheckedChange={(editorVim) => settings.set({ editorVim })} />
-						{/snippet}
-						{#snippet vimRows()}
-							{@render row("Vim keys in lists", "j k h l, gg G and Ctrl+D/U in the host list, file tree and palette.", vimListCtl, "setting-vimKeys")}
-							{@render row("Vim mode in the editor", ":w saves. Ctrl+O stays vim's jump back.", vimEditorCtl, "setting-editorVim")}
-						{/snippet}
-						{@render group("Vim", vimRows)}
 						<ShortcutsEditor />
 						</div>
 					</Tabs.Content>

@@ -83,7 +83,7 @@ a tmux pane and hui on the desktop.
 | 🔁 **Reconnect** | A dropped connection is noticed, its tabs say so, and one click (or `Ctrl+Shift+R`) puts the shells and tunnels back. |
 | 🛰️ **ProxyJump & ProxyCommand** | Bastions and brokers work exactly as in your SSH config, through hop's engine. |
 | 📍 **Always know where you are** | The status bar shows the host, the directory the shell is in (tracked over OSC 7), the tunnels, the latency, and **where your keys are going**. |
-| ⌨️ **Keyboard first** | A leader key, vim motions in every list, a command palette for everything else. See [Keys](#%EF%B8%8F-keys). |
+| ⌨️ **Keyboard first** | A leader key, optional vim motions in every list, a command palette for everything else. See [Keys](#%EF%B8%8F-keys). |
 | 📋 **Copy and paste like Windows Terminal** | `Ctrl+C` copies a selection (and is `^C` otherwise), `Ctrl+V` pastes, right-click copies or pastes. |
 | 🎨 **Looks the part** | The *Console* design shared with [guckpg](https://github.com/p-arndt/guckpg): graphite or paper, backdrop art, frosted panels, an accent colour that follows the backdrop. |
 | 📥 **SSH config import** | Pull hosts in from `~/.ssh/config`; a re-import refreshes, hand-added hosts are left alone. |
@@ -199,7 +199,7 @@ rewrites the file without them when you change a binding there.
 
 As in hop, the leader does nothing on its own and has no timeout: a menu of what's possible
 appears, and the next key picks. Any other key closes it, and nothing leaks to the shell.
-Rebind it, or remove it, in Settings → Keyboard. In the editor's vim mode `Ctrl+O`
+Rebind it, or remove it, in Settings → Keyboard. With vim mode on, `Ctrl+O` in the editor
 stays vim's jump back.
 
 | after the leader | |
@@ -226,7 +226,8 @@ stays vim's jump back.
 
 ### In lists: hosts, the file tree
 
-Vim motions are on by default (Settings → Terminal → *Vim keys in lists*).
+The arrow keys always work. `j` `k` `l` `h`, `gg` `G` and `Ctrl+D` `Ctrl+U` need vim mode
+(Settings → Files → *Vim mode*), which also turns on vim in the editor.
 
 | Key | Hosts | File tree |
 | --- | --- | --- |
@@ -249,7 +250,8 @@ The status bar always shows where your keys go: `HOSTS`, `FILES`, `EDITOR`, `TER
 | Tab | |
 | --- | --- |
 | **Appearance** | dark or light · backdrop art (or your own photo, or none) · how much of it shows through the panels; the accent colour follows the backdrop |
-| **Terminal** | font size · cursor style and blink · scrollback · the editor run *on the server* (`vim`, `nano`, `hx` …) · the leader (`Ctrl+O`, `Ctrl+Space`, `Ctrl+B` or off) · vim motions in lists · vim mode in the built-in editor |
+| **Terminal** | font size · cursor style and blink · scrollback · the editor run *on the server* (`vim`, `nano`, `hx` …) · the leader (`Ctrl+O`, `Ctrl+Space`, `Ctrl+B` or off) |
+| **Files** | vim mode: vim in the built-in editor and vim motions in lists, off by default · auto save |
 
 ## 🛠️ Development
 
