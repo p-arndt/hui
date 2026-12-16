@@ -98,7 +98,7 @@
 <div bind:this={hostEl} class="relative flex h-full min-h-0 flex-col bg-work">
   <Resizable.PaneGroup direction="horizontal" class="min-h-0 flex-1">
     <Resizable.Pane defaultSize={34} minSize={20} maxSize={60} class="flex min-w-0 flex-col bg-chrome/40">
-      <ExplorerHeader {explorer} />
+      <ExplorerHeader {explorer} {alias} />
       <FileTree bind:this={tree} {explorer} {alias} onmenu={openMenu} />
     </Resizable.Pane>
 

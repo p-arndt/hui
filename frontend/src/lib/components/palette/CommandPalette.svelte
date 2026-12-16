@@ -4,6 +4,7 @@
 	import SquareTerminalIcon from "@lucide/svelte/icons/square-terminal";
 	import FolderOpenIcon from "@lucide/svelte/icons/folder-open";
 	import NetworkIcon from "@lucide/svelte/icons/network";
+	import CodeIcon from "@lucide/svelte/icons/code";
 	import PencilIcon from "@lucide/svelte/icons/pencil";
 	import PlusIcon from "@lucide/svelte/icons/plus";
 	import DownloadIcon from "@lucide/svelte/icons/download";
@@ -134,6 +135,15 @@ const TAB_ICONS: Record<TabKind, typeof SearchIcon> = {
 					run: () => {
 						ws.tunnelsFor = alias;
 					},
+				},
+				{
+					key: `vscode:${alias}`,
+					kind: "Hosts",
+					label: `Open ${alias} in VS Code`,
+					detail: who,
+					hint: "Open",
+					icon: CodeIcon,
+					run: () => ws.openInVSCode(alias),
 				},
 				{
 					key: `edit:${alias}`,

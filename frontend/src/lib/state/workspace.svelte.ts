@@ -307,6 +307,18 @@ class Workspace {
     }
   }
 
+  /** Opens the host in VS Code Remote-SSH, in dir if given, else in the directory its shell
+   *  stands in when known: the active tab's if that is a shell on the host, else any of its shells. */
+  async openInVSCode(alias: string, dir?: string): Promise<void> {
+    const shells = this.tabs.filter((t) => t.kind === "shell" && t.alias === alias && t.cwd);
+    const tab = this.active && shells.includes(this.active) ? this.active : shells[0];
+    try {
+      await HostService.OpenInVSCode(alias, dir ?? tab?.cwd ?? "");
+    } catch (e) {
+      toast.error(`Could not open ${alias} in VS Code`, { description: errMsg(e) });
+    }
+  }
+
   // ---------- folders and manual order ----------
 
   /** Runs a folder or order change, then reloads; false (with a toast) when it failed. */

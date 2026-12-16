@@ -82,6 +82,20 @@ func (s *HostService) SetPinned(alias string, pinned bool) error {
 	return s.st.SetPinned(alias, pinned)
 }
 
+// OpenInVSCode opens the host in VS Code Remote-SSH, in dir if it is not empty (the shell's
+// working directory), else in VS Code's default folder for the host.
+func (s *HostService) OpenInVSCode(alias, dir string) error {
+	if _, ok, err := s.st.HostByAlias(alias); err != nil {
+		return err
+	} else if !ok {
+		return fmt.Errorf("unknown host %q", alias)
+	}
+	if strings.ContainsFunc(dir, func(r rune) bool { return r < 0x20 || r == 0x7f }) {
+		dir = ""
+	}
+	return openVSCode(alias, dir)
+}
+
 // Folders returns the folder names in order, empty folders included.
 func (s *HostService) Folders() []string {
 	f := s.st.Folders()

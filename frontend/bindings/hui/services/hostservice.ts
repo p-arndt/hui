@@ -95,6 +95,14 @@ export function ListForwards(alias: string): $CancellablePromise<$models.Forward
 }
 
 /**
+ * OpenInVSCode opens the host in VS Code Remote-SSH, in dir if it is not empty (the shell's
+ * working directory), else in VS Code's default folder for the host.
+ */
+export function OpenInVSCode(alias: string, dir: string): $CancellablePromise<void> {
+    return $Call.ByID(2371027776, alias, dir);
+}
+
+/**
  * RenameFolder renames a folder and moves its hosts with it.
  */
 export function RenameFolder(oldName: string, newName: string): $CancellablePromise<void> {

@@ -5,6 +5,7 @@
   // the file browser, not the viewport.
   import Archive from "@lucide/svelte/icons/archive";
   import ClipboardPaste from "@lucide/svelte/icons/clipboard-paste";
+  import Code from "@lucide/svelte/icons/code";
   import Copy from "@lucide/svelte/icons/copy";
   import Download from "@lucide/svelte/icons/download";
   import Link from "@lucide/svelte/icons/link";
@@ -74,6 +75,7 @@
       {@const dir = explorer.targetDir(node)}
       {#if node.isDir}
         {@render item("Open shell here", SquareTerminal, () => ws.openShell(alias, node.path))}
+        {@render item("Open in VS Code", Code, () => ws.openInVSCode(alias, node.path))}
         {@render item("Open as root", FolderOpen, () => explorer.openRoot(node.path))}
         {@render item("Download…", Download, () => explorer.download(node))}
       {:else}
@@ -100,6 +102,7 @@
       {@render item("Upload folder…", FolderUp, () => explorer.pickUpload(explorer.root, true))}
       {@render paste(explorer.root)}
       {@render item("Open shell here", SquareTerminal, () => ws.openShell(alias, explorer.root))}
+      {@render item("Open in VS Code", Code, () => ws.openInVSCode(alias, explorer.root))}
       {@render item("Refresh", RefreshCw, () => explorer.refresh())}
     {/if}
   </DropdownMenu.Content>

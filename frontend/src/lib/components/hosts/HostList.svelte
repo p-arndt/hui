@@ -28,6 +28,7 @@
 	import FolderPlusIcon from "@lucide/svelte/icons/folder-plus";
 	import FolderInputIcon from "@lucide/svelte/icons/folder-input";
 	import ArrowLeftRightIcon from "@lucide/svelte/icons/arrow-left-right";
+	import CodeIcon from "@lucide/svelte/icons/code";
 	import PencilIcon from "@lucide/svelte/icons/pencil";
 	import UnplugIcon from "@lucide/svelte/icons/unplug";
 	import RotateCwIcon from "@lucide/svelte/icons/rotate-cw";
@@ -1095,6 +1096,10 @@
 			<DropdownMenu.Item onSelect={() => (ws.tunnelsFor = h.alias)}>
 				<ArrowLeftRightIcon />
 				Tunnels…
+			</DropdownMenu.Item>
+			<DropdownMenu.Item onSelect={() => void ws.openInVSCode(h.alias)}>
+				<CodeIcon />
+				Open in VS Code
 			</DropdownMenu.Item>
 			<DropdownMenu.Separator />
 			<DropdownMenu.Item onSelect={() => ws.editHost(h)}>

@@ -2,6 +2,7 @@
   // The explorer's title row (actions show on hover, like VS Code's view title) and the root
   // row: the folder name, click to type another path, up to the parent.
   import ArrowUp from "@lucide/svelte/icons/arrow-up";
+  import Code from "@lucide/svelte/icons/code";
   import Eye from "@lucide/svelte/icons/eye";
   import EyeOff from "@lucide/svelte/icons/eye-off";
   import FilePlus from "@lucide/svelte/icons/file-plus";
@@ -11,9 +12,10 @@
   import Upload from "@lucide/svelte/icons/upload";
   import { Input } from "$lib/components/ui/input";
   import IconButton from "$lib/components/common/IconButton.svelte";
+  import { ws } from "$lib/state/workspace.svelte";
   import type { Explorer } from "./explorer.svelte";
 
-  let { explorer }: { explorer: Explorer } = $props();
+  let { explorer, alias }: { explorer: Explorer; alias: string } = $props();
 
   let editingRoot = $state(false);
   let rootInput = $state("");
@@ -38,6 +40,9 @@
     </IconButton>
     <IconButton label="Upload files" size="icon-xs" onclick={() => void explorer.pickUpload(explorer.targetDir(), false)}>
       <Upload class="size-3.5" />
+    </IconButton>
+    <IconButton label="Open in VS Code" size="icon-xs" onclick={() => void ws.openInVSCode(alias, explorer.root)}>
+      <Code class="size-3.5" />
     </IconButton>
     <IconButton label="Refresh" size="icon-xs" onclick={() => void explorer.refresh()}>
       <RefreshCw class="size-3.5" />

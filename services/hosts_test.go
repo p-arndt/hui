@@ -212,3 +212,29 @@ func TestApplyOrder(t *testing.T) {
 		t.Fatalf("failed update changed the folders: %v", got)
 	}
 }
+
+// OpenInVSCode launches only for a saved host and drops a directory with control bytes.
+func TestHostsOpenInVSCode(t *testing.T) {
+	svc, _ := newTestHostService(t)
+	if err := svc.Save(Host{Alias: "web", HostName: "web.example.com"}, ""); err != nil {
+		t.Fatalf("add: %v", err)
+	}
+	var gotAlias, gotDir string
+	calls := 0
+	prev := openVSCode
+	openVSCode = func(alias, dir string) error { calls++; gotAlias, gotDir = alias, dir; return nil }
+	t.Cleanup(func() { openVSCode = prev })
+
+	if err := svc.OpenInVSCode("web", "/srv/app"); err != nil {
+		t.Fatalf("OpenInVSCode: %v", err)
+	}
+	if gotAlias != "web" || gotDir != "/srv/app" {
+		t.Fatalf("launched (%q, %q), want (web, /srv/app)", gotAlias, gotDir)
+	}
+	if err := svc.OpenInVSCode("web", "/srv\x1b]0;x\a"); err != nil || gotDir != "" {
+		t.Fatalf("control bytes: err %v, dir %q, want the default folder", err, gotDir)
+	}
+	if err := svc.OpenInVSCode("nope", ""); err == nil || calls != 2 {
+		t.Fatalf("unknown host: err %v after %d launches, want an error and no launch", err, calls)
+	}
+}
