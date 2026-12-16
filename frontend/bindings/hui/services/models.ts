@@ -504,6 +504,38 @@ export class PromptQuestion {
 }
 
 /**
+ * SettingsFile is the file as it stands; Exists is false before anything was written.
+ */
+export class SettingsFile {
+    "path": string;
+    "exists": boolean;
+    "content": string;
+
+    /** Creates a new SettingsFile instance. */
+    constructor($$source: Partial<SettingsFile> = {}) {
+        if (!("path" in $$source)) {
+            this["path"] = "";
+        }
+        if (!("exists" in $$source)) {
+            this["exists"] = false;
+        }
+        if (!("content" in $$source)) {
+            this["content"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new SettingsFile instance from a string or object.
+     */
+    static createFrom($$source: any = {}): SettingsFile {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new SettingsFile($$parsedSource as Partial<SettingsFile>);
+    }
+}
+
+/**
  * ShellData carries a chunk of shell output. Data is base64 so binary/partial UTF-8 survives JSON.
  */
 export class ShellData {

@@ -32,6 +32,10 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	settings, err := services.NewSettingsService()
+	if err != nil {
+		log.Fatal(err)
+	}
 
 	app := application.New(application.Options{
 		Name:        "hui",
@@ -41,6 +45,7 @@ func main() {
 			application.NewService(sessions),
 			application.NewService(updates),
 			application.NewService(keybindings),
+			application.NewService(settings),
 			application.NewService(windows),
 		},
 		Assets: application.AssetOptions{

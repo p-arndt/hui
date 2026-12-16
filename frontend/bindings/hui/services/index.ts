@@ -4,12 +4,14 @@
 import * as HostService from "./hostservice.js";
 import * as KeybindingsService from "./keybindingsservice.js";
 import * as SessionService from "./sessionservice.js";
+import * as SettingsService from "./settingsservice.js";
 import * as UpdateService from "./updateservice.js";
 import * as WindowService from "./windowservice.js";
 export {
     HostService,
     KeybindingsService,
     SessionService,
+    SettingsService,
     UpdateService,
     WindowService
 };
@@ -26,6 +28,7 @@ export {
     KeybindingsFile,
     OrderUpdate,
     PromptQuestion,
+    SettingsFile,
     ShellData,
     ShellExit,
     TailText,

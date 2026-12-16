@@ -140,6 +140,7 @@ const (
 	EventTransfer     = "transfer:progress"
 	EventFilesDropped = "files:dropped"
 	EventKeybindings  = "keybindings:changed"
+	EventSettings     = "settings:changed"
 )
 
 func init() {
@@ -151,4 +152,5 @@ func init() {
 	application.RegisterEvent[Transfer](EventTransfer)
 	application.RegisterEvent[FilesDropped](EventFilesDropped)
 	application.RegisterEvent[KeybindingsFile](EventKeybindings)
+	application.RegisterEvent[SettingsFile](EventSettings)
 }

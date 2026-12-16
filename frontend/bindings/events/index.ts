@@ -29,6 +29,11 @@ export const FilesDropped = "files:dropped";
 export const KeybindingsChanged = "keybindings:changed";
 
 /**
+ * Name of the custom event "settings:changed".
+ */
+export const SettingsChanged = "settings:changed";
+
+/**
  * Name of the custom event "shell:data".
  */
 export const ShellData = "shell:data";
