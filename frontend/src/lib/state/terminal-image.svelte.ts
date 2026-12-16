@@ -1,39 +1,9 @@
-// The terminal's background image (Ghostty's background-image), kept apart from the settings
-// so the settings JSON stays small. Stored downscaled: it shares localStorage with the window
-// photo, and a full-size data URL of each would not fit.
+// The terminal's background image (Ghostty's background-image). The file name lives in settings.json;
+// the image itself is a file in the images folder, shown here as a data URL.
+import { SettingsService } from "$bindings/hui/services/index";
 
-const KEY = "hui.terminalImage";
-const IMAGE_URL = /^data:image\/(png|jpeg|webp);base64,[a-z0-9+/]*={0,2}$/i;
 /** Longest side after downscaling; sharp enough behind text on a large screen. */
 const MAX_SIDE = 2048;
-/**
- * What this image may take, in characters: the webview gives an origin about 5 million, and the
- * window photo and the settings must still fit next to it, or saving those would start failing.
- */
-const BUDGET = 4_500_000;
-
-/** Characters the rest of localStorage holds, this image left out. */
-function othersSize(): number {
-  let n = 0;
-  try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k && k !== KEY) n += k.length + (localStorage.getItem(k)?.length ?? 0);
-    }
-  } catch {
-    // Unreadable storage: assume it is empty and let setItem decide.
-  }
-  return n;
-}
-
-function load(): string {
-  try {
-    const v = localStorage.getItem(KEY) ?? "";
-    return IMAGE_URL.test(v) ? v : "";
-  } catch {
-    return "";
-  }
-}
 
 /**
  * Reads an image file and re-encodes it as WebP (JPEG where WebP cannot be encoded), at most
@@ -53,48 +23,89 @@ async function shrink(file: File, maxSide: number, quality: number): Promise<str
 }
 
 class TerminalImageState {
-  image = $state(load());
+  /** The image as a data URL, for display. */
+  image = $state("");
+  /** File name of the image in the images folder, "" for none; this is what settings.json holds. */
+  imageName = $state("");
   error = $state("");
+  /** Called after a change settings.json holds; settings-file.svelte.ts writes the file. */
+  onChange: (() => void) | null = null;
+  /** Counts image changes, so a save or load that was overtaken by a newer one is dropped. */
+  #seq = 0;
 
   async choose(file: File): Promise<void> {
     if (!["image/png", "image/jpeg", "image/webp"].includes(file.type) || file.size > 20_000_000) {
       this.error = "Choose a PNG, JPEG or WebP image up to 20 MB.";
       return;
     }
-    // Smaller and softer until it fits next to everything else.
-    const room = BUDGET - othersSize();
-    let url = "";
+    let url: string;
     try {
-      for (const [side, quality] of [[MAX_SIDE, 0.85], [1600, 0.75], [1200, 0.7]] as const) {
-        url = await shrink(file, side, quality);
-        if (url.length <= room) break;
-      }
+      url = await shrink(file, MAX_SIDE, 0.85);
     } catch {
       this.error = "Could not read the image.";
       return;
     }
-    if (url.length > room) {
-      this.error = "Not enough room for this image next to the window photo. Try a smaller one.";
-      return;
-    }
+    const seq = ++this.#seq;
+    const old = this.imageName;
     try {
-      localStorage.setItem(KEY, url);
-    } catch {
-      this.error = "Could not save the image. Try a smaller one.";
+      const name = await SettingsService.SaveImage(url);
+      if (seq !== this.#seq) {
+        void SettingsService.DeleteImage(name).catch(() => {});
+        return;
+      }
+      this.image = url;
+      this.imageName = name;
+      this.error = "";
+    } catch (e) {
+      this.error = `Could not save the image: ${e}`;
       return;
     }
-    this.image = url;
-    this.error = "";
+    if (old && old !== this.imageName) void SettingsService.DeleteImage(old).catch(() => {});
+    this.onChange?.();
   }
 
   clear(): void {
-    try {
-      localStorage.removeItem(KEY);
-    } catch {
-      // Nothing stored.
+    const old = this.imageName;
+    this.#seq++;
+    this.image = "";
+    this.imageName = "";
+    this.error = "";
+    if (old) void SettingsService.DeleteImage(old).catch(() => {});
+    this.onChange?.();
+  }
+
+  /**
+   * Takes the image settings.json names, loading it unless the caller already has it as url. Once a
+   * new name has loaded, the file it replaces (a hand edit of settings.json) is deleted; a name that
+   * fails to load keeps the old file, so fixing a typo brings the image back.
+   */
+  async adoptImage(name: string, url = ""): Promise<void> {
+    const old = this.imageName;
+    if (!name) {
+      this.#seq++;
+      this.image = "";
+      this.imageName = "";
+      this.error = "";
+      return;
+    }
+    if (name === old && this.image) return;
+    const seq = ++this.#seq;
+    this.imageName = name;
+    if (url) {
+      this.image = url;
+      this.error = "";
+      return;
     }
     this.image = "";
-    this.error = "";
+    try {
+      const loaded = await SettingsService.LoadImage(name);
+      if (seq !== this.#seq) return;
+      this.image = loaded;
+      this.error = "";
+      if (old && old !== name) void SettingsService.DeleteImage(old).catch(() => {});
+    } catch {
+      if (seq === this.#seq) this.error = "The terminal image is missing or cannot be read.";
+    }
   }
 }
 

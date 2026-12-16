@@ -1,4 +1,5 @@
-export const APPEARANCE_KEY = 'hui.appearance';
+// The window's appearance: its background, the desktop behind it and how the desktop is drawn.
+// The values are kept in settings.json (see settings-file.ts); this file holds the lists and defaults.
 
 export const backgrounds = [
 	'none',
@@ -19,7 +20,7 @@ export const canSeeDesktop =
 
 export interface Appearance {
 	background: Background;
-	/** A data: URL, only for the custom background. */
+	/** The window photo as a data: URL, for display; settings.json holds the file name it was saved as. */
 	image: string;
 	/** The desktop shows through the window, under the background; only where canSeeDesktop. */
 	seeThrough: boolean;
@@ -41,37 +42,3 @@ export const defaults: Appearance = {
 	seeThroughAmount: 60,
 	backdrop: 'blur'
 };
-
-/** Whole numbers 0 to 100; anything else (missing, older data) falls back to the default. */
-export function clampAmount(value: unknown): number {
-	if (typeof value !== 'number' || !Number.isFinite(value)) return defaults.seeThroughAmount;
-	return Math.min(100, Math.max(0, Math.round(value)));
-}
-
-const IMAGE_URL = /^data:image\/(png|jpeg|webp);base64,[a-z0-9+/]*={0,2}$/i;
-
-function oneOf<T extends string>(list: readonly T[], value: unknown, fallback: T): T {
-	return list.includes(value as T) ? (value as T) : fallback;
-}
-
-export function parseAppearance(value: string | null): Appearance {
-	let data: Record<string, unknown>;
-	try {
-		data = JSON.parse(value ?? '{}') ?? {};
-	} catch {
-		return { ...defaults };
-	}
-	const image = typeof data.image === 'string' && IMAGE_URL.test(data.image) ? data.image : '';
-	// 'desktop' was briefly a background of its own; it is the switch now, over the default art.
-	const wasDesktop = data.background === 'desktop';
-	let background = oneOf(backgrounds, data.background, defaults.background);
-	// A custom background without its image would be an empty window.
-	if (background === 'custom' && !image) background = defaults.background;
-	return {
-		background,
-		image,
-		seeThrough: canSeeDesktop && (data.seeThrough === true || wasDesktop),
-		seeThroughAmount: clampAmount(data.seeThroughAmount),
-		backdrop: oneOf(backdrops, data.backdrop, defaults.backdrop)
-	};
-}

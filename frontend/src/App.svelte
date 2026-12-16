@@ -22,6 +22,7 @@
 	import { keys } from "$lib/keys.svelte";
 	import { updater } from "$lib/state/updater.svelte";
 	import { keybindings } from "$lib/state/keybindings.svelte";
+	import { settingsFile } from "$lib/state/settings-file.svelte";
 	import LeaderMenu from "$lib/components/workspace/LeaderMenu.svelte";
 	import Bunny from "$lib/components/easter/Bunny.svelte";
 	import { bunny } from "$lib/state/bunny.svelte";
@@ -34,6 +35,8 @@
 	onMount(() => ws.init());
 	onMount(() => updater.start());
 	onMount(() => void keybindings.init());
+	// The window waits for settings.json (or its wait limit) so the first frame has the saved theme and photo.
+	onMount(() => void settingsFile.init());
 
 	// The sidebar pane follows ws.sidebarOpen; dragging it closed writes back through onCollapse.
 	let sidebarPane = $state<ReturnType<typeof Resizable.Pane> | null>(null);
@@ -85,17 +88,18 @@
 <Tooltip.Provider delayDuration={400}>
 	<!-- overflow-clip, not hidden: the art is wider than a small window, and a hidden box can
 	     still be scrolled by focus or scrollIntoView (a Select opening did), shifting the app. -->
+	{#if settingsFile.ready}
 	<div class="app-root relative isolate flex h-screen w-screen flex-col overflow-clip bg-chrome text-sm text-foreground">
-		{#if appearance.background !== "none"}
+		{#if appearance.shownBackground !== "none"}
 			<!-- The art twice: crisp behind the title bar and sidebar, and huge and blurred behind the
 			     whole window, so its light runs on under the panels instead of stopping at an edge. -->
 			<div class="backdrop pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
 				<BackdropArt
-					variant={appearance.background}
+					variant={appearance.shownBackground}
 					class="ambient-art absolute top-0 left-0 h-[640px] w-[1100px]"
 				/>
 				<BackdropArt
-					variant={appearance.background}
+					variant={appearance.shownBackground}
 					class="header-art absolute top-0 left-0 h-[440px] max-h-[65%] w-[560px]"
 				/>
 			</div>
@@ -146,6 +150,7 @@
 		<StatusBar />
 		<LeaderMenu />
 	</div>
+	{/if}
 
 	<HostDialog />
 	<CommandPalette />

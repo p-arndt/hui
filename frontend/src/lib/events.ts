@@ -5,6 +5,7 @@ import type {
   ConnEvent,
   FilesDropped,
   KeybindingsFile,
+  SettingsFile,
   ShellData,
   ShellExit,
   Transfer,
@@ -20,6 +21,7 @@ export const EV = {
   transfer: "transfer:progress",
   filesDropped: "files:dropped",
   keybindings: "keybindings:changed",
+  settings: "settings:changed",
 } as const;
 
 type Unsub = () => void;
@@ -59,4 +61,9 @@ export function b64ToBytes(b64: string): Uint8Array {
 /** keybindings.json was edited outside hui. */
 export function onKeybindings(fn: (e: KeybindingsFile) => void): Unsub {
   return Events.On(EV.keybindings, (ev: { data: KeybindingsFile }) => fn(ev.data));
+}
+
+/** settings.json was edited outside hui. */
+export function onSettings(fn: (e: SettingsFile) => void): Unsub {
+  return Events.On(EV.settings, (ev: { data: SettingsFile }) => fn(ev.data));
 }

@@ -1,0 +1,376 @@
+// The settings dialog as data: which section and group each setting sits in, its words, when it
+// applies, and how it is reset. The controls themselves live in SettingsDialog.svelte, keyed by id.
+import { settings, settingsDefaults, type HostRowField, type ImagePosition, type ImageFit, type CursorStyle, type HostSort, type OpenWith, type Settings, type SidebarStyle, type TerminalStyle } from "$lib/state/settings.svelte";
+import { appearance } from "$lib/state/appearance.svelte";
+import { terminalImage } from "$lib/state/terminal-image.svelte";
+import { canPickBackdrop, canSeeDesktop, defaults as appearanceDefaults, type Appearance, type Art, type Backdrop } from "$lib/appearance";
+
+export type SectionId = "general" | "appearance" | "sidebar" | "terminal" | "server" | "keyboard" | "about";
+
+export const SECTIONS: { value: SectionId; label: string; hint: string; }[] = [
+	{ value: "general", label: "General", hint: "Theme, editing and how hosts open." },
+	{ value: "appearance", label: "Appearance", hint: "The window background and how much of the desktop shows through." },
+	{ value: "sidebar", label: "Sidebar", hint: "The host list: its style, its order and what each row shows." },
+	{ value: "terminal", label: "Terminal", hint: "Font, colours, background image and how the terminal behaves." },
+	{ value: "server", label: "Server", hint: "What runs on the server when you open or follow a file there." },
+	{ value: "keyboard", label: "Keyboard", hint: "Shortcuts and the leader chord." },
+	{ value: "about", label: "About", hint: "Version, updates and the files behind these settings." },
+];
+
+export const ARTS: { value: Art; label: string }[] = [
+	{ value: "aurora", label: "Aurora" },
+	{ value: "dusk", label: "Dusk" },
+	{ value: "contours", label: "Contours" },
+	{ value: "tide", label: "Tide" },
+	{ value: "nebula", label: "Nebula" },
+	{ value: "ember", label: "Ember" },
+];
+export const SIDEBARS: { value: SidebarStyle; label: string }[] = [
+	{ value: "activity", label: "Hosts + open tabs" },
+	{ value: "compact", label: "Hosts only" },
+];
+export const HOST_SORT_OPTIONS: { value: HostSort; label: string }[] = [
+	{ value: "manual", label: "Manual" },
+	{ value: "recent", label: "Recent" },
+	{ value: "alpha", label: "A–Z" },
+];
+export const OPEN_WITH_OPTIONS: { value: OpenWith; label: string }[] = [
+	{ value: "shell", label: "Terminal" },
+	{ value: "files", label: "Files" },
+];
+/** Six choices, some long: a dropdown, not a segmented control. */
+export const HOST_ROW_LABELS: Record<HostRowField, string> = {
+	none: "Nothing",
+	hostname: "Hostname",
+	target: "user@host:port",
+	description: "Description",
+	tags: "Tags",
+	group: "Group",
+};
+export const THEMES = [
+	{ value: "dark", label: "Dark" },
+	{ value: "light", label: "Light" },
+] as const;
+export const TERMINAL_LOOKS: { value: TerminalStyle; label: string }[] = [
+	{ value: "dark", label: "Dark" },
+	{ value: "match", label: "Match app" },
+	{ value: "glass", label: "Glass" },
+];
+export const BACKDROPS: { value: Backdrop; label: string }[] = [
+	{ value: "blur", label: "Blur" },
+	{ value: "acrylic", label: "Acrylic" },
+	{ value: "clear", label: "Clear" },
+];
+export const CURSORS: { value: CursorStyle; label: string }[] = [
+	{ value: "block", label: "Block" },
+	{ value: "bar", label: "Bar" },
+	{ value: "underline", label: "Underline" },
+];
+/** Common coding fonts; the field takes any font installed on this machine. */
+export const FONTS = [
+	{ value: "Atkinson Hyperlegible Mono", hint: "built in" },
+	{ value: "Cascadia Code", hint: "Windows" },
+	{ value: "Cascadia Mono", hint: "no ligatures" },
+	{ value: "Consolas", hint: "Windows" },
+	{ value: "JetBrains Mono" },
+	{ value: "Fira Code" },
+	{ value: "Iosevka" },
+	{ value: "Hack" },
+	{ value: "Source Code Pro" },
+	{ value: "SF Mono", hint: "macOS" },
+	{ value: "Menlo", hint: "macOS" },
+];
+export const FITS: { value: ImageFit; label: string }[] = [
+	{ value: "cover", label: "Fill" },
+	{ value: "contain", label: "Fit" },
+	{ value: "stretch", label: "Stretch" },
+	{ value: "tile", label: "Tile" },
+];
+export const POSITION_LABELS: Record<ImagePosition, string> = {
+	center: "Center",
+	top: "Top",
+	bottom: "Bottom",
+	left: "Left",
+	right: "Right",
+};
+/** The usual terminal editors; any other command can still be typed. */
+export const EDITORS = [
+	{ value: "vim", hint: "Vim" },
+	{ value: "nvim", hint: "Neovim" },
+	{ value: "nano", hint: "simple" },
+	{ value: "hx", hint: "Helix" },
+	{ value: "micro", hint: "desktop-style keys" },
+	{ value: "emacs -nw", hint: "Emacs" },
+	{ value: "vi", hint: "on every server" },
+];
+/** Ways to follow a growing file; any other command can still be typed. */
+export const FOLLOWERS = [
+	{ value: "tail -n 200 -F", hint: "live, survives log rotation" },
+	{ value: "less +F", hint: "Ctrl+C to scroll and search, F to follow" },
+	{ value: "tail -f", hint: "plain" },
+];
+
+/** One setting's row: where it sits, its words, when it applies, and how it goes back to default. */
+export interface SettingDef {
+	/** Names the control in SettingsDialog.svelte, and the row in search. */
+	id: string;
+	section: SectionId;
+	/** The heading of the card the row sits in on its page. */
+	group: string;
+	title: string;
+	hint?: string;
+	/** The control's element id, for the title's for=. */
+	forId?: string;
+	/** The control takes the full width under the title (the background tiles). */
+	stacked?: boolean;
+	/** Shown only while this holds (SET-10); a row without it always shows. */
+	visible?: () => boolean;
+	/** The row this one needs. Stands in for this row in search while this row is hidden. */
+	dependsOn?: string;
+	isModified: () => boolean;
+	reset: () => void;
+}
+
+/** The keys settings.reset takes: the plain settings, not shortcuts or the per-host map. */
+type ResettableKey = Parameters<typeof settings.reset>[0] & keyof Settings;
+
+function fromSettings<K extends ResettableKey>(key: K) {
+	return {
+		isModified: () => settings[key] !== settingsDefaults[key],
+		reset: () => settings.reset(key),
+	};
+}
+
+function fromAppearance<K extends keyof Appearance>(key: K) {
+	return {
+		isModified: () => appearance[key] !== appearanceDefaults[key],
+		reset: () => appearance.set({ [key]: appearanceDefaults[key] } as Partial<Appearance>),
+	};
+}
+
+const hasTerminalImage = () => !!terminalImage.image;
+
+/** Every setting, in the order the pages and search results show them. */
+export const SETTINGS: SettingDef[] = [
+	// General
+	{ id: "theme", section: "general", group: "Interface", title: "Theme", hint: "Light or dark chrome.", ...fromSettings("theme") },
+	{
+		id: "vimMode",
+		section: "general",
+		group: "Editing",
+		title: "Vim mode",
+		hint: "Vim in the editor (:w saves) and j k h l, gg G, Ctrl+D/U in the file tree and host list. Off: the editor edits like any other, lists use the arrow keys.",
+		forId: "setting-vimMode",
+		...fromSettings("vimMode"),
+	},
+	{
+		id: "autoSave",
+		section: "general",
+		group: "Editing",
+		title: "Auto save",
+		hint: "Saves a file a second after you stop typing.",
+		forId: "setting-autoSave",
+		...fromSettings("autoSave"),
+	},
+	{
+		id: "openWith",
+		section: "general",
+		group: "Hosts",
+		title: "Open hosts with",
+		hint: "What Enter or a double-click on a host opens; Ctrl+Enter opens the other. A host can choose its own under Edit → Advanced.",
+		...fromSettings("openWith"),
+	},
+
+	// Appearance
+	{
+		id: "background",
+		section: "appearance",
+		group: "Background",
+		title: "Background",
+		hint: "Art, a photo of your own or none. The accent colour follows it.",
+		stacked: true,
+		...fromAppearance("background"),
+	},
+	{
+		id: "seeThrough",
+		section: "appearance",
+		group: "Transparency",
+		title: "See the desktop",
+		hint: "The desktop shows through the window, blurred, under the background.",
+		visible: () => canSeeDesktop,
+		forId: "setting-seeThrough",
+		...fromAppearance("seeThrough"),
+	},
+	{
+		id: "seeThroughAmount",
+		section: "appearance",
+		group: "Transparency",
+		title: "Window transparency",
+		hint: "How much of the desktop shows through the window, its panels and the terminal.",
+		visible: () => canSeeDesktop && appearance.seeThrough,
+		dependsOn: "seeThrough",
+		...fromAppearance("seeThroughAmount"),
+	},
+	{
+		id: "backdrop",
+		section: "appearance",
+		group: "Transparency",
+		title: "Desktop",
+		hint: "Blur keeps the desktop's colours, Acrylic is Windows' frosted grey, Clear shows it sharp.",
+		visible: () => canSeeDesktop && canPickBackdrop && appearance.seeThrough,
+		dependsOn: "seeThrough",
+		...fromAppearance("backdrop"),
+	},
+
+	// Sidebar
+	{ id: "sidebarStyle", section: "sidebar", group: "Sidebar", title: "Sidebar", hint: "Show the open tabs above the host list.", ...fromSettings("sidebarStyle") },
+	{ id: "hostSort", section: "sidebar", group: "Host list", title: "Host order", hint: "Manual keeps the order you drag hosts and folders into. Dragging switches to it.", ...fromSettings("hostSort") },
+	{
+		id: "hostRowSide",
+		section: "sidebar",
+		group: "Host rows",
+		title: "Host row: right side",
+		hint: "Shown dim next to the host's name.",
+		forId: "setting-hostRowSide",
+		...fromSettings("hostRowSide"),
+	},
+	{
+		id: "hostRowSecond",
+		section: "sidebar",
+		group: "Host rows",
+		title: "Host row: second line",
+		hint: "A smaller line under the name. Hosts without that field stay one line.",
+		forId: "setting-hostRowSecond",
+		...fromSettings("hostRowSecond"),
+	},
+
+	// Terminal: text and cursor
+	{ id: "fontFamily", section: "terminal", group: "Text and cursor", title: "Font", hint: "Any monospaced font installed on this computer.", forId: "terminal-font", ...fromSettings("fontFamily") },
+	{ id: "fontSize", section: "terminal", group: "Text and cursor", title: "Font size", ...fromSettings("fontSize") },
+	{ id: "lineHeight", section: "terminal", group: "Text and cursor", title: "Line height", hint: "Space between rows, as a multiple of the font size.", ...fromSettings("lineHeight") },
+	{ id: "letterSpacing", section: "terminal", group: "Text and cursor", title: "Letter spacing", ...fromSettings("letterSpacing") },
+	{ id: "cursorStyle", section: "terminal", group: "Text and cursor", title: "Cursor", ...fromSettings("cursorStyle") },
+	{ id: "cursorBlink", section: "terminal", group: "Text and cursor", title: "Blink cursor", forId: "setting-cursorBlink", ...fromSettings("cursorBlink") },
+
+	// Terminal: colours and padding
+	{
+		id: "terminalStyle",
+		section: "terminal",
+		group: "Colours and padding",
+		title: "Style",
+		hint: "Dark always, follow the app, or Glass: the window's background shows through.",
+		...fromSettings("terminalStyle"),
+	},
+	{
+		id: "glassTransparency",
+		section: "terminal",
+		group: "Colours and padding",
+		title: "Glass transparency",
+		hint: "How much of the background shows through the terminal.",
+		visible: () => settings.terminalStyle === "glass",
+		dependsOn: "terminalStyle",
+		...fromSettings("glassTransparency"),
+	},
+	{
+		id: "colorScheme",
+		section: "terminal",
+		group: "Colours and padding",
+		title: "Colour scheme",
+		hint: "hui follows the style above. A scheme brings its own colours and background, unless the style is Glass.",
+		forId: "terminal-scheme",
+		...fromSettings("colorScheme"),
+	},
+	{ id: "paddingX", section: "terminal", group: "Colours and padding", title: "Padding left and right", ...fromSettings("paddingX") },
+	{ id: "paddingY", section: "terminal", group: "Colours and padding", title: "Padding top and bottom", ...fromSettings("paddingY") },
+
+	// Terminal: background image
+	{
+		id: "terminalImage",
+		section: "terminal",
+		group: "Background image",
+		title: "Background image",
+		hint: "Shown behind the text, over the terminal's background.",
+		isModified: hasTerminalImage,
+		reset: () => terminalImage.clear(),
+	},
+	{ id: "imageOpacity", section: "terminal", group: "Background image", title: "Image opacity", visible: hasTerminalImage, dependsOn: "terminalImage", ...fromSettings("imageOpacity") },
+	{ id: "imageFit", section: "terminal", group: "Background image", title: "Image fit", visible: hasTerminalImage, dependsOn: "terminalImage", ...fromSettings("imageFit") },
+	{
+		id: "imagePosition",
+		section: "terminal",
+		group: "Background image",
+		title: "Image position",
+		hint: "Where the image sits when it does not fill the terminal.",
+		forId: "terminal-image-position",
+		visible: hasTerminalImage,
+		dependsOn: "terminalImage",
+		...fromSettings("imagePosition"),
+	},
+
+	// Terminal: behaviour
+	{ id: "copyOnSelect", section: "terminal", group: "Behaviour", title: "Copy on select", hint: "Selecting text copies it, no Ctrl+C needed.", forId: "setting-copyOnSelect", ...fromSettings("copyOnSelect") },
+	{
+		id: "hideMouseWhileTyping",
+		section: "terminal",
+		group: "Behaviour",
+		title: "Hide mouse while typing",
+		hint: "The pointer comes back when you move the mouse.",
+		forId: "setting-hideMouse",
+		...fromSettings("hideMouseWhileTyping"),
+	},
+	{
+		id: "pasteProtection",
+		section: "terminal",
+		group: "Behaviour",
+		title: "Ask before pasting several lines",
+		hint: "Only when the shell would run each line on its own (no bracketed paste).",
+		forId: "setting-pasteProtection",
+		...fromSettings("pasteProtection"),
+	},
+	{ id: "scrollSpeed", section: "terminal", group: "Behaviour", title: "Scroll speed", ...fromSettings("scrollSpeed") },
+	{ id: "scrollback", section: "terminal", group: "Behaviour", title: "Scrollback", hint: "Lines kept per terminal, 500 to 100 000.", forId: "terminal-scrollback", ...fromSettings("scrollback") },
+
+	// Server
+	{
+		id: "editor",
+		section: "server",
+		group: "On the server",
+		title: "Remote editor",
+		hint: "Runs on the server when you open a file there. Pick one or type your own command.",
+		forId: "terminal-editor",
+		...fromSettings("editor"),
+	},
+	{
+		id: "followCommand",
+		section: "server",
+		group: "On the server",
+		title: "Follow command",
+		hint: "Runs on the server when you follow a file, e.g. a log. The path is added at the end.",
+		forId: "terminal-follow",
+		...fromSettings("followCommand"),
+	},
+];
+
+/** The rows of a section, in order, whether or not they apply right now. */
+export function rowsIn(section: SectionId): SettingDef[] {
+	return SETTINGS.filter((r) => r.section === section);
+}
+
+export function isVisible(r: SettingDef): boolean {
+	return r.visible?.() !== false;
+}
+
+/**
+ * The row a search hit shows: itself when it applies, else the setting it depends on (SET-10),
+ * else nothing (a setting that is not on this platform at all).
+ */
+export function shownFor(r: SettingDef): SettingDef | undefined {
+	if (isVisible(r)) return r;
+	const parent = SETTINGS.find((x) => x.id === r.dependsOn);
+	return parent && isVisible(parent) ? parent : undefined;
+}
+
+/** Case-insensitive substring of the title or the hint. */
+export function matches(r: SettingDef, needle: string): boolean {
+	return r.title.toLowerCase().includes(needle) || (r.hint ?? "").toLowerCase().includes(needle);
+}
