@@ -267,6 +267,7 @@ class Workspace {
   async reloadHosts(): Promise<void> {
     try {
       this.hosts = (await HostService.List()) ?? [];
+      settings.pruneHostOpenWith(this.hosts.map((h) => h.alias));
     } catch (e) {
       toast.error("Could not load hosts", { description: errMsg(e) });
     } finally {
@@ -283,13 +284,19 @@ class Workspace {
   /** Saves a host and reloads. Errors propagate so the host dialog can show them inline. */
   async saveHost(h: Host, originalAlias: string): Promise<void> {
     await HostService.Save(h, originalAlias);
-    if (originalAlias && originalAlias !== h.alias && this.selected === originalAlias) this.selected = h.alias;
+    if (originalAlias && originalAlias !== h.alias) {
+      if (this.selected === originalAlias) this.selected = h.alias;
+      // The per-host "open with" lives in hui's settings, keyed by alias: it follows the rename.
+      const own = settings.hostOpenWith[originalAlias];
+      if (own) settings.setHostOpenWith(h.alias, own, originalAlias);
+    }
     await this.reloadHosts();
   }
 
   async deleteHost(alias: string): Promise<void> {
     try {
       await HostService.Delete(alias);
+      settings.setHostOpenWith(alias, undefined);
       if (this.selected === alias) this.selected = null;
       await this.reloadHosts();
       toast.success(`Deleted ${alias}`);
@@ -489,6 +496,15 @@ class Workspace {
     const fi = flat.findIndex((t) => t.id === prev);
     flat.splice(fi < 0 ? flat.length : fi + 1, 0, tab);
     this.tabs = flat;
+  }
+
+  /**
+   * Opens alias the way it is set to open (settings.openWithFor): a new shell or its files.
+   * other opens the one it is not set to, so both stay one key away.
+   */
+  open(alias: string, other = false): Promise<void> {
+    const files = (settings.openWithFor(alias) === "files") !== other;
+    return files ? this.openFiles(alias) : this.openShell(alias);
   }
 
   /**

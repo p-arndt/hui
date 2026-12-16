@@ -17,7 +17,7 @@
 
 	/** What the keys do in each zone. List hints only apply with vim keys on. */
 	const HINT: Record<NonNullable<Zone>, string> = {
-		hosts: "j k move · Enter shell · l open · / filter",
+		hosts: "j k move · Enter open · l go to tab · / filter",
 		files: "j k move · h l fold · Enter edit · F2 rename",
 		editor: "Ctrl+S save",
 		terminal: "Esc Esc hosts",

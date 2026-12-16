@@ -140,7 +140,8 @@ line tools.
 
 1. Start hui. The host list has the keyboard: if you already use hop, your hosts are there.
    If not, **Import ~/.ssh/config** or **New host**.
-2. `j` / `k` to a host, `Enter`. A shell opens in a tab. Type.
+2. `j` / `k` to a host, `Enter`. A shell opens in a tab (or the files, if you set it to:
+   Settings → *Open hosts with*, or per host under Edit → Advanced). Type.
 3. `Esc` `Esc` takes you back to the hosts; `Ctrl+Shift+F` opens the server's files, at the
    directory the shell is standing in.
 4. Click a file to edit it, `Ctrl+S` to save it on the server.
@@ -233,8 +234,8 @@ The arrow keys always work. `j` `k` `l` `h`, `gg` `G` and `Ctrl+D` `Ctrl+U` need
 | --- | --- | --- |
 | `j` `k` · `↓` `↑` | move | move |
 | `gg` `G` · `Ctrl+D` `Ctrl+U` | first / last · half a page | first / last · half a page |
-| `l` | open the host's tab, or a shell | open a folder |
-| `Enter` | a new shell | fold a folder · open a file in `vim` on the server |
+| `l` | open the host's tab, or open the host | open a folder |
+| `Enter` · `Ctrl+Enter` | open the host (shell or files, as set) · the other one | fold a folder · open a file in `vim` on the server |
 | click a file | | edit it in the built-in editor |
 | `h` | | fold, or jump to the parent |
 | `/` · `Esc` | filter · back to the tab | · back to the hosts |

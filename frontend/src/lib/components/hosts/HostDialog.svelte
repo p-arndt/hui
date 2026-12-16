@@ -8,6 +8,8 @@
 	import { Input } from "$lib/components/ui/input";
 	import * as FieldUI from "$lib/components/ui/field";
 	import Disclosure from "$lib/components/common/Disclosure.svelte";
+	import Segmented from "$lib/components/common/Segmented.svelte";
+	import { settings, type OpenWith } from "$lib/state/settings.svelte";
 	import { cn } from "$lib/utils.js";
 	import LoaderIcon from "@lucide/svelte/icons/loader-circle";
 
@@ -63,6 +65,13 @@
 	let submitError = $state("");
 	let busy = $state(false);
 	let advancedOpen = $state(false);
+	/** This host's own "open with", kept in hui's settings rather than with the host. */
+	let openWith = $state<OpenWith | "default">("default");
+	const OPEN_WITH_OPTIONS = $derived<{ value: OpenWith | "default"; label: string }[]>([
+		{ value: "default", label: `Default (${settings.openWith === "files" ? "Files" : "Terminal"})` },
+		{ value: "shell", label: "Terminal" },
+		{ value: "files", label: "Files" },
+	]);
 
 	const editingAlias = $derived(ws.editing?.alias ?? "");
 	const isEdit = $derived(ws.editing !== null);
@@ -76,7 +85,8 @@
 			submitted = false;
 			submitError = "";
 			busy = false;
-			advancedOpen = Boolean(h && (h.defaultDir || h.startupCommand || h.group || h.tags?.length || h.proxyJump || h.proxyCommand));
+			openWith = (h && settings.hostOpenWith[h.alias]) || "default";
+			advancedOpen = Boolean(h && (openWith !== "default" || h.defaultDir || h.startupCommand || h.group || h.tags?.length || h.proxyJump || h.proxyCommand));
 		});
 	});
 
@@ -138,6 +148,7 @@
 		busy = true;
 		try {
 			await ws.saveHost(h, editingAlias);
+			settings.setHostOpenWith(alias, openWith === "default" ? undefined : openWith);
 			ws.hostDialogOpen = false;
 			toast.success(`Saved ${alias}`);
 		} catch (err) {
@@ -220,6 +231,11 @@
 				<Disclosure bind:open={advancedOpen}>
 					{#snippet label()}Advanced{/snippet}
 					<div class="grid grid-cols-2 gap-3 pt-3">
+						<FieldUI.Field class="col-span-2 gap-1.5">
+							<FieldUI.Label class="text-xs font-normal text-muted-foreground">Open with</FieldUI.Label>
+							<Segmented label="Open with" options={OPEN_WITH_OPTIONS} value={openWith} onchange={(v) => (openWith = v)} />
+							<FieldUI.Description class="text-[11px]">What Enter or a double-click on this host opens; Ctrl+Enter opens the other.</FieldUI.Description>
+						</FieldUI.Field>
 						{@render field("defaultDir", "Default directory", { placeholder: "/srv/app", wide: true })}
 						{@render field("startupCommand", "Startup command", {
 							placeholder: "tmux new -A -s main",

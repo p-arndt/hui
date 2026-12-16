@@ -727,12 +727,12 @@
 				} else if (m === "in" && tabCursor) {
 					enterTab(tabCursor);
 				} else if (m === "in" && ws.selected) {
-					// l: go to this host's open tab if there is one, otherwise open a shell.
+					// l: go to this host's open tab if there is one, otherwise open the host.
 					const open = ws.tabs.find((t) => t.alias === ws.selected);
 					if (open) {
 						ws.activate(open.id);
 						focusContent();
-					} else void ws.openShell(ws.selected);
+					} else void ws.open(ws.selected);
 				}
 				return;
 			}
@@ -742,8 +742,7 @@
 			const alias = ws.selected;
 			if (!alias) return;
 			e.preventDefault();
-			if (e.ctrlKey || e.metaKey) void ws.openFiles(alias);
-			else void ws.openShell(alias);
+			void ws.open(alias, e.ctrlKey || e.metaKey);
 			return;
 		}
 		if (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) {
@@ -963,7 +962,7 @@
 										ws.select(h.alias);
 										listEl?.focus();
 									}}
-									ondblclick={() => void ws.openShell(h.alias)}
+									ondblclick={() => void ws.open(h.alias)}
 									oncontextmenu={(e) => {
 										e.preventDefault();
 										ws.select(h.alias);

@@ -54,7 +54,7 @@
 								"group flex h-10 items-center gap-3 rounded-lg px-3 text-left transition-colors duration-(--dur-micro) hover:bg-foreground/[0.05]",
 								selected && "bg-foreground/[0.06]",
 							)}
-							onclick={() => void ws.openShell(h.alias)}
+							onclick={() => void ws.open(h.alias)}
 						>
 							<StatusDot status={ws.statuses[h.alias]} class={cn(!ws.statuses[h.alias] && "opacity-50")} />
 							<span class="truncate text-[13px] font-medium text-foreground">{h.alias}</span>
