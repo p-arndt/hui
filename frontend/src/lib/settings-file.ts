@@ -42,6 +42,24 @@ export const HOST_SORTS: HostSort[] = ["manual", "recent", "alpha"];
 export type OpenWith = "shell" | "files";
 export const OPEN_WITHS: OpenWith[] = ["shell", "files"];
 
+/** hui's own extras for one saved port forward: hop's store keeps only the forward itself. */
+export interface TunnelMeta {
+  /** Shown instead of the ports, e.g. "Postgres". */
+  name?: string;
+  /** Start this forward whenever the host's connection comes up. */
+  autoStart?: boolean;
+}
+/**
+ * Identifies a saved forward across restarts: hop numbers forwards per process, but a host never
+ * has two forwards of one kind on the same listener.
+ */
+export function tunnelKey(f: { kind: string; bindHost: string; bindPort: number }): string {
+  return `${f.kind}:${f.bindHost}:${f.bindPort}`;
+}
+
+/** Per host alias, per listener key (tunnelKey: "local:127.0.0.1:5433"). */
+export type TunnelMetaMap = Record<string, Record<string, TunnelMeta>>;
+
 /** dark: graphite whatever the chrome; match: follows light/dark and the backdrop's tint;
  *  glass: like match, but the backdrop shows through. */
 export type TerminalStyle = "dark" | "match" | "glass";
@@ -93,6 +111,8 @@ export interface Settings {
   openWith: OpenWith;
   /** Per-host overrides of openWith, by alias; a host missing here follows openWith. */
   hostOpenWith: Record<string, OpenWith>;
+  /** Names and start-on-connect of saved tunnels, by alias and listener. */
+  tunnelMeta: TunnelMetaMap;
   /** Save files in the built-in editor shortly after typing stops. */
   autoSave: boolean;
   /** How much a glass terminal lets the background through, 0 to GLASS_MAX percent. */
@@ -142,6 +162,7 @@ export const settingsDefaults: Settings = {
   hostSort: "alpha",
   openWith: "shell",
   hostOpenWith: {},
+  tunnelMeta: {},
   autoSave: false,
   glassTransparency: 70,
   fontFamily: "",
@@ -256,6 +277,32 @@ const hostOpenWithRule: Rule<"hostOpenWith"> = (v, warn) => {
   return out;
 };
 
+/** Keeps alias -> listener -> { name, autoStart } entries; anything else is reported and dropped. */
+const tunnelMetaRule: Rule<"tunnelMeta"> = (v, warn) => {
+  const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
+  if (!isObj(v)) throw new Error('expected an object like { "alias": { "local:127.0.0.1:5433": { "name": "Postgres" } } }');
+  const out: TunnelMetaMap = {};
+  for (const [alias, byKey] of Object.entries(v)) {
+    if (!isObj(byKey)) {
+      warn(`tunnelMeta.${alias}: expected an object`);
+      continue;
+    }
+    for (const [key, m] of Object.entries(byKey)) {
+      if (!isObj(m)) {
+        warn(`tunnelMeta.${alias}.${key}: expected an object`);
+        continue;
+      }
+      const meta: TunnelMeta = {};
+      if (typeof m.name === "string" && m.name.trim()) meta.name = m.name.trim();
+      else if (m.name !== undefined && m.name !== "") warn(`tunnelMeta.${alias}.${key}.name: expected text`);
+      if (m.autoStart === true) meta.autoStart = true;
+      else if (m.autoStart !== undefined && m.autoStart !== false) warn(`tunnelMeta.${alias}.${key}.autoStart: expected true or false`);
+      if (meta.name || meta.autoStart) (out[alias] ??= {})[key] = meta;
+    }
+  }
+  return out;
+};
+
 const rules: { [K in keyof FileSettings]-?: Rule<K> } = {
   fontSize: num(9, 24),
   cursorStyle: oneOf(CURSOR_STYLES),
@@ -272,6 +319,7 @@ const rules: { [K in keyof FileSettings]-?: Rule<K> } = {
   hostSort: oneOf(HOST_SORTS),
   openWith: oneOf(OPEN_WITHS),
   hostOpenWith: hostOpenWithRule,
+  tunnelMeta: tunnelMetaRule,
   autoSave: bool,
   glassTransparency: num(0, GLASS_MAX, true),
   fontFamily: (v) => {

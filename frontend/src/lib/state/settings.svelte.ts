@@ -11,6 +11,8 @@ import {
   type ImageFit,
   type ImagePosition,
   type OpenWith,
+  type TunnelMeta,
+  type TunnelMetaMap,
   type Settings,
   type SettingValues,
   type ShortcutOverrides,
@@ -93,6 +95,7 @@ class SettingsState implements Settings {
   hostSort = $state<HostSort>(settingsDefaults.hostSort);
   openWith = $state<OpenWith>(settingsDefaults.openWith);
   hostOpenWith = $state<Record<string, OpenWith>>({});
+  tunnelMeta = $state<TunnelMetaMap>({});
   autoSave = $state(settingsDefaults.autoSave);
   glassTransparency = $state(settingsDefaults.glassTransparency);
   fontFamily = $state(settingsDefaults.fontFamily);
@@ -165,6 +168,51 @@ class SettingsState implements Settings {
     const next = { ...this.hostOpenWith };
     for (const a of stale) delete next[a];
     this.set({ hostOpenWith: next });
+  }
+
+  /** alias's extras for the forward with listener key (see tunnelKey); empty when it has none. */
+  tunnelMetaFor(alias: string, key: string): TunnelMeta {
+    return this.tunnelMeta[alias]?.[key] ?? {};
+  }
+
+  /**
+   * Sets the extras of one forward. fromKey is its listener before an edit (the entry moves);
+   * empty meta drops the entry.
+   */
+  setTunnelMeta(alias: string, key: string, meta: TunnelMeta, fromKey = key): void {
+    const clean: TunnelMeta = {};
+    if (meta.name?.trim()) clean.name = meta.name.trim();
+    if (meta.autoStart) clean.autoStart = true;
+    const cur = this.tunnelMeta[alias] ?? {};
+    const old = cur[key];
+    if (fromKey === key && (old?.name ?? "") === (clean.name ?? "") && !!old?.autoStart === !!clean.autoStart) return;
+    const forHost = { ...cur };
+    delete forHost[fromKey];
+    if (clean.name || clean.autoStart) forHost[key] = clean;
+    const next = { ...this.tunnelMeta };
+    if (Object.keys(forHost).length) next[alias] = forHost;
+    else delete next[alias];
+    this.set({ tunnelMeta: next });
+  }
+
+  /** Moves a host's tunnel extras to its new alias, or drops them (to undefined) when it is deleted. */
+  moveTunnelMeta(from: string, to: string | undefined): void {
+    const own = this.tunnelMeta[from];
+    if (!own || from === to) return;
+    const next = { ...this.tunnelMeta };
+    delete next[from];
+    if (to) next[to] = own;
+    this.set({ tunnelMeta: next });
+  }
+
+  /** Drops the extras of hosts that no longer exist, like pruneHostOpenWith. */
+  pruneTunnelMeta(aliases: Iterable<string>): void {
+    const live = new Set(aliases);
+    const stale = Object.keys(this.tunnelMeta).filter((a) => !live.has(a));
+    if (!stale.length) return;
+    const next = { ...this.tunnelMeta };
+    for (const a of stale) delete next[a];
+    this.set({ tunnelMeta: next });
   }
 
   apply(root: HTMLElement): void {
