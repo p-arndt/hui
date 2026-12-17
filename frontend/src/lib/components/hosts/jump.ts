@@ -13,10 +13,17 @@ export function jumpHostName(v: string): string {
 	return v;
 }
 
+/** folder's own jump host, "" for none. Own keys only: a folder named "constructor" must not
+ *  find Object.prototype's. */
+export function folderJump(jumps: Record<string, string>, folder: string): string {
+	const key = folder.trim();
+	return (key && Object.hasOwn(jumps, key) && jumps[key]) || "";
+}
+
 /** The jump host folder lends a host with this alias and host name; "" when there is none or the
  *  host is that jump host itself. */
 export function folderJumpFor(jumps: Record<string, string>, folder: string, alias: string, hostName: string): string {
-	const jump = (folder.trim() && jumps[folder.trim()]) || "";
+	const jump = folderJump(jumps, folder);
 	if (!jump) return "";
 	const name = jumpHostName(jump).toLowerCase();
 	if (name === alias.trim().toLowerCase() || name === hostName.trim().toLowerCase()) return "";

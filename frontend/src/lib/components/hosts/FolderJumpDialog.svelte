@@ -8,13 +8,13 @@
 	import { Input } from "$lib/components/ui/input";
 	import * as FieldUI from "$lib/components/ui/field";
 	import LoaderIcon from "@lucide/svelte/icons/loader-circle";
-	import { jumpProblem } from "./jump";
+	import { folderJump, jumpProblem } from "./jump";
 
 	let { folder = $bindable() }: { folder: string | null } = $props();
 
 	let value = $state("");
 	let busy = $state(false);
-	const current = $derived(folder ? (ws.folderJumps[folder] ?? "") : "");
+	const current = $derived(folder ? folderJump(ws.folderJumps, folder) : "");
 	const problem = $derived(jumpProblem(value));
 	const invalid = $derived(problem !== "");
 

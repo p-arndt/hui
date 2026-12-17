@@ -2,11 +2,13 @@ import type { Host } from "$bindings/hui/services/models";
 
 /** Greedy case-insensitive subsequence match. Returns matched indices in `text`, or null. */
 export function subsequence(text: string, q: string): number[] | null {
-  const lower = text.toLowerCase();
+  q = q.toLowerCase();
   const out: number[] = [];
   let i = 0;
-  for (let j = 0; j < lower.length && i < q.length; j++) {
-    if (lower[j] === q[i]) {
+  // Character by character on the original text: lowercasing the whole string can change its
+  // length ("İ" becomes two code units) and shift every index after it.
+  for (let j = 0; j < text.length && i < q.length; j++) {
+    if (text[j].toLowerCase() === q[i]) {
       out.push(j);
       i++;
     }

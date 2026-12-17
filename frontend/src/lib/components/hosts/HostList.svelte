@@ -36,6 +36,7 @@
 	import TrashIcon from "@lucide/svelte/icons/trash";
 	import RouteIcon from "@lucide/svelte/icons/route";
 	import FolderJumpDialog from "./FolderJumpDialog.svelte";
+	import { folderJump } from "./jump";
 	import ColorMenu from "$lib/components/common/ColorMenu.svelte";
 	import { tabColorLabel, tabColorValue } from "$lib/tab-colors";
 	import { focusContent, vimMotion } from "$lib/keys.svelte";
@@ -979,11 +980,12 @@
 									title="Tab colour of this folder: {tabColorLabel(settings.folderColor[s.folder])}"
 								></span>
 							{/if}
-							{#if s.folder && ws.folderJumps[s.folder]}
+							{#if s.folder && folderJump(ws.folderJumps, s.folder)}
+								{@const jump = folderJump(ws.folderJumps, s.folder)}
 								<span
 									class="measured min-w-0 truncate text-[10px] font-normal tracking-normal normal-case text-muted-foreground/60"
-									title="Hosts in this folder connect through {ws.folderJumps[s.folder]} unless they set their own ProxyJump"
-								>via {ws.folderJumps[s.folder]}</span>
+									title="Hosts in this folder connect through {jump} unless they set their own ProxyJump"
+								>via {jump}</span>
 							{/if}
 							<span class="measured ml-auto text-[10px] font-normal tabular-nums normal-case text-muted-foreground/60">{s.items.length}</span>
 						{/snippet}
