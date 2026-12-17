@@ -136,9 +136,33 @@
 	const dragHost = $derived(drag?.started && drag.kind === "host" ? { alias: drag.id, pinned: drag.pinned } : null);
 	const dragFolder = $derived(drag?.started && drag.kind === "folder" ? drag.id : null);
 
+	/** Hosts with open tabs: in the activity style they sit in the Open block on top and leave
+	 *  their section meanwhile, so no host shows twice. A filter still finds them in place. */
+	const hidden = $derived(
+		settings.sidebarStyle === "activity" && !filtering ? new Set(ws.tabs.map((t) => t.alias)) : new Set<string>(),
+	);
+
+	/** list (the shown hosts of s, in their new order) with the hidden hosts put back in their
+	 *  old places, so saving an order never drops or moves an open host. */
+	function withHidden(s: Section, list: string[]): string[] {
+		const all = ws.hosts
+			.filter((h) => (s.pinned ? h.pinned : !h.pinned && (h.group ?? "").trim() === s.folder))
+			.sort((a, b) => byMode(a, b, s.pinned))
+			.map((h) => h.alias);
+		if (!all.some((a) => hidden.has(a))) return list;
+		const rest = [...list];
+		const out: string[] = [];
+		for (const a of all) {
+			if (hidden.has(a)) out.push(a);
+			else if (rest.length) out.push(rest.shift()!);
+		}
+		return [...out, ...rest];
+	}
+
 	const baseSections = $derived.by<Section[]>(() => {
 		const ranked: { host: Host; m: Match }[] = [];
 		for (const host of ws.hosts) {
+			if (hidden.has(host.alias)) continue;
 			const m = matchHost(host, q);
 			if (m) ranked.push({ host, m });
 		}
@@ -235,9 +259,10 @@
 	/** The whole list as shown, to keep as the manual order when leaving another sort (FOLD-34). */
 	function screenOrder(): { folders: string[]; pinned: string[]; groups: Record<string, string[]> } {
 		const groups: Record<string, string[]> = {};
-		let pinned: string[] = [];
+		// Pinned is gone from sections when all its hosts are open; it still keeps their order.
+		let pinned = withHidden({ key: "pinned", title: "Pinned", pinned: true, folder: null, items: [] }, []);
 		for (const s of sections) {
-			const aliases = s.items.map((i) => i.host.alias);
+			const aliases = withHidden(s, s.items.map((i) => i.host.alias));
 			if (s.pinned) pinned = aliases;
 			else if (s.folder !== null) groups[s.folder] = aliases;
 		}
@@ -269,6 +294,7 @@
 	async function saveSection(s: Section, list: string[]) {
 		const before = baseSections.find((x) => x.key === s.key)?.items.map((i) => i.host.alias) ?? [];
 		if (same(before, list)) return;
+		list = withHidden(s, list);
 		if (s.pinned) await saveOrder({ pinned: list });
 		else if (s.folder !== null) await saveOrder({ group: [s.folder, list] });
 	}
