@@ -3,7 +3,7 @@ module hui
 go 1.26.4
 
 require (
-	github.com/p-arndt/hop v0.17.0
+	github.com/p-arndt/hop v0.18.0
 	github.com/p-arndt/selfupdate v0.2.0
 	github.com/wailsapp/wails/v3 v3.1.0
 	golang.org/x/crypto v0.62.0
