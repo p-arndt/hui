@@ -1,0 +1,315 @@
+/* OS/2 theme: the light chrome in the look of OS/2 Warp 4. Grey window faces with one-pixel
+ * bevels, a navy title bar, white sunken work areas, square corners, a dotted focus rectangle,
+ * and no art, glass or soft shadows. Switched on by data-os2 on <html> (settings.apply).
+ *
+ * The art and glass rules in app.css set the same tokens with long selectors; the never-matching
+ * id in :not() lifts these above all of them without !important. */
+
+:root[data-os2]:not(.dark, #os2-never) {
+	color-scheme: light;
+
+	--os2-face: #cccccc;
+	--os2-light: #ffffff;
+	--os2-shade: #808080;
+	--os2-dark: #404040;
+	--os2-title: #000080;
+	--os2-desk: #008080;
+
+	--color-paper: var(--os2-face);
+	--color-paper-2: var(--os2-face);
+	--color-paper-3: #ffffff;
+	--color-hover: rgb(0 0 0 / 0.08);
+	--color-hover-solid: #bdbdbd;
+
+	--color-ink: #000000;
+	--color-ink-2: #1a1a1a;
+	--color-muted: #3c3c3c;
+	--color-rule: var(--os2-shade);
+	--color-rule-2: var(--os2-shade);
+	--color-field-edge: var(--os2-shade);
+
+	--color-action: var(--os2-face);
+	--color-action-ink: #000000;
+
+	--color-accent: var(--os2-title);
+	--color-accent-ink: #ffffff;
+	--color-accent-text: var(--os2-title);
+	--color-accent-soft: #c4cae6;
+	--color-focus: #000000;
+
+	--color-cool: var(--os2-title);
+	--color-cool-soft: #d4d8ee;
+	--color-ok: #007000;
+	--color-ok-soft: #d2e8d2;
+	--color-warn: #806000;
+	--color-bad: #b00000;
+	--color-bad-soft: #f0d0d0;
+	--color-bad-fill: #b00000;
+	--color-scrim: rgb(0 0 0 / 0.25);
+
+	--syntax-keyword: #000080;
+	--syntax-string: #007000;
+	--syntax-number: #800000;
+	--syntax-type: #006060;
+	--syntax-property: #800080;
+	--syntax-active-line: rgb(0 0 128 / 0.05);
+	--syntax-selection: rgb(0 0 128 / 0.22);
+
+	--font-display: 'WarpSans', 'Helv', Tahoma, Verdana, sans-serif;
+	--font-body: var(--font-display);
+	--font-outlier: 'System VIO', 'Lucida Console', 'Courier New', monospace;
+
+	--radius: 0px;
+	--radius-card: 0px;
+	--radius-pill: 0px;
+	--radius-chip: 0px;
+
+	/* Raised: buttons, tabs, the window frame. Sunken: fields and work areas. */
+	--os2-raised: inset 1px 1px 0 var(--os2-light), inset -1px -1px 0 var(--os2-shade);
+	--os2-sunken: inset 1px 1px 0 var(--os2-shade), inset -1px -1px 0 var(--os2-light);
+	--shadow-panel: var(--os2-sunken);
+	--shadow-raise: var(--os2-raised);
+	--shadow-float: var(--os2-raised), 0 0 0 1px var(--os2-dark);
+
+	/* No art and no glass: nothing shows through. */
+	--card-fill: 100%;
+	--card-blur: 0px;
+}
+
+/* Every corner square: OS/2 had no rounding anywhere. */
+[data-os2] *,
+[data-os2] *::before,
+[data-os2] *::after {
+	border-radius: 0 !important;
+	transition-duration: 0ms !important;
+}
+
+/* Bitmap-era text: no smoothing tricks, one size. */
+[data-os2] body {
+	-webkit-font-smoothing: auto;
+	font-size: 12px;
+}
+[data-os2] .lucide-icon {
+	stroke-width: 2;
+}
+[data-os2] .section-label {
+	color: var(--os2-title);
+	font-weight: 700;
+	letter-spacing: 0.02em;
+	text-transform: none;
+}
+
+/* The dotted focus rectangle. */
+[data-os2] :focus-visible:not(.cm-content, [role='menuitem'], [role='menuitemcheckbox'], [role='menuitemradio'], [role='option']) {
+	outline: 1px dotted #000000;
+	outline-offset: -3px;
+}
+
+/* ---- desktop and window ---- */
+
+[data-os2] .app-root > .backdrop {
+	display: none;
+}
+[data-os2] .app-root,
+[data-os2][data-see-through] .app-root {
+	background: var(--os2-face);
+	box-shadow: var(--os2-raised);
+}
+html[data-os2][data-see-through] body {
+	background: var(--os2-desk);
+}
+
+/* Title bar: navy with white bold text, the search a white field on it. */
+[data-os2] .app-root > header {
+	margin: 3px 3px 0;
+	background: var(--os2-title);
+	color: #ffffff;
+	--foreground: #ffffff;
+	--muted-foreground: #c8c8f0;
+	--color-muted: #c8c8f0;
+	--color-hover: rgb(255 255 255 / 0.18);
+}
+[data-os2] .app-root > header .font-semibold {
+	font-weight: 700;
+}
+[data-os2] .app-root > header > button:has(> .lucide-search) {
+	height: 1.5rem;
+	background: #ffffff;
+	color: #404040;
+	box-shadow: var(--os2-sunken), 0 0 0 1px var(--os2-dark);
+}
+[data-os2] .app-root > header kbd {
+	background: var(--os2-face);
+	color: #000000;
+	box-shadow: var(--os2-raised);
+}
+
+/* Status bar: sunken text fields along the bottom edge. */
+[data-os2] .app-root > footer {
+	margin: 0 3px 3px;
+	box-shadow: var(--os2-sunken);
+	color: #000000;
+	--muted-foreground: #303030;
+}
+
+/* The main panel is a white client area, sunken into the frame, like a folder window's. */
+[data-os2]:not(#os2-never) .glass-card {
+	border-color: var(--os2-dark);
+	background: #ffffff;
+	box-shadow: var(--os2-sunken);
+	backdrop-filter: none;
+	--color-paper-2: var(--os2-face);
+	--color-hover: rgb(0 0 0 / 0.08);
+	--color-rule: var(--os2-shade);
+	--color-rule-2: var(--os2-shade);
+	--color-field-edge: var(--os2-shade);
+	--border: var(--os2-shade);
+	--input: var(--os2-shade);
+}
+[data-os2]:not(#os2-never) .glass-card:has([data-terminal-glass]:not(.hidden *)) {
+	background: #ffffff;
+	backdrop-filter: none;
+}
+
+/* ---- notebook tabs ---- */
+
+[data-os2] :has(> [role='tablist']) {
+	background: var(--os2-face);
+	box-shadow: inset 0 -1px 0 var(--os2-shade);
+}
+
+[data-os2] [role='presentation']:has(> [role='tab']) {
+	height: 1.625rem;
+	margin-top: 2px;
+	background: var(--os2-face);
+	color: #000000;
+	box-shadow:
+		inset 1px 1px 0 var(--os2-light),
+		inset -1px 0 0 var(--os2-dark);
+}
+[data-os2] [role='presentation']:has(> [role='tab'][aria-selected='true']) {
+	background: #ffffff;
+	font-weight: 700;
+	box-shadow:
+		inset 1px 1px 0 var(--os2-shade),
+		inset -1px 0 0 var(--os2-dark),
+		0 -2px 0 var(--os2-title);
+}
+
+/* ---- controls ---- */
+
+/* Push buttons: grey and raised, pressed in when held. The default one has OS/2's thick border. */
+[data-os2] [data-slot='button']:is([class*='bg-primary'], [class*='bg-raised'], [class*='bg-hover '], [class*='bg-bad-fill']) {
+	background: var(--os2-face);
+	color: #000000;
+	border-color: transparent;
+	box-shadow: var(--os2-raised), 0 0 0 1px var(--os2-dark);
+	font-weight: 400;
+}
+[data-os2] [data-slot='button'][class*='bg-primary'] {
+	box-shadow: var(--os2-raised), 0 0 0 2px #000000;
+	font-weight: 700;
+}
+[data-os2] [data-slot='button'][class*='bg-bad-fill'] {
+	color: var(--color-bad);
+	font-weight: 700;
+}
+[data-os2] [data-slot='button']:hover:not(:disabled) {
+	background: #d8d8d8;
+}
+[data-os2] [data-slot='button']:active:not(:disabled) {
+	translate: 1px 1px;
+	box-shadow: var(--os2-sunken), 0 0 0 1px var(--os2-dark);
+}
+
+/* Entry fields: white and sunken. */
+[data-os2]:not(#os2-never) :is([data-slot='input'], [data-slot='select-trigger'], [data-slot='textarea'], select, textarea) {
+	background: #ffffff;
+	border-color: var(--os2-shade);
+	box-shadow: var(--os2-sunken);
+}
+
+/* Check boxes and switches as OS/2 drew them: square, sunken, a black mark. */
+[data-os2] [data-slot='checkbox'] {
+	background: #ffffff;
+	box-shadow: var(--os2-sunken);
+	border-color: var(--os2-dark);
+	color: #000000;
+}
+[data-os2] [data-slot='switch'] {
+	background: #ffffff !important;
+	box-shadow: var(--os2-sunken);
+	border: 1px solid var(--os2-dark);
+}
+[data-os2] [data-slot='switch'][data-state='checked'] {
+	background: var(--os2-title) !important;
+}
+[data-os2] [data-slot='switch-thumb'] {
+	background: var(--os2-face) !important;
+	box-shadow: var(--os2-raised), 0 0 0 1px var(--os2-dark);
+}
+
+/* Segmented controls: a row of push buttons, the chosen one pressed in. */
+[data-os2] [role='radiogroup'], [data-os2] [role='group']:has(> [data-state]) {
+	background: transparent;
+	box-shadow: none;
+	gap: 2px;
+}
+[data-os2] [data-state='on'] {
+	background: #e4e4e4 !important;
+	box-shadow: var(--os2-sunken), 0 0 0 1px var(--os2-dark) !important;
+}
+
+/* ---- floating windows ---- */
+
+[data-os2]:not(#os2-never) :is(.popover-surface, .settings-glass, .palette) {
+	border: 1px solid var(--os2-dark);
+	background: var(--os2-face);
+	box-shadow: var(--os2-raised), 3px 3px 0 rgb(0 0 0 / 0.35);
+	backdrop-filter: none;
+	--color-paper-2: var(--os2-face);
+	--color-hover: rgb(0 0 0 / 0.08);
+	--color-rule: var(--os2-shade);
+	--color-rule-2: var(--os2-shade);
+	--color-field-edge: var(--os2-shade);
+	--border: var(--os2-shade);
+	--input: var(--os2-shade);
+}
+/* Menu and list highlight: navy bar, white text. */
+[data-os2] :is([role='menuitem'], [role='menuitemcheckbox'], [role='menuitemradio'], [role='option']):is([data-highlighted], [aria-selected='true']),
+[data-os2]:not(#os2-never) .palette .palette-item[aria-selected='true'] {
+	background: var(--os2-title);
+	color: #ffffff;
+	--muted-foreground: #c8c8f0;
+	--foreground: #ffffff;
+}
+[data-os2] [data-slot='tooltip-content'] {
+	background: #ffffe1;
+	color: #000000;
+	border: 1px solid #000000;
+	box-shadow: none;
+}
+
+/* ---- scroll bars: full width, bevelled, the track a light stipple ---- */
+
+[data-os2],
+[data-os2] * {
+	scrollbar-width: auto;
+	scrollbar-color: auto;
+}
+[data-os2] ::-webkit-scrollbar {
+	width: 16px;
+	height: 16px;
+}
+[data-os2] ::-webkit-scrollbar-track {
+	background: repeating-conic-gradient(#e0e0e0 0 25%, #f4f4f4 0 50%) 0 0 / 2px 2px;
+}
+[data-os2] ::-webkit-scrollbar-thumb,
+[data-os2] ::-webkit-scrollbar-thumb:hover {
+	border: 0;
+	background: var(--os2-face);
+	box-shadow: var(--os2-raised), inset 0 0 0 1px var(--os2-dark);
+}
+[data-os2] ::-webkit-scrollbar-corner {
+	background: var(--os2-face);
+}

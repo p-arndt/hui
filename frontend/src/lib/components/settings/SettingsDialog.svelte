@@ -190,7 +190,7 @@
 <!-- The control of each setting, by its id in catalog.ts. -->
 {#snippet controlFor(id: string)}
 	{#if id === "theme"}
-		<Segmented class="w-48" label="Theme" options={THEMES} value={settings.theme} onchange={(theme) => settings.set({ theme })} />
+		<Segmented class="w-64" label="Theme" options={THEMES} value={settings.theme} onchange={(theme) => settings.set({ theme })} />
 	{:else if id === "vimMode"}
 		<Switch id="setting-vimMode" checked={settings.vimMode} onCheckedChange={(vimMode) => settings.set({ vimMode })} />
 	{:else if id === "autoSave"}

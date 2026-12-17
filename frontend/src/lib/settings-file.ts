@@ -77,7 +77,9 @@ export const IMAGE_FITS: ImageFit[] = ["cover", "contain", "stretch", "tile"];
 export type ImagePosition = "center" | "top" | "bottom" | "left" | "right";
 export const IMAGE_POSITIONS: ImagePosition[] = ["center", "top", "bottom", "left", "right"];
 
-export const THEMES: ("dark" | "light")[] = ["dark", "light"];
+/** os2 is a light, flat, beveled chrome in the look of OS/2 Warp. */
+export type Theme = "dark" | "light" | "os2";
+export const THEMES: Theme[] = ["dark", "light", "os2"];
 
 export interface Settings {
   /** Terminal font size in px. */
@@ -91,8 +93,8 @@ export interface Settings {
   /** Command run on the server to follow a file (the path is appended), e.g. `tail -n 200 -F`. */
   followCommand: string;
   terminalStyle: TerminalStyle;
-  /** Light or dark chrome. */
-  theme: "dark" | "light";
+  /** Light, dark or OS/2 chrome. */
+  theme: Theme;
   /**
    * Vim everywhere it applies: j/k/h/l, gg/G and Ctrl+D/U in the host list and file tree, and vim
    * mode in the built-in editor (:w saves). Off, lists use the arrow keys and the editor edits like

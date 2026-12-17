@@ -50,6 +50,7 @@ export const HOST_ROW_LABELS: Record<HostRowField, string> = {
 export const THEMES = [
 	{ value: "dark", label: "Dark" },
 	{ value: "light", label: "Light" },
+	{ value: "os2", label: "OS/2" },
 ] as const;
 export const TERMINAL_LOOKS: { value: TerminalStyle; label: string }[] = [
 	{ value: "dark", label: "Dark" },
@@ -153,7 +154,7 @@ const hasTerminalImage = () => !!terminalImage.image;
 /** Every setting, in the order the pages and search results show them. */
 export const SETTINGS: SettingDef[] = [
 	// General
-	{ id: "theme", section: "general", group: "Interface", title: "Theme", hint: "Light or dark chrome.", ...fromSettings("theme") },
+	{ id: "theme", section: "general", group: "Interface", title: "Theme", hint: "Light, dark or OS/2 Warp chrome.", ...fromSettings("theme") },
 	{
 		id: "vimMode",
 		section: "general",

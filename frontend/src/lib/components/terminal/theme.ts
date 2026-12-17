@@ -1,5 +1,5 @@
 import type { ITheme } from "@xterm/xterm";
-import type { TerminalStyle } from "$lib/state/settings.svelte";
+import type { TerminalStyle, Theme } from "$lib/state/settings.svelte";
 import { findScheme } from "./schemes";
 
 /** Graphite ANSI palette: muted, so output stays readable next to the chrome rather than neon. */
@@ -90,7 +90,7 @@ export function cssColor(el: Element, name: string, fallback: string): string {
  */
 export function terminalThemeFor(
   style: TerminalStyle,
-  appTheme: "dark" | "light",
+  appTheme: Theme,
   el: Element,
   schemeId = "hui",
   clear = false,
@@ -103,8 +103,8 @@ export function terminalThemeFor(
   } else if (style === "dark") {
     theme = { ...terminalTheme };
   } else {
-    const ansi = appTheme === "light" ? lightAnsi : darkAnsi;
-    const surface = cssColor(el, "--color-paper-3", appTheme === "light" ? "#ffffff" : "#111418");
+    const ansi = appTheme === "dark" ? darkAnsi : lightAnsi;
+    const surface = cssColor(el, "--color-paper-3", appTheme === "dark" ? "#111418" : "#ffffff");
     const accent = cssColor(el, "--color-accent", "#7aa2ff");
     theme = {
       ...ansi,

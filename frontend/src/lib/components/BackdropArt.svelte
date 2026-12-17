@@ -134,7 +134,7 @@
 		}
 	};
 
-	const P = $derived(settings.theme === 'light' ? LIGHT : DARK);
+	const P = $derived(settings.theme === 'dark' ? DARK : LIGHT);
 </script>
 
 <div class="overflow-hidden {klass}" aria-hidden="true">

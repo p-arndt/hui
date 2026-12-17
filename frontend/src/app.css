@@ -8,6 +8,8 @@
 @import '@fontsource/atkinson-hyperlegible-mono/500.css';
 @import './styles/tokens.css';
 @import './styles/base.css' layer(base);
+/* Unlayered; its selectors outrank the art and glass rules below. */
+@import './styles/os2.css';
 
 @custom-variant dark (&:is(.dark *));
 

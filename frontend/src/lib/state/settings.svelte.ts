@@ -19,6 +19,7 @@ import {
   type SidebarStyle,
   type TabColor,
   type TerminalStyle,
+  type Theme,
 } from "$lib/settings-file";
 
 export * from "$lib/settings-file";
@@ -86,7 +87,7 @@ class SettingsState implements Settings {
   scrollback = $state(settingsDefaults.scrollback);
   editor = $state(settingsDefaults.editor);
   followCommand = $state(settingsDefaults.followCommand);
-  theme = $state<"dark" | "light">(settingsDefaults.theme);
+  theme = $state<Theme>(settingsDefaults.theme);
   terminalStyle = $state<TerminalStyle>(settingsDefaults.terminalStyle);
   vimMode = $state(settingsDefaults.vimMode);
   shortcuts = $state<ShortcutOverrides>({});
@@ -247,6 +248,8 @@ class SettingsState implements Settings {
 
   apply(root: HTMLElement): void {
     root.classList.toggle("dark", this.theme === "dark");
+    // OS/2 is a light chrome with its own look on top (styles/os2.css).
+    root.toggleAttribute("data-os2", this.theme === "os2");
     // 0 to 0.9: the stylesheet derives the glass panel's fill, blur and the photo's dimming from
     // it. Only a glass terminal uses the setting; otherwise the photo keeps its default dimming.
     const t = this.terminalStyle === "glass" ? this.glassTransparency : settingsDefaults.glassTransparency;

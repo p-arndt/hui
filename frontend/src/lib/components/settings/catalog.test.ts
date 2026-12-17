@@ -226,7 +226,7 @@ describe("matches", () => {
 
 describe("choice lists agree with the settings schema", () => {
   it("the theme and terminal look options are the schema's values", () => {
-    expect(values(THEMES)).toEqual(["dark", "light"]);
+    expect(values(THEMES)).toEqual(["dark", "light", "os2"]);
     expect(values(TERMINAL_LOOKS).sort()).toEqual([...TERMINAL_STYLES].sort());
   });
 
