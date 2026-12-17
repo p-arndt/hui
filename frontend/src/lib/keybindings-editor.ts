@@ -277,7 +277,10 @@ function lint(view: EditorView): Diagnostic[] {
     let to = Math.min(text.length, 1);
     if (m) {
       // The offending value if the message quotes one, else the entry's key.
-      const quoted = /"([^"]+)"/.exec(p.slice(m[0].length));
+      // "expected a key like "ctrl+shift+t"…" quotes an example, not the value: that text may
+      // well stand in another entry.
+      const rest = p.slice(m[0].length);
+      const quoted = rest.startsWith("expected") ? null : /"([^"]+)"/.exec(rest);
       // An unknown field ("tab.files.foo") points at its action.
       let id = m[1];
       while (!text.includes(`"${id}"`) && id.includes(".")) id = id.slice(0, id.lastIndexOf("."));

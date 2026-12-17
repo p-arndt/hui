@@ -19,6 +19,9 @@ type KeybindingsService struct {
 	path string
 	emit func(name string, data any)
 
+	// writeMu keeps a write and the poll apart: a poll between a write's rename and its
+	// remember() would echo hui's own write back, after a newer one may already be under way.
+	writeMu sync.Mutex
 	mu      sync.Mutex
 	modTime time.Time
 	size    int64
@@ -71,6 +74,8 @@ func (s *KeybindingsService) Read() (KeybindingsFile, error) {
 
 // Write replaces the file atomically, so an editor watching it never sees half of it.
 func (s *KeybindingsService) Write(content string) error {
+	s.writeMu.Lock()
+	defer s.writeMu.Unlock()
 	if err := os.MkdirAll(filepath.Dir(s.path), 0o700); err != nil {
 		return fmt.Errorf("keybindings: %w", err)
 	}
@@ -146,14 +151,30 @@ func (s *KeybindingsService) watch(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-t.C:
-			if !s.changed() {
-				continue
-			}
-			f, err := s.Read()
-			if err != nil {
-				continue
-			}
-			s.emit(EventKeybindings, f)
+			s.poll()
 		}
 	}
+}
+
+// poll emits the file when it changed outside hui since the last look.
+func (s *KeybindingsService) poll() {
+	s.writeMu.Lock()
+	defer s.writeMu.Unlock()
+	if !s.changed() {
+		return
+	}
+	f, err := s.Read()
+	if err != nil {
+		s.forget()
+		return
+	}
+	s.emit(EventKeybindings, f)
+}
+
+// forget drops what was last seen, so the next poll looks again: for an edit whose read failed
+// (an editor on Windows can hold the file locked while it saves).
+func (s *KeybindingsService) forget() {
+	s.mu.Lock()
+	s.modTime, s.size = time.Time{}, -2
+	s.mu.Unlock()
 }

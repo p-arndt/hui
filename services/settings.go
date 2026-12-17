@@ -266,9 +266,18 @@ func (s *SettingsService) poll() {
 	}
 	f, err := s.Read()
 	if err != nil {
+		s.forget()
 		return
 	}
 	s.emit(EventSettings, f)
+}
+
+// forget drops what was last seen, so the next poll looks again: for an edit whose read failed
+// (an editor on Windows can hold the file locked while it saves).
+func (s *SettingsService) forget() {
+	s.mu.Lock()
+	s.modTime, s.size = time.Time{}, -2
+	s.mu.Unlock()
 }
 
 // watch polls for edits: no fsnotify dependency, and editors that replace the file by rename

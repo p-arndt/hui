@@ -16,6 +16,8 @@ export const LEADER_FILE_KEY = "leader";
 
 /** Strips // and /* *\/ comments outside strings, so the file can carry notes like VS Code's. */
 export function stripJsonComments(text: string): string {
+  // Windows editors like to save with a byte order mark, which JSON.parse refuses.
+  if (text.startsWith("\uFEFF")) text = text.slice(1);
   let out = "";
   let inString = false;
   for (let i = 0; i < text.length; i++) {
@@ -41,7 +43,30 @@ export function stripJsonComments(text: string): string {
     }
   }
   // A trailing comma before } or ] is the other thing hand-edited JSON is full of.
-  return out.replace(/,(\s*[}\]])/g, "$1");
+  return stripTrailingCommas(out);
+}
+
+/** Drops a comma that only whitespace separates from a closing } or ]; strings stay as they are. */
+function stripTrailingCommas(text: string): string {
+  let out = "";
+  let inString = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inString) {
+      out += c;
+      if (c === "\\") out += text[++i] ?? "";
+      else if (c === '"') inString = false;
+      continue;
+    }
+    if (c === '"') inString = true;
+    else if (c === ",") {
+      let j = i + 1;
+      while (j < text.length && /\s/.test(text[j])) j++;
+      if (text[j] === "}" || text[j] === "]") continue;
+    }
+    out += c;
+  }
+  return out;
 }
 
 export interface ParsedKeybindings {
@@ -102,13 +127,15 @@ export function parseKeybindings(text: string, actionIds: string[]): ParsedKeybi
       problems.push(`${id}.afterLeader: expected a key like "n" or a list of them`);
       return null;
     }
-    return (list as string[]).filter((k) => {
+    const out = (list as string[]).filter((k) => {
       if (/^[1-9]$/.test(k)) {
         problems.push(`${id}.afterLeader: "${k}" is taken by leader then 1…9 (tab n)`);
         return false;
       }
       return true;
     });
+    // As for keys: every entry refused keeps the default chord, only an explicit [] clears it.
+    return out.length === 0 && (list as string[]).length > 0 ? null : out;
   };
 
   for (const [id, value] of Object.entries(raw as Record<string, unknown>)) {
