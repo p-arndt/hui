@@ -4,6 +4,20 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.10.0 - 2026-12-18
+
+### Added
+
+- An OS/2 theme: grey bevelled chrome, a navy title bar and notebook tabs in the look of OS/2 Warp, under Settings → General → Theme.
+
+### Fixed
+
+- A folder named like a built-in ("constructor", "toString") no longer breaks the host list.
+- A hand edit of settings.json or keybindings.json is picked up even when the editor still held the file locked at the first look.
+- keybindings.json: afterLeader with only refused keys keeps the default chord instead of clearing it, and the editor underlines the right entry for a wrong value type.
+- settings.json and keybindings.json saved with a byte order mark load again, and a comma inside a string value (like "vim ,}") is no longer dropped.
+- The host filter highlights the right letters in names with characters like İ.
+
 ## 0.9.0 - 2026-12-17
 
 ### Added
