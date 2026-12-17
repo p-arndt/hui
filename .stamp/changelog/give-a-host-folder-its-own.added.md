@@ -1,1 +1,0 @@
-Give a host folder its own jump host from the folder menu (Jump host…): hosts in it without their own ProxyJump connect through it, "none" opts a host out, and the host editor shows the inherited value. Plain ssh and VS Code use it too.

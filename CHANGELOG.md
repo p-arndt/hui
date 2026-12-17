@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.9.0 - 2026-12-17
+
+### Added
+
+- Give a host folder its own jump host from the folder menu (Jump host…): hosts in it without their own ProxyJump connect through it, "none" opts a host out, and the host editor shows the inherited value. Plain ssh and VS Code use it too.
+- Give a host or a folder a colour (Color in its menu) to mark its tabs, so a prod shell never looks like staging.
+- Tunnels: a saved tunnel can have a name, can be edited, and can start whenever its host connects; a running one restarts when it is changed
+
+### Changed
+
+- Sidebar: a host with open tabs shows only in the Open block, not a second time under Pinned or its folder; it returns to its place when its last tab closes.
+- Tunnels: Tunnels in the status bar lists every host's tunnels to start, stop, add and edit in one place, and the host's Edit dialog has the same list; a host row shows the ports that are up, warns when a tunnel failed, and opens that host's tunnels; the Tunnels dialog is gone
+
 ## 0.8.0 - 2026-12-16
 
 ### Added

@@ -1,1 +1,0 @@
-Tunnels: Tunnels in the status bar lists every host's tunnels to start, stop, add and edit in one place, and the host's Edit dialog has the same list; a host row shows the ports that are up, warns when a tunnel failed, and opens that host's tunnels; the Tunnels dialog is gone
