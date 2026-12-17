@@ -2,7 +2,10 @@
 	import type { Host } from "$bindings/hui/services/models";
 	import { toast } from "svelte-sonner";
 	import { tick, untrack } from "svelte";
-	import { ws, errMsg, hasControlChars } from "$lib/state/workspace.svelte";
+	import { ws } from "$lib/state/workspace.svelte";
+	import { tunnels } from "$lib/state/tunnels.svelte";
+	import { errMsg } from "$lib/utils";
+	import { hasControlChars } from "$lib/remote";
 	import * as Dialog from "$lib/components/ui/dialog";
 	import { Button } from "$lib/components/ui/button";
 	import { Input } from "$lib/components/ui/input";
@@ -70,7 +73,7 @@
 	let tunnelsOpen = $state(false);
 	/** Tunnels added while creating a host; saved once the host exists. */
 	let pendingTunnels = $state<PendingTunnel[]>([]);
-	const tunnelCount = $derived(ws.editing ? (ws.tunnels[ws.editing.alias] ?? []).length : pendingTunnels.length);
+	const tunnelCount = $derived(ws.editing ? (tunnels.byHost[ws.editing.alias] ?? []).length : pendingTunnels.length);
 	/** This host's own "open with", kept in hui's settings rather than with the host. */
 	let openWith = $state<OpenWith | "default">("default");
 	const OPEN_WITH_OPTIONS = $derived<{ value: OpenWith | "default"; label: string }[]>([
@@ -104,8 +107,8 @@
 			advancedOpen = Boolean(h && (openWith !== "default" || h.defaultDir || h.startupCommand || h.group || h.tags?.length || h.proxyJump || h.proxyCommand));
 			pendingTunnels = [];
 			// Folded away only while there is nothing in it.
-			tunnelsOpen = Boolean(h && (ws.tunnels[h.alias] ?? []).length);
-			if (h) void ws.loadTunnels(h.alias);
+			tunnelsOpen = Boolean(h && (tunnels.byHost[h.alias] ?? []).length);
+			if (h) void tunnels.load(h.alias);
 		});
 	});
 
@@ -183,7 +186,7 @@
 	async function createPendingTunnels(alias: string, list: PendingTunnel[]) {
 		for (const t of list) {
 			try {
-				await ws.saveForward(alias, t.forward, t.meta);
+				await tunnels.saveForward(alias, t.forward, t.meta);
 			} catch (err) {
 				const f = t.forward;
 				toast.error(`Could not add tunnel ${t.meta.name || `${f.bindPort} → ${f.targetPort}`} to ${alias}`, {

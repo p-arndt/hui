@@ -15,6 +15,7 @@
 	import { Button } from "$lib/components/ui/button";
 	import { cn } from "$lib/utils";
 	import { ws, type Tab } from "$lib/state/workspace.svelte";
+	import { tunnels } from "$lib/state/tunnels.svelte";
 	import IconButton from "$lib/components/common/IconButton.svelte";
 	import StatusDot from "$lib/components/common/StatusDot.svelte";
 	import { drag } from "./layout.svelte";
@@ -239,7 +240,7 @@
 					Open files
 				</DropdownMenu.Item>
 				<DropdownMenu.Separator />
-				<DropdownMenu.Item disabled={!current} onSelect={() => current && ws.showTunnels(current)}>
+				<DropdownMenu.Item disabled={!current} onSelect={() => current && tunnels.show(current)}>
 					Tunnels…
 				</DropdownMenu.Item>
 			</DropdownMenu.Content>

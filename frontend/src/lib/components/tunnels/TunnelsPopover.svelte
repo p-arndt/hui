@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Body of the status bar's tunnels popover: every host that has tunnels, each with its list
-	// (HostTunnels: start, stop, add, edit in place). ws.tunnelsFor puts one host first, and shows
+	// (HostTunnels: start, stop, add, edit in place). tunnels.forAlias puts one host first, and shows
 	// it even without tunnels, so "Tunnels" on a host lands on that host's own list.
 	import PlusIcon from "@lucide/svelte/icons/plus";
 	import * as Popover from "$lib/components/ui/popover";
@@ -8,6 +8,7 @@
 	import StatusDot from "$lib/components/common/StatusDot.svelte";
 	import HostTunnels, { escapeTunnelForm, focusTunnelForm, tunnelFormDirty } from "./HostTunnels.svelte";
 	import { ws } from "$lib/state/workspace.svelte";
+	import { tunnels } from "$lib/state/tunnels.svelte";
 	import { addressOf, asStatus } from "$lib/status";
 
 	const STATUS_WORD: Record<string, string> = {
@@ -17,10 +18,10 @@
 		lost: "connection lost",
 	};
 
-	const count = (alias: string) => (ws.tunnels[alias] ?? []).length;
+	const count = (alias: string) => (tunnels.byHost[alias] ?? []).length;
 
 	/** The host put first, as long as it still exists. */
-	const focus = $derived(ws.hosts.some((h) => h.alias === ws.tunnelsFor) ? ws.tunnelsFor : null);
+	const focus = $derived(ws.hosts.some((h) => h.alias === tunnels.forAlias) ? tunnels.forAlias : null);
 	/** Hosts shown with their tunnels: the focused one, then the others that have any, in list order. */
 	const shown = $derived([
 		...ws.hosts.filter((h) => h.alias === focus),
@@ -29,7 +30,7 @@
 	/** Hosts a first tunnel can still be added to. */
 	const others = $derived(ws.hosts.filter((h) => !shown.includes(h)));
 	const total = $derived(ws.hosts.reduce((n, h) => n + count(h.alias), 0));
-	const running = $derived(ws.hosts.reduce((n, h) => n + ws.runningTunnels(h.alias), 0));
+	const running = $derived(ws.hosts.reduce((n, h) => n + tunnels.running(h.alias), 0));
 
 	/** The list of hosts to pick one for a first tunnel. Open by itself while nothing else is shown. */
 	let picking = $state(false);
@@ -40,14 +41,14 @@
 	// to the status bar entry rather than float at a detached element. A removed element reports a
 	// zero size to its ResizeObserver.
 	$effect(() => {
-		const anchor = ws.tunnelsAnchor;
+		const anchor = tunnels.anchor;
 		if (!anchor) return;
 		if (!anchor.isConnected) {
-			ws.tunnelsAnchor = null;
+			tunnels.anchor = null;
 			return;
 		}
 		const ro = new ResizeObserver(() => {
-			if (!anchor.isConnected && ws.tunnelsAnchor === anchor) ws.tunnelsAnchor = null;
+			if (!anchor.isConnected && tunnels.anchor === anchor) tunnels.anchor = null;
 		});
 		ro.observe(anchor);
 		return () => ro.disconnect();
@@ -55,16 +56,16 @@
 
 	function pick(alias: string) {
 		picking = false;
-		ws.tunnelsFor = alias;
+		tunnels.forAlias = alias;
 		scroller?.scrollTo({ top: 0 });
 	}
 </script>
 
 <!-- Next to the host row it was opened from, else above its status bar entry. -->
 <Popover.Content
-	customAnchor={ws.tunnelsAnchor}
-	side={ws.tunnelsAnchor ? "right" : "top"}
-	align={ws.tunnelsAnchor ? "start" : "end"}
+	customAnchor={tunnels.anchor}
+	side={tunnels.anchor ? "right" : "top"}
+	align={tunnels.anchor ? "start" : "end"}
 	sideOffset={8}
 	collisionPadding={8}
 	class="flex w-[440px] max-w-[calc(100vw-1rem)] flex-col gap-0 p-0"
@@ -119,7 +120,7 @@
 				<Button
 					size="xs"
 					onclick={() => {
-						ws.tunnelsOpen = false;
+						tunnels.open = false;
 						ws.editHost(null);
 					}}
 				>

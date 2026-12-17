@@ -78,7 +78,9 @@
 	import { Badge } from "$lib/components/ui/badge";
 	import { Switch } from "$lib/components/ui/switch";
 	import Segmented from "$lib/components/common/Segmented.svelte";
-	import { ws, errMsg } from "$lib/state/workspace.svelte";
+	import { ws } from "$lib/state/workspace.svelte";
+	import { tunnels } from "$lib/state/tunnels.svelte";
+	import { errMsg } from "$lib/utils";
 	import { settings, tunnelKey } from "$lib/state/settings.svelte";
 	import { cn } from "$lib/utils";
 
@@ -119,7 +121,7 @@
 			return pending.map((p) => ({ key: p.key, forward: p.forward, meta: p.meta, running: false, listen: "", error: "" }));
 		}
 		const a = alias;
-		return (ws.tunnels[a] ?? []).map((t) => ({
+		return (tunnels.byHost[a] ?? []).map((t) => ({
 			key: t.forward.id,
 			forward: t.forward,
 			meta: settings.tunnelMetaFor(a, tunnelKey(t.forward)),
@@ -253,7 +255,7 @@
 
 		busy = true;
 		try {
-			const saved = await ws.saveForward(alias, forward, meta);
+			const saved = await tunnels.saveForward(alias, forward, meta);
 			closeForm(true);
 			// A new tunnel on a live connection is wanted now, not after the next reconnect.
 			if (!editing && connected) void run(saved.id, true);
@@ -269,8 +271,8 @@
 		if (alias === null || working.has(id)) return;
 		working.add(id);
 		try {
-			if (start) await ws.startTunnel(alias, id);
-			else await ws.stopTunnel(alias, id);
+			if (start) await tunnels.start(alias, id);
+			else await tunnels.stop(alias, id);
 		} finally {
 			working.delete(id);
 		}
@@ -286,10 +288,10 @@
 			return;
 		}
 		const a = alias;
-		const label = ws.tunnelLabel(a, r.forward);
+		const label = tunnels.label(a, r.forward);
 		busy = true;
 		try {
-			await ws.deleteForward(a, r.forward.id);
+			await tunnels.deleteForward(a, r.forward.id);
 			closeForm(true);
 			toast(`Deleted tunnel ${label}`, {
 				description: a,
@@ -297,9 +299,9 @@
 					label: "Undo",
 					// Put back as it was: running again if it ran when it was deleted.
 					onClick: () =>
-						void ws
+						void tunnels
 							.saveForward(a, new Forward({ ...r.forward, id: 0 }), r.meta)
-							.then((saved) => (r.running ? ws.startTunnel(a, saved.id) : undefined))
+							.then((saved) => (r.running ? tunnels.start(a, saved.id) : undefined))
 							.catch((err) => toast.error(`Could not restore tunnel ${label}`, { description: errMsg(err) })),
 				},
 			});

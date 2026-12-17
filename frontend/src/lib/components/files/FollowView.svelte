@@ -6,7 +6,9 @@
   import { SessionService } from "$bindings/hui/services";
   import { Button } from "$lib/components/ui/button";
   import Terminal from "$lib/components/terminal/Terminal.svelte";
-  import { errMsg, followCommandFor, ws, type Tab } from "$lib/state/workspace.svelte";
+  import { ws, type Tab } from "$lib/state/workspace.svelte";
+  import { errMsg } from "$lib/utils";
+  import { followCommandFor } from "$lib/remote";
 
   let { alias, path }: { alias: string; path: string } = $props();
 

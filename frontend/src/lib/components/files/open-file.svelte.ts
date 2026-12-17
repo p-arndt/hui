@@ -2,7 +2,7 @@
 // edits stays: moving to another file then asks first (`pending`).
 import { toast } from "svelte-sonner";
 import { SessionService } from "$bindings/hui/services";
-import { errMsg } from "$lib/state/workspace.svelte";
+import { errMsg } from "$lib/utils";
 import type { TreeNode } from "./format";
 
 /** Small debounce so arrowing through a folder doesn't fetch every file. */

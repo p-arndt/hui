@@ -3,7 +3,7 @@
 // dialog and reports every outcome.
 import { toast } from "svelte-sonner";
 import { UpdateService, type UpdateStatus } from "$bindings/hui/services/index";
-import { errMsg } from "$lib/state/workspace.svelte";
+import { errMsg } from "$lib/utils";
 
 /** hui often stays open for days; look again now and then. */
 const RECHECK_MS = 4 * 60 * 60 * 1000;

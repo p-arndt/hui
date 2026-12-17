@@ -7,7 +7,8 @@
   import { Browser, Clipboard } from "@wailsio/runtime";
   import { SessionService } from "$bindings/hui/services";
   import { b64ToBytes, onShellData, onShellExit } from "$lib/events";
-  import { ws, hasControlChars, type Tab } from "$lib/state/workspace.svelte";
+  import { ws, type Tab } from "$lib/state/workspace.svelte";
+  import { hasControlChars } from "$lib/remote";
   import { settings } from "$lib/state/settings.svelte";
   import { appearance } from "$lib/state/appearance.svelte";
   import { terminalImage } from "$lib/state/terminal-image.svelte";

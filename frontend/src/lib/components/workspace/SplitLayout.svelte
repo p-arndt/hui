@@ -1,6 +1,6 @@
 <script lang="ts">
 	import * as Resizable from "$lib/components/ui/resizable";
-	import type { LayoutNode } from "$lib/state/workspace.svelte";
+	import type { LayoutNode } from "$lib/state/layout-tree";
 	import PaneGroupView from "./PaneGroupView.svelte";
 	import SplitLayout from "./SplitLayout.svelte";
 

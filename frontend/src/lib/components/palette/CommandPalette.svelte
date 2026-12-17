@@ -24,6 +24,7 @@
 	import StatusDot from "$lib/components/common/StatusDot.svelte";
 	import { addressOf } from "$lib/status";
 	import { ws, type TabKind } from "$lib/state/workspace.svelte";
+	import { tunnels } from "$lib/state/tunnels.svelte";
 	import { settings } from "$lib/state/settings.svelte";
 	import { fuzzyFilter } from "$lib/fuzzy";
 	import { groupByKind } from "$lib/palette";
@@ -133,7 +134,7 @@ const TAB_ICONS: Record<TabKind, typeof SearchIcon> = {
 					hint: "Open",
 					icon: NetworkIcon,
 					run: () => {
-						ws.showTunnels(alias);
+						tunnels.show(alias);
 					},
 				},
 				{

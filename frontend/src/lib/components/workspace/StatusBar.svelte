@@ -10,7 +10,9 @@
 	import TunnelsPopover from "$lib/components/tunnels/TunnelsPopover.svelte";
 	import { keys, type Zone } from "$lib/keys.svelte";
 	import { settings } from "$lib/state/settings.svelte";
-	import { isCancelled, transferWords, ws } from "$lib/state/workspace.svelte";
+	import { ws } from "$lib/state/workspace.svelte";
+	import { tunnels } from "$lib/state/tunnels.svelte";
+	import { isCancelled, transferWords } from "$lib/transfers";
 	import { humanSize } from "$lib/components/files/format";
 	import { addressOf } from "$lib/status";
 
@@ -35,12 +37,12 @@
 	const showLatency = $derived(connected && latency !== undefined);
 
 	// Tunnels of every host. The entry is always there, so tunnels can be found before the first one exists.
-	const allTunnels = $derived(Object.entries(ws.tunnels).flatMap(([a, list]) => list.map((t) => ({ alias: a, t }))));
+	const allTunnels = $derived(Object.entries(tunnels.byHost).flatMap(([a, list]) => list.map((t) => ({ alias: a, t }))));
 	const running = $derived(allTunnels.filter(({ t }) => t.running));
 	const failed = $derived(allTunnels.filter(({ t }) => !t.running && !!t.error).length);
 	const tunnelsTitle = $derived.by(() => {
 		if (allTunnels.length === 0) return "Forward ports to and from your hosts";
-		const lines = running.map(({ alias: a, t }) => `${a}: ${ws.tunnelLabel(a, t.forward)} on ${t.listen || t.forward.bindPort}`);
+		const lines = running.map(({ alias: a, t }) => `${a}: ${tunnels.label(a, t.forward)} on ${t.listen || t.forward.bindPort}`);
 		if (failed > 0) lines.push(`${failed} failed`);
 		return lines.length ? lines.join("\n") : "No tunnel running";
 	});
@@ -130,9 +132,9 @@
 		<!-- At the far end, where nothing before it can push it: the left side changes with the focus
 		     (zone chip, key hints), and an entry that moves between press and release swallows the click. -->
 		<Popover.Root
-			bind:open={ws.tunnelsOpen}
+			bind:open={tunnels.open}
 			onOpenChangeComplete={(open) => {
-				if (!open) ws.tunnelsAnchor = null;
+				if (!open) tunnels.anchor = null;
 			}}
 		>
 			<Popover.Trigger
@@ -140,9 +142,9 @@
 				aria-label="Tunnels: {running.length} running{failed > 0 ? `, ${failed} failed` : ''}"
 				class="mr-1 inline-flex h-5 shrink-0 items-center gap-1.5 rounded-[var(--radius-chip)] px-1.5 transition-colors duration-(--dur-micro) [--wails-draggable:no-drag] hover:bg-foreground/[0.06] hover:text-foreground focus-visible:bg-foreground/[0.06] focus-visible:outline-none aria-expanded:bg-foreground/[0.06] aria-expanded:text-foreground {running.length > 0 ? 'text-cool' : ''}"
 				onclick={() => {
-					if (ws.tunnelsOpen) return;
-					ws.tunnelsFor = ws.defaultTunnelHost();
-					ws.tunnelsAnchor = null;
+					if (tunnels.open) return;
+					tunnels.forAlias = tunnels.defaultHost();
+					tunnels.anchor = null;
 				}}
 			>
 				<ArrowLeftRightIcon class="size-3" aria-hidden="true" />

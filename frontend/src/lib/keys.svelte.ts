@@ -5,6 +5,7 @@
 import { toast } from "svelte-sonner";
 import { ConnStatus } from "$bindings/hui/services/index";
 import { ws } from "$lib/state/workspace.svelte";
+import { tunnels } from "$lib/state/tunnels.svelte";
 import { settings } from "$lib/state/settings.svelte";
 import { chordKeyFromEvent, comboFromEvent, formatCombo } from "$lib/combo";
 
@@ -157,7 +158,7 @@ class Keys {
       focusAfter: true,
     },
     { id: "host.list", label: "Go to the host list", group: "Hosts", keys: [], chord: ["o"], run: focusSidebar },
-    { id: "host.tunnels", label: "Tunnels", group: "Hosts", keys: [], chord: ["t"], run: needHost((a) => ws.showTunnels(a)), when: () => !!current() },
+    { id: "host.tunnels", label: "Tunnels", group: "Hosts", keys: [], chord: ["t"], run: needHost((a) => tunnels.show(a)), when: () => !!current() },
     {
       id: "host.reconnect",
       label: "Reconnect",

@@ -4,7 +4,7 @@ import { SvelteMap, SvelteSet } from "svelte/reactivity";
 import { toast } from "svelte-sonner";
 import { SessionService } from "$bindings/hui/services";
 import type { FileEntry } from "$bindings/hui/services/models";
-import { errMsg } from "$lib/state/workspace.svelte";
+import { errMsg } from "$lib/utils";
 import { joinPath, parentPath, type TreeNode } from "./format";
 
 /** What a new inline name creates. */

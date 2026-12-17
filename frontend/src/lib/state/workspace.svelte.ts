@@ -1,20 +1,32 @@
-// The one store for the workspace: hosts, connections, tabs, tunnels, transfers and the
-// overlays (palette, settings, dialogs). Components read fields and call methods; only this
-// file talks to the session/host services for workspace-level actions.
+// The store for the workspace: hosts, connections, tabs and groups, transfers and the overlays
+// (palette, settings, dialogs). Components read fields and call methods. Tunnels have their own
+// store (tunnels.svelte.ts); this one tells it about connections and host renames and deletes.
 import { toast } from "svelte-sonner";
 import { onAuthPrompt, onConn, onTransfer, onTunnel } from "$lib/events";
-import { settings, tunnelKey, type TabColor, type TunnelMeta } from "$lib/state/settings.svelte";
+import { settings, type TabColor } from "$lib/state/settings.svelte";
+import { tunnels } from "$lib/state/tunnels.svelte";
 import {
   ConnStatus,
-  Forward,
   HostService,
   OrderUpdate,
   SessionService,
   type AuthPrompt,
   type Host,
   type Transfer,
-  type TunnelInfo,
 } from "$bindings/hui/services/index";
+import { errMsg } from "$lib/utils";
+import { basename, followCommandFor, hasControlChars, shq } from "$lib/remote";
+import { isCancelled, transferWords } from "$lib/transfers";
+import {
+  insertBeside,
+  layoutId,
+  leafIds,
+  nextActive,
+  pruneNode,
+  type Group,
+  type LayoutNode,
+  type Side,
+} from "$lib/state/layout-tree";
 
 export type TabKind = "shell" | "editor" | "files";
 
@@ -37,20 +49,6 @@ export interface Tab {
   command?: string;
 }
 
-/** An editor group: its tab ids in bar order, and the one its bar shows active. */
-export interface Group {
-  id: string;
-  tabIds: string[];
-  activeId: string | null;
-}
-
-export type Side = "left" | "right" | "top" | "bottom";
-
-/** Leaves are groups (id = group id); splits divide their area among children, row = side by side. */
-export type LayoutNode =
-  | { kind: "group"; id: string }
-  | { kind: "split"; id: string; dir: "row" | "column"; children: LayoutNode[] };
-
 export interface HostKeyPrompt {
   alias: string;
   hostname: string;
@@ -58,93 +56,16 @@ export interface HostKeyPrompt {
   keyType: string;
 }
 
-export function errMsg(e: unknown): string {
-  if (e instanceof Error) return e.message;
-  if (typeof e === "object" && e && "message" in e) return String((e as { message: unknown }).message);
-  return String(e);
-}
-
-/** POSIX single-quote a path for a remote shell command line. */
-export function shq(s: string): string {
-  return `'${s.replaceAll("'", `'\\''`)}'`;
-}
-
-/** The command line that follows path on the server, from the follow-command setting. */
-export function followCommandFor(path: string): string {
-  return `${settings.followCommand} ${shq(path)}`;
-}
-
-/** True for C0/DEL/C1 control bytes. Quoting does not help: the TTY/readline acts on them before the shell parses the line. */
-export function hasControlChars(s: string): boolean {
-  for (let i = 0; i < s.length; i++) {
-    const c = s.charCodeAt(i);
-    if (c < 0x20 || (c >= 0x7f && c <= 0x9f)) return true;
-  }
-  return false;
-}
-
-/** A transfer that was stopped by the user (the backend reports it as an error "cancelled"). */
-export function isCancelled(t: Transfer): boolean {
-  return t.finished && /cancelled/i.test(t.error ?? "");
-}
-
-/** How a transfer's direction reads: the noun ("Upload") and the running form ("Uploading"). */
-export function transferWords(t: Transfer): [noun: string, running: string] {
-  if (t.direction === "upload") return ["Upload", "Uploading"];
-  if (t.direction === "copy") return ["Copy", "Copying"];
-  return ["Download", "Downloading"];
-}
-
-function basename(p: string): string {
-  const parts = p.split("/").filter(Boolean);
-  return parts[parts.length - 1] ?? p;
-}
-
 let localSeq = 0;
 const localId = () => `local-${++localSeq}`;
 
-let layoutSeq = 0;
-const layoutId = (prefix: string) => `${prefix}-${++layoutSeq}`;
 const FIRST_GROUP = layoutId("group");
 
-function leafIds(n: LayoutNode): string[] {
-  return n.kind === "group" ? [n.id] : n.children.flatMap(leafIds);
-}
-
-/** Drops groups that fail `keep`, collapses splits left with one child and flattens same-direction nesting. */
-function pruneNode(n: LayoutNode, keep: (id: string) => boolean): LayoutNode | null {
-  if (n.kind === "group") return keep(n.id) ? n : null;
-  const kids = n.children.map((c) => pruneNode(c, keep)).filter((c): c is LayoutNode => c !== null);
-  const flat = kids.flatMap((c) => (c.kind === "split" && c.dir === n.dir ? c.children : [c]));
-  if (flat.length === 0) return null;
-  if (flat.length === 1) return flat[0];
-  return { ...n, children: flat };
-}
-
-/** Puts `added` next to the leaf `target` on `side`, in a new split or among siblings of the same direction. */
-function insertBeside(n: LayoutNode, target: string, added: string, side: Side): LayoutNode {
-  const dir = side === "left" || side === "right" ? "row" : "column";
-  const before = side === "left" || side === "top";
-  if (n.kind === "group") {
-    if (n.id !== target) return n;
-    const leaf: LayoutNode = { kind: "group", id: added };
-    return { kind: "split", id: layoutId("split"), dir, children: before ? [leaf, n] : [n, leaf] };
-  }
-  const at = n.children.findIndex((c) => c.kind === "group" && c.id === target);
-  if (n.dir === dir && at >= 0) {
-    const children = [...n.children];
-    children.splice(before ? at : at + 1, 0, { kind: "group", id: added });
-    return { ...n, children };
-  }
-  return { ...n, children: n.children.map((c) => insertBeside(c, target, added, side)) };
-}
-
-/** The tab that takes over the bar when the one at `index` leaves: its neighbour. */
-function nextActive(ids: string[], index: number): string | null {
-  return ids[Math.min(index, ids.length - 1)] ?? null;
-}
-
 class Workspace {
+  constructor() {
+    tunnels.attach(this);
+  }
+
   hosts = $state<Host[]>([]);
   /** Folder names in manual order, empty folders included (hop's config). */
   folders = $state<string[]>([]);
@@ -162,7 +83,6 @@ class Workspace {
   /** The group keystrokes and new tabs go to. Its active tab is ws.activeTab. */
   focusedId = $state(FIRST_GROUP);
 
-  tunnels = $state<Record<string, TunnelInfo[]>>({});
   transfers = $state<Transfer[]>([]);
 
   authQueue = $state<AuthPrompt[]>([]);
@@ -176,16 +96,8 @@ class Workspace {
   editing = $state<Host | null>(null);
   /** Host awaiting delete confirmation. */
   confirmDelete = $state<string | null>(null);
-  /** Whether the tunnels popover (status bar) is open. */
-  tunnelsOpen = $state(false);
-  /** Host the tunnels popover puts first, shown even without tunnels; null = none in particular. */
-  tunnelsFor = $state<string | null>(null);
   /** Hosts whose connection was lost and not yet re-established or closed (see onConn). */
   private lostConns = new Set<string>();
-  /** Bumped whenever a host's tunnel list changes, so an older bulk load does not overwrite it. */
-  private tunnelsVersion = new Map<string, number>();
-  /** Host row the tunnels popover opens next to; null = at its status bar entry. */
-  tunnelsAnchor = $state<HTMLElement | null>(null);
   sidebarOpen = $state(true);
 
   /** Run after a host key was trusted: the action that was interrupted by it. */
@@ -234,19 +146,12 @@ class Workspace {
         if (e.status === ConnStatus.StatusLost) this.lostConns.add(e.alias);
         else if (e.status === ConnStatus.StatusIdle) this.lostConns.delete(e.alias);
         if (e.status === ConnStatus.StatusConnected) {
-          if (this.lostConns.delete(e.alias)) void this.loadTunnels(e.alias);
-          else void this.autoStartTunnels(e.alias);
-        } else void this.loadTunnels(e.alias);
+          if (this.lostConns.delete(e.alias)) void tunnels.load(e.alias);
+          else void tunnels.autoStart(e.alias);
+        } else void tunnels.load(e.alias);
       }),
       onAuthPrompt((p) => (this.authQueue = [...this.authQueue, p])),
-      onTunnel((t) => {
-        this.touchTunnels(t.alias);
-        const list = this.tunnels[t.alias] ?? [];
-        const i = list.findIndex((x) => x.forward.id === t.forward.id);
-        const next = i < 0 ? [...list, t] : list.map((x, j) => (j === i ? t : x));
-        this.tunnels = { ...this.tunnels, [t.alias]: next };
-        if (t.error) toast.error(`Tunnel on ${t.alias} failed`, { description: t.error });
-      }),
+      onTunnel((t) => tunnels.update(t)),
       onTransfer((t) => {
         const i = this.transfers.findIndex((x) => x.id === t.id);
         this.transfers = i < 0 ? [...this.transfers, t] : this.transfers.map((x, j) => (j === i ? t : x));
@@ -297,7 +202,7 @@ class Workspace {
       settings.pruneHostOpenWith(this.hosts.map((h) => h.alias));
       settings.pruneTunnelMeta(this.hosts.map((h) => h.alias));
       settings.pruneColors("hostColor", this.hosts.map((h) => h.alias));
-      void this.loadAllTunnels(this.hosts.map((h) => h.alias).filter((a) => !(a in this.tunnels)));
+      void tunnels.loadAll(this.hosts.map((h) => h.alias).filter((a) => !(a in tunnels.byHost)));
     } catch (e) {
       toast.error("Could not load hosts", { description: errMsg(e) });
     } finally {
@@ -329,12 +234,10 @@ class Workspace {
       settings.moveTunnelMeta(originalAlias, h.alias);
       const color = settings.hostColor[originalAlias];
       if (color) settings.setColor("hostColor", h.alias, color, originalAlias);
-      const { [originalAlias]: _, ...rest } = this.tunnels;
-      this.tunnels = rest;
-      if (this.tunnelsFor === originalAlias) this.tunnelsFor = h.alias;
+      tunnels.renamed(originalAlias, h.alias);
     }
     await this.reloadHosts();
-    void this.loadTunnels(h.alias);
+    void tunnels.load(h.alias);
   }
 
   async deleteHost(alias: string): Promise<void> {
@@ -343,9 +246,7 @@ class Workspace {
       settings.setHostOpenWith(alias, undefined);
       settings.moveTunnelMeta(alias, undefined);
       settings.setColor("hostColor", alias, undefined);
-      const { [alias]: _, ...rest } = this.tunnels;
-      this.tunnels = rest;
-      if (this.tunnelsFor === alias) this.tunnelsFor = null;
+      tunnels.dropped(alias);
       if (this.selected === alias) this.selected = null;
       await this.reloadHosts();
       toast.success(`Deleted ${alias}`);
@@ -847,162 +748,6 @@ class Workspace {
       toast.error("Could not cancel the transfer", { description: errMsg(e) });
     }
   }
-
-  // ---------- tunnels ----------
-
-  async loadTunnels(alias: string): Promise<void> {
-    try {
-      const list = (await SessionService.Tunnels(alias)) ?? [];
-      this.touchTunnels(alias);
-      this.tunnels = { ...this.tunnels, [alias]: list };
-    } catch (e) {
-      toast.error(`Could not load tunnels for ${alias}`, { description: errMsg(e) });
-    }
-  }
-
-  async startTunnel(alias: string, id: number): Promise<void> {
-    if (!(await this.ensureConnected(alias, () => this.startTunnel(alias, id)))) return;
-    try {
-      await SessionService.StartTunnel(alias, id);
-    } catch (e) {
-      toast.error(`Could not start tunnel on ${alias}`, { description: errMsg(e) });
-    }
-    await this.loadTunnels(alias);
-  }
-
-  async stopTunnel(alias: string, id: number): Promise<void> {
-    try {
-      await SessionService.StopTunnel(alias, id);
-    } catch (e) {
-      toast.error(`Could not stop tunnel on ${alias}`, { description: errMsg(e) });
-    }
-    await this.loadTunnels(alias);
-  }
-
-  /**
-   * Loads the saved tunnels of the given hosts, so the popover and the host markers know them.
-   * Each host is merged as it arrives; one that changed meanwhile (an event, a single load) keeps
-   * its newer list. Hosts that no longer exist are dropped.
-   */
-  async loadAllTunnels(aliases: string[]): Promise<void> {
-    const live = new Set(this.hosts.map((h) => h.alias));
-    const gone = Object.keys(this.tunnels).filter((a) => !live.has(a));
-    if (gone.length) {
-      const next = { ...this.tunnels };
-      for (const a of gone) delete next[a];
-      this.tunnels = next;
-    }
-    await Promise.all(
-      aliases.map(async (alias) => {
-        const v = this.tunnelsVersion.get(alias) ?? 0;
-        const list = await SessionService.Tunnels(alias).catch(() => null);
-        if (!list || (this.tunnelsVersion.get(alias) ?? 0) !== v || !live.has(alias)) return;
-        this.tunnels = { ...this.tunnels, [alias]: list };
-      }),
-    );
-  }
-
-  private touchTunnels(alias: string): void {
-    this.tunnelsVersion.set(alias, (this.tunnelsVersion.get(alias) ?? 0) + 1);
-  }
-
-  /**
-   * Starts alias's forwards that are set to start on connect. Runs on every "connected", so a
-   * reconnect brings them up too; one already running is left alone. A failure shows on the
-   * tunnel (tunnel:status) and never fails the connection.
-   */
-  async autoStartTunnels(alias: string): Promise<void> {
-    await this.loadTunnels(alias);
-    const due = (this.tunnels[alias] ?? []).filter(
-      (t) => !t.running && settings.tunnelMetaFor(alias, tunnelKey(t.forward)).autoStart,
-    );
-    if (!due.length) return;
-    await Promise.all(due.map((t) => SessionService.StartTunnel(alias, t.forward.id).catch(() => undefined)));
-    await this.loadTunnels(alias);
-  }
-
-  /** Host to offer a first tunnel for while none exists anywhere: the one in front or selected, or the only one. */
-  defaultTunnelHost(): string | null {
-    if (Object.values(this.tunnels).some((list) => list.length > 0)) return null;
-    return this.currentAlias ?? (this.hosts.length === 1 ? this.hosts[0].alias : null);
-  }
-
-  /**
-   * Opens the tunnels popover. With an alias that host comes first, ready for a first tunnel when
-   * it has none, and the popover opens next to its row in the sidebar when that is in view; without one, the host in front (or the selected one) does while no tunnel exists yet.
-   */
-  showTunnels(alias: string | null = null): void {
-    this.tunnelsFor = alias ?? this.defaultTunnelHost();
-    this.tunnelsAnchor = alias ? visibleHostRow(alias) : null;
-    this.tunnelsOpen = true;
-    if (alias) void this.loadTunnels(alias);
-  }
-
-  /**
-   * Adds (f.id 0) or updates a forward on alias with its hui extras. A running forward whose
-   * definition changed is restarted with the new one. Errors propagate for inline display.
-   */
-  async saveForward(alias: string, f: Forward, meta: TunnelMeta): Promise<Forward> {
-    const before = f.id ? (this.tunnels[alias] ?? []).find((t) => t.forward.id === f.id) : undefined;
-    let saved: Forward;
-    if (before) {
-      await HostService.UpdateForward(alias, f);
-      saved = (await HostService.ListForwards(alias))?.find((x) => x.id === f.id) ?? f;
-    } else {
-      saved = await HostService.AddForward(alias, f);
-    }
-    settings.setTunnelMeta(alias, tunnelKey(saved), meta, before ? tunnelKey(before.forward) : tunnelKey(saved));
-    const old = before?.forward;
-    const changed =
-      !!old &&
-      (old.kind !== saved.kind ||
-        old.bindHost !== saved.bindHost ||
-        old.bindPort !== saved.bindPort ||
-        old.targetHost !== saved.targetHost ||
-        old.targetPort !== saved.targetPort);
-    if (before?.running && changed) {
-      await this.stopTunnel(alias, saved.id);
-      await this.startTunnel(alias, saved.id);
-    } else {
-      await this.loadTunnels(alias);
-    }
-    return saved;
-  }
-
-  /** Stops (if running) and deletes a forward, dropping its hui extras. Errors propagate. */
-  async deleteForward(alias: string, id: number): Promise<void> {
-    const t = (this.tunnels[alias] ?? []).find((x) => x.forward.id === id);
-    // A running tunnel would keep listening after its forward is gone, with no way to stop it.
-    if (t?.running) await this.stopTunnel(alias, id);
-    await HostService.DeleteForward(alias, id);
-    if (t) settings.setTunnelMeta(alias, tunnelKey(t.forward), {});
-    await this.loadTunnels(alias);
-  }
-
-  /** A forward's name, else its ports ("5433 → 5432"). */
-  tunnelLabel(alias: string, f: Forward): string {
-    return settings.tunnelMetaFor(alias, tunnelKey(f)).name || `${f.bindPort} → ${f.targetPort}`;
-  }
-
-  /** Number of running tunnels per host, for badges. */
-  runningTunnels(alias: string): number {
-    return (this.tunnels[alias] ?? []).filter((t) => t.running).length;
-  }
-
-  /** alias's forwards whose last start failed (or that stopped on their own with an error). */
-  failedTunnels(alias: string): TunnelInfo[] {
-    return (this.tunnels[alias] ?? []).filter((t) => !t.running && !!t.error);
-  }
-}
-
-/** alias's row in the sidebar, when it is rendered and scrolled into view. */
-function visibleHostRow(alias: string): HTMLElement | null {
-  const list = document.querySelector<HTMLElement>("[data-host-list]");
-  const row = list?.querySelector<HTMLElement>(`[data-alias="${CSS.escape(alias)}"]`);
-  if (!list || !row) return null;
-  const l = list.getBoundingClientRect();
-  const r = row.getBoundingClientRect();
-  return r.height > 0 && r.top >= l.top && r.bottom <= l.bottom ? row : null;
 }
 
 export const ws = new Workspace();

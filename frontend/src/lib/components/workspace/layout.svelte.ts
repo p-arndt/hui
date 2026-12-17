@@ -1,7 +1,7 @@
 // View state of the editor groups: where each group's content rectangle sits, so the tab bodies
 // (one flat layer, never re-parented) can be placed over it, and what is being dragged. Only the
 // group views read this; the workspace store knows nothing about rectangles.
-import type { Side } from "$lib/state/workspace.svelte";
+import type { Side } from "$lib/state/layout-tree";
 
 export interface Rect {
   left: number;
