@@ -1231,7 +1231,7 @@
 			></span>
 		{/snippet}
 	</DropdownMenu.Trigger>
-	<DropdownMenu.Content class="w-44" align="start" onCloseAutoFocus={(e) => renaming && e.preventDefault()}>
+	<DropdownMenu.Content class="w-44" align="start" onCloseAutoFocus={(e) => (renaming || jumpFolder !== null) && e.preventDefault()}>
 		{#if folderMenu}
 			{@const name = folderMenu.name}
 			<DropdownMenu.Item onSelect={() => (renaming = name)}>
