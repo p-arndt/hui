@@ -34,6 +34,8 @@
 	import UnplugIcon from "@lucide/svelte/icons/unplug";
 	import RotateCwIcon from "@lucide/svelte/icons/rotate-cw";
 	import TrashIcon from "@lucide/svelte/icons/trash";
+	import RouteIcon from "@lucide/svelte/icons/route";
+	import FolderJumpDialog from "./FolderJumpDialog.svelte";
 	import { focusContent, vimMotion } from "$lib/keys.svelte";
 	import { settings, type HostRowField } from "$lib/state/settings.svelte";
 	import OpenTabs, { groupOpenTabs } from "./OpenTabs.svelte";
@@ -536,6 +538,8 @@
 	let renaming = $state<string | null>(null);
 	let folderMenu = $state<{ name: string; x: number; y: number } | null>(null);
 	let folderMenuOpen = $state(false);
+	/** The folder whose jump host dialog is open. */
+	let jumpFolder = $state<string | null>(null);
 
 	async function submitNewFolder(name: string) {
 		const c = creating;
@@ -964,6 +968,12 @@
 						{#snippet label()}
 							{#if s.pinned}<PinIcon class="size-3 shrink-0" />{/if}
 							<span class="min-w-0 truncate">{s.title}</span>
+							{#if s.folder && ws.folderJumps[s.folder]}
+								<span
+									class="measured min-w-0 truncate text-[10px] font-normal tracking-normal normal-case text-muted-foreground/60"
+									title="Hosts in this folder connect through {ws.folderJumps[s.folder]} unless they set their own ProxyJump"
+								>via {ws.folderJumps[s.folder]}</span>
+							{/if}
 							<span class="measured ml-auto text-[10px] font-normal tabular-nums normal-case text-muted-foreground/60">{s.items.length}</span>
 						{/snippet}
 						<div class="flex flex-col gap-0.5">
@@ -1228,6 +1238,10 @@
 				<PencilIcon />
 				Rename
 			</DropdownMenu.Item>
+			<DropdownMenu.Item onSelect={() => (jumpFolder = name)}>
+				<RouteIcon />
+				Jump host…
+			</DropdownMenu.Item>
 			<DropdownMenu.Item variant="destructive" onSelect={() => void ws.deleteFolder(name)}>
 				<TrashIcon />
 				Delete folder
@@ -1235,3 +1249,5 @@
 		{/if}
 	</DropdownMenu.Content>
 </DropdownMenu.Root>
+
+<FolderJumpDialog bind:folder={jumpFolder} />

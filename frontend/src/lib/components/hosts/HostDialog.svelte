@@ -13,6 +13,7 @@
 	import { cn } from "$lib/utils.js";
 	import LoaderIcon from "@lucide/svelte/icons/loader-circle";
 	import HostTunnels, { escapeTunnelForm, type PendingTunnel } from "$lib/components/tunnels/HostTunnels.svelte";
+	import { folderJumpFor } from "./jump";
 
 	type Field =
 		| "alias"
@@ -77,6 +78,15 @@
 		{ value: "shell", label: "Terminal" },
 		{ value: "files", label: "Files" },
 	]);
+
+	/** The jump host the folder in the form lends this host; it follows the Folder field. */
+	const folderJump = $derived(folderJumpFor(ws.folderJumps, f.group, f.alias, f.hostName));
+	const proxyJumpHint = $derived.by(() => {
+		if (!folderJump || f.proxyJump.trim()) return undefined;
+		const from = `from folder ${f.group.trim()}`;
+		if (f.proxyCommand.trim()) return `Not using ${folderJump} ${from}: the ProxyCommand below wins.`;
+		return `Empty = ${folderJump}, ${from}. "none" connects directly.`;
+	});
 
 	const editingAlias = $derived(ws.editing?.alias ?? "");
 	const isEdit = $derived(ws.editing !== null);
@@ -146,6 +156,7 @@
 			defaultDir: f.defaultDir.trim(),
 			startupCommand: f.startupCommand.trim(),
 			proxyJump: f.proxyJump.trim(),
+			folderProxyJump: "", // the store fills it; never saved from here
 			proxyCommand: f.proxyCommand.trim(),
 			pinned: ws.editing?.pinned ?? false,
 			visits: ws.editing?.visits ?? 0,
@@ -275,7 +286,11 @@
 							{#each ws.folders as name (name)}<option value={name}></option>{/each}
 						</datalist>
 						{@render field("tags", "Tags", { placeholder: "web, eu-west", mono: false })}
-						{@render field("proxyJump", "ProxyJump", { placeholder: "bastion", wide: true })}
+						{@render field("proxyJump", "ProxyJump", {
+							placeholder: folderJump ? `${folderJump} (from folder)` : "bastion",
+							hint: proxyJumpHint,
+							wide: true,
+						})}
 						{@render field("proxyCommand", "ProxyCommand", {
 							placeholder: "nc %h %p",
 							hint: "Runs without a shell; %h %p %r %n expand.",

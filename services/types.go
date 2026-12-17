@@ -19,7 +19,10 @@ type Host struct {
 	StartupCommand string `json:"startupCommand"`
 	ProxyCommand   string `json:"proxyCommand"`
 	ProxyJump      string `json:"proxyJump"`
-	Pinned         bool   `json:"pinned"`
+	// FolderProxyJump is the jump host the host's folder lends it (read-only, never saved from
+	// here); it applies only when ProxyJump and ProxyCommand are both blank.
+	FolderProxyJump string `json:"folderProxyJump"`
+	Pinned          bool   `json:"pinned"`
 	// PinOrder is the 1-based place among pinned hosts, 0 when unpinned.
 	PinOrder int `json:"pinOrder"`
 	// Order is the 1-based manual place within Group ("" = no folder).

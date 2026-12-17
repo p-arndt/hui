@@ -304,6 +304,12 @@ export class Host {
     "startupCommand": string;
     "proxyCommand": string;
     "proxyJump": string;
+
+    /**
+     * FolderProxyJump is the jump host the host's folder lends it (read-only, never saved from
+     * here); it applies only when ProxyJump and ProxyCommand are both blank.
+     */
+    "folderProxyJump": string;
     "pinned": boolean;
 
     /**
@@ -355,6 +361,9 @@ export class Host {
         }
         if (!("proxyJump" in $$source)) {
             this["proxyJump"] = "";
+        }
+        if (!("folderProxyJump" in $$source)) {
+            this["folderProxyJump"] = "";
         }
         if (!("pinned" in $$source)) {
             this["pinned"] = false;

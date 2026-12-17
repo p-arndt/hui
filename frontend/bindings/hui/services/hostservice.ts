@@ -61,11 +61,20 @@ export function DeleteForward(alias: string, id: number): $CancellablePromise<vo
 }
 
 /**
+ * FolderJumps maps each folder that has a jump host to it.
+ */
+export function FolderJumps(): $CancellablePromise<{ [_ in string]?: string }> {
+    return $Call.ByID(299496174).then(($result: any) => {
+        return $$createType1($result);
+    });
+}
+
+/**
  * Folders returns the folder names in order, empty folders included.
  */
 export function Folders(): $CancellablePromise<string[]> {
     return $Call.ByID(453138310).then(($result: any) => {
-        return $$createType1($result);
+        return $$createType2($result);
     });
 }
 
@@ -81,7 +90,7 @@ export function ImportSSHConfig(): $CancellablePromise<number> {
  */
 export function List(): $CancellablePromise<$models.Host[]> {
     return $Call.ByID(1901336285).then(($result: any) => {
-        return $$createType3($result);
+        return $$createType4($result);
     });
 }
 
@@ -90,7 +99,7 @@ export function List(): $CancellablePromise<$models.Host[]> {
  */
 export function ListForwards(alias: string): $CancellablePromise<$models.Forward[]> {
     return $Call.ByID(63813715, alias).then(($result: any) => {
-        return $$createType4($result);
+        return $$createType5($result);
     });
 }
 
@@ -117,6 +126,13 @@ export function Save(h: $models.Host, originalAlias: string): $CancellablePromis
 }
 
 /**
+ * SetFolderJump sets the jump host for the folder's hosts that set none of their own; blank clears it.
+ */
+export function SetFolderJump(name: string, jump: string): $CancellablePromise<void> {
+    return $Call.ByID(3844085439, name, jump);
+}
+
+/**
  * SetPinned pins or unpins a host.
  */
 export function SetPinned(alias: string, pinned: boolean): $CancellablePromise<void> {
@@ -132,7 +148,8 @@ export function UpdateForward(alias: string, f: $models.Forward): $CancellablePr
 
 // Private type creation functions
 const $$createType0 = $models.Forward.createFrom;
-const $$createType1 = $Create.Array($Create.Any);
-const $$createType2 = $models.Host.createFrom;
-const $$createType3 = $Create.Array($$createType2);
-const $$createType4 = $Create.Array($$createType0);
+const $$createType1 = $Create.Map($Create.Any, $Create.Any);
+const $$createType2 = $Create.Array($Create.Any);
+const $$createType3 = $models.Host.createFrom;
+const $$createType4 = $Create.Array($$createType3);
+const $$createType5 = $Create.Array($$createType0);

@@ -148,6 +148,8 @@ class Workspace {
   hosts = $state<Host[]>([]);
   /** Folder names in manual order, empty folders included (hop's config). */
   folders = $state<string[]>([]);
+  /** Each folder's jump host, by folder name; a folder without one is absent (hop's config). */
+  folderJumps = $state<Record<string, string>>({});
   hostsLoaded = $state(false);
   statuses = $state<Record<string, string>>({});
   /** Last measured round trip per connected host, in ms. */
@@ -295,6 +297,7 @@ class Workspace {
     // Apart from the hosts, so a failure here costs only the empty folders, not the list.
     try {
       this.folders = (await HostService.Folders()) ?? [];
+      this.folderJumps = ((await HostService.FolderJumps()) ?? {}) as Record<string, string>;
     } catch (e) {
       toast.error("Could not load folders", { description: errMsg(e) });
     }
@@ -375,6 +378,11 @@ class Workspace {
 
   renameFolder(oldName: string, newName: string): Promise<boolean> {
     return this.hostChange("Could not rename the folder", () => HostService.RenameFolder(oldName, newName));
+  }
+
+  /** Sets the jump host the folder's hosts go through unless they set their own; "" clears it. */
+  setFolderJump(name: string, jump: string): Promise<boolean> {
+    return this.hostChange("Could not set the folder's jump host", () => HostService.SetFolderJump(name, jump));
   }
 
   deleteFolder(name: string): Promise<boolean> {

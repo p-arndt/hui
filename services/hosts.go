@@ -117,6 +117,22 @@ func (s *HostService) RenameFolder(oldName, newName string) error {
 	return s.st.RenameFolder(oldName, newName)
 }
 
+// FolderJumps maps each folder that has a jump host to it.
+func (s *HostService) FolderJumps() map[string]string {
+	out := map[string]string{}
+	for _, name := range s.st.Folders() {
+		if jump := s.st.FolderProxyJump(name); jump != "" {
+			out[name] = jump
+		}
+	}
+	return out
+}
+
+// SetFolderJump sets the jump host for the folder's hosts that set none of their own; blank clears it.
+func (s *HostService) SetFolderJump(name, jump string) error {
+	return s.st.SetFolderProxyJump(name, jump)
+}
+
 // DeleteFolder removes a folder; its hosts move to "no folder", none is deleted.
 func (s *HostService) DeleteFolder(name string) error { return s.st.DeleteFolder(name) }
 
@@ -231,23 +247,24 @@ func toDTO(h store.Host) Host {
 	tags := make([]string, len(h.Tags))
 	copy(tags, h.Tags)
 	return Host{
-		Alias:          h.Alias,
-		HostName:       h.HostName,
-		User:           h.User,
-		Port:           h.Port,
-		IdentityFile:   h.IdentityFile,
-		Group:          h.Group,
-		Description:    h.Description,
-		Tags:           tags,
-		DefaultDir:     h.DefaultDir,
-		StartupCommand: h.StartupCommand,
-		ProxyCommand:   h.ProxyCommand,
-		ProxyJump:      h.ProxyJump,
-		Pinned:         h.Pinned,
-		PinOrder:       h.PinOrder,
-		Order:          h.Order,
-		Visits:         h.Visits,
-		LastConnect:    h.LastConnect,
+		Alias:           h.Alias,
+		HostName:        h.HostName,
+		User:            h.User,
+		Port:            h.Port,
+		IdentityFile:    h.IdentityFile,
+		Group:           h.Group,
+		Description:     h.Description,
+		Tags:            tags,
+		DefaultDir:      h.DefaultDir,
+		StartupCommand:  h.StartupCommand,
+		ProxyCommand:    h.ProxyCommand,
+		ProxyJump:       h.ProxyJump,
+		FolderProxyJump: h.FolderProxyJump,
+		Pinned:          h.Pinned,
+		PinOrder:        h.PinOrder,
+		Order:           h.Order,
+		Visits:          h.Visits,
+		LastConnect:     h.LastConnect,
 	}
 }
 

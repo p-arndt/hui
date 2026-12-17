@@ -238,3 +238,58 @@ func TestHostsOpenInVSCode(t *testing.T) {
 		t.Fatalf("unknown host: err %v after %d launches, want an error and no launch", err, calls)
 	}
 }
+
+func TestFolderJump(t *testing.T) {
+	svc, st := newTestHostService(t)
+	for _, h := range []Host{
+		{Alias: "bastion", HostName: "bastion.example", Group: "prod"},
+		{Alias: "db", HostName: "db.example", Group: "prod"},
+	} {
+		if err := svc.Save(h, ""); err != nil {
+			t.Fatalf("add %s: %v", h.Alias, err)
+		}
+	}
+	if err := svc.SetFolderJump("prod", "bastion"); err != nil {
+		t.Fatalf("SetFolderJump: %v", err)
+	}
+	if got := svc.FolderJumps(); len(got) != 1 || got["prod"] != "bastion" {
+		t.Fatalf("FolderJumps = %v", got)
+	}
+
+	byAlias := func() map[string]Host {
+		hosts, err := svc.List()
+		if err != nil {
+			t.Fatal(err)
+		}
+		out := map[string]Host{}
+		for _, h := range hosts {
+			out[h.Alias] = h
+		}
+		return out
+	}
+	hosts := byAlias()
+	if got := hosts["db"].FolderProxyJump; got != "bastion" {
+		t.Fatalf("db inherits %q", got)
+	}
+	if got := hosts["bastion"].FolderProxyJump; got != "" {
+		t.Fatalf("bastion inherits its own folder's jump host %q", got)
+	}
+
+	// Saving the editor's DTO back must not turn the inherited value into the host's own.
+	db := hosts["db"]
+	db.Description = "edited"
+	if err := svc.Save(db, "db"); err != nil {
+		t.Fatal(err)
+	}
+	h, _, _ := st.HostByAlias("db")
+	if h.ProxyJump != "" || h.EffectiveProxyJump() != "bastion" {
+		t.Fatalf("db after save: own %q effective %q", h.ProxyJump, h.EffectiveProxyJump())
+	}
+
+	if err := svc.SetFolderJump("prod", ""); err != nil {
+		t.Fatal(err)
+	}
+	if got := byAlias()["db"].FolderProxyJump; got != "" {
+		t.Fatalf("db after clear: %q", got)
+	}
+}
