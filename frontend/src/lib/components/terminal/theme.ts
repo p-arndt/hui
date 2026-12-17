@@ -64,11 +64,14 @@ export function cssColor(el: Element, name: string, fallback: string): string {
   const value = getComputedStyle(el).getPropertyValue(name).trim();
   const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
   if (!value || !ctx) return fallback;
-  // An unparsable value leaves fillStyle untouched, so it still reads back as the sentinel.
-  const sentinel = "#010203";
-  ctx.fillStyle = sentinel;
-  ctx.fillStyle = value;
-  if (ctx.fillStyle === sentinel) return fallback;
+  // An unparsable value leaves fillStyle untouched, so it reads back as the sentinel. Two
+  // sentinels, so a value that happens to equal one of them still counts as parsed.
+  const unparsable = ["#010203", "#040506"].every((sentinel) => {
+    ctx.fillStyle = sentinel;
+    ctx.fillStyle = value;
+    return ctx.fillStyle === sentinel;
+  });
+  if (unparsable) return fallback;
   ctx.clearRect(0, 0, 1, 1);
   ctx.fillRect(0, 0, 1, 1);
   const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
