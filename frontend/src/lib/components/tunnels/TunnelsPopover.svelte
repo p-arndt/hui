@@ -96,13 +96,8 @@
 		class="flex max-h-[min(70vh,calc(100vh_-_5rem))] flex-col gap-3.5 overflow-y-auto px-2 pb-2.5"
 	>
 		{#if total === 0}
-			<!-- First use: say what a tunnel is, with the port numbers the form below asks for. -->
-			<p class="px-2 text-xs leading-relaxed text-muted-foreground">
-				Reach a port on a server as if it ran here, e.g. its Postgres on
-				<span class="measured text-ink-2">5432</span> at
-				<span class="measured text-ink-2">localhost:5433</span>. A tunnel is saved with its host and can start with every
-				connection.
-			</p>
+			<!-- First use: one line on what a tunnel is; the form spells out the rest. -->
+			<p class="px-2 text-xs text-muted-foreground">Use a server's port as if it ran on this machine.</p>
 		{/if}
 
 		{#each shown as h (h.alias)}

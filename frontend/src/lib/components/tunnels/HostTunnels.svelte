@@ -110,8 +110,8 @@
 	}
 
 	const KINDS: { value: Kind; label: string }[] = [
-		{ value: "local", label: "Local" },
-		{ value: "remote", label: "Remote" },
+		{ value: "local", label: "Server port → here" },
+		{ value: "remote", label: "My port → server" },
 	];
 
 	const rows = $derived.by<Row[]>(() => {
@@ -391,9 +391,11 @@
 		class={cn("flex flex-col gap-3 bg-foreground/[0.03] px-3 py-3 first:rounded-t-xl last:rounded-b-xl", hairline)}
 		onkeydown={onFormKeydown}
 	>
+		<Segmented label="Direction" options={KINDS} value={kind} onchange={(k) => (kind = k)} />
+
 		<div class="grid grid-cols-2 gap-x-3 gap-y-3">
 			{@render endpoint(
-				"Listen on",
+				"Opens on",
 				kind === "local" ? "this machine" : server,
 				"bind",
 				{ get: () => bindHost, set: (v) => (bindHost = v) },
@@ -401,8 +403,8 @@
 				"5433",
 			)}
 			{@render endpoint(
-				"Forward to",
-				kind === "local" ? `(from ${server})` : "(from this machine)",
+				"Leads to",
+				kind === "local" ? `on ${server}` : "on this machine",
 				"target",
 				{ get: () => targetHost, set: (v) => (targetHost = v) },
 				{ get: () => targetPort, set: (v) => (targetPort = v) },
@@ -410,45 +412,44 @@
 			)}
 		</div>
 
-		<div class="grid grid-cols-2 items-end gap-x-3">
-			<div class="flex flex-col gap-1">
-				<label for="{uid}-name" class="text-xs text-ink-2">Name <span class="text-muted-foreground">optional</span></label>
-				<Input
-					id="{uid}-name"
-					class="h-7 px-2 text-[12.5px]"
-					autocomplete="off"
-					spellcheck={false}
-					placeholder="Postgres"
-					bind:value={name}
-				/>
-			</div>
-			<div class="flex flex-col gap-1">
-				<span class="text-xs text-ink-2" aria-hidden="true">Direction</span>
-				<Segmented label="Direction" options={KINDS} value={kind} onchange={(k) => (kind = k)} />
-			</div>
-		</div>
-
-		<label class="flex min-w-0 items-center gap-2 text-xs text-ink-2">
-			<Switch size="sm" checked={autoStart} onCheckedChange={(v) => (autoStart = v)} />
-			<span class="truncate">Start whenever {alias ?? "this host"} connects</span>
-		</label>
+		<Input
+			id="{uid}-name"
+			class="h-7 px-2 text-[12.5px]"
+			aria-label="Name (optional)"
+			autocomplete="off"
+			spellcheck={false}
+			placeholder="Name, optional"
+			bind:value={name}
+		/>
 
 		{#if formError}<p role="alert" class="text-xs break-words text-bad">{formError}</p>{/if}
 
 		<div class="flex items-center gap-2">
 			{#if editing}
-				<Button type="button" variant="ghost" size="xs" class="hover:text-bad" disabled={busy} onclick={() => void remove()}>
-					<TrashIcon />Delete
+				<Button
+					type="button"
+					variant="ghost"
+					size="icon-xs"
+					class="hover:text-bad"
+					aria-label="Delete tunnel"
+					title="Delete tunnel"
+					disabled={busy}
+					onclick={() => void remove()}
+				>
+					<TrashIcon />
 				</Button>
-				{#if wasRunning}<span class="text-[11px] text-muted-foreground">Saving restarts it.</span>{/if}
 			{/if}
-			<div class="ml-auto flex gap-1.5">
+			<label class="flex min-w-0 items-center gap-2 text-xs text-ink-2" title="Start whenever {alias ?? 'this host'} connects">
+				<Switch size="sm" checked={autoStart} onCheckedChange={(v) => (autoStart = v)} />
+				<span class="truncate">Start on connect</span>
+			</label>
+			<div class="ml-auto flex shrink-0 gap-1.5">
 				{#if editing || rows.length > 0 || !autoOpened}
 					<Button type="button" variant="ghost" size="xs" onclick={() => closeForm(true)}>Cancel</Button>
 				{/if}
 				<Button type="button" size="xs" disabled={busy} onclick={() => void save()}>
 					{#if busy}<LoaderIcon class="animate-spin" />{/if}
-					{editing ? "Save" : connected ? "Add and start" : "Add tunnel"}
+					{editing ? (wasRunning ? "Save and restart" : "Save") : connected ? "Add and start" : "Add tunnel"}
 				</Button>
 			</div>
 		</div>
