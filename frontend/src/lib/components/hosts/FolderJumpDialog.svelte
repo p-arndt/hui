@@ -8,13 +8,15 @@
 	import { Input } from "$lib/components/ui/input";
 	import * as FieldUI from "$lib/components/ui/field";
 	import LoaderIcon from "@lucide/svelte/icons/loader-circle";
+	import { jumpProblem } from "./jump";
 
 	let { folder = $bindable() }: { folder: string | null } = $props();
 
 	let value = $state("");
 	let busy = $state(false);
 	const current = $derived(folder ? (ws.folderJumps[folder] ?? "") : "");
-	const invalid = $derived(/\s/.test(value.trim()));
+	const problem = $derived(jumpProblem(value));
+	const invalid = $derived(problem !== "");
 
 	$effect(() => {
 		if (folder === null) return;
@@ -26,11 +28,13 @@
 
 	async function save(jump: string, ev?: Event) {
 		ev?.preventDefault();
-		if (busy || folder === null || /\s/.test(jump.trim())) return;
+		if (busy || folder === null || jumpProblem(jump)) return;
+		const name = folder;
 		busy = true;
-		const ok = await ws.setFolderJump(folder, jump.trim());
+		const ok = await ws.setFolderJump(name, jump.trim());
 		busy = false;
-		if (ok) folder = null;
+		// Closed and reopened for another folder meanwhile: that dialog is not this save's to close.
+		if (ok && folder === name) folder = null;
 	}
 </script>
 
@@ -58,7 +62,7 @@
 					{#each ws.hosts as h (h.alias)}<option value={h.alias}></option>{/each}
 				</datalist>
 				{#if invalid}
-					<FieldUI.Error class="text-[11px]">Must not contain spaces</FieldUI.Error>
+					<FieldUI.Error class="text-[11px]">{problem}</FieldUI.Error>
 				{:else}
 					<FieldUI.Description class="text-[11px]">
 						A host alias or [user@]host[:port]. Hosts in this folder without their own ProxyJump or ProxyCommand

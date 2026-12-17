@@ -22,3 +22,16 @@ export function folderJumpFor(jumps: Record<string, string>, folder: string, ali
 	if (name === alias.trim().toLowerCase() || name === hostName.trim().toLowerCase()) return "";
 	return jump;
 }
+
+/** One [user@]host[:port], as hop's store.ValidateJump accepts it: nothing ssh would read as a
+ *  comment, quote, option or second hop, since the value lands in a file ~/.ssh/config includes. */
+const JUMP = /^(?:[A-Za-z0-9._][A-Za-z0-9._+-]*@)?(?:[A-Za-z0-9_][A-Za-z0-9._-]*|\[[0-9A-Fa-f:.%A-Za-z]+\])(?::[0-9]{1,5})?$/;
+
+/** Why v can't be a folder's jump host, or "" when it can (blank and "none" clear it). */
+export function jumpProblem(v: string): string {
+	v = v.trim();
+	if (v === "" || v.toLowerCase() === "none") return "";
+	if (v.includes(",")) return "One jump host, not a chain";
+	if (!JUMP.test(v)) return "Use host, user@host or host:port";
+	return "";
+}
