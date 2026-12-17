@@ -44,6 +44,7 @@ jobs:
 
       - run: pnpm -C frontend install --frozen-lockfile
       - run: pnpm -C frontend check
+      - run: pnpm -C frontend test
       - run: pnpm -C frontend build
 
       - name: gofmt

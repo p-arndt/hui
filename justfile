@@ -92,9 +92,10 @@ bindings:
 frontend: deps bindings
     pnpm -C frontend build
 
-# Run the Go tests.
+# Run the Go and frontend tests.
 test:
     go test ./services/...
+    pnpm -C frontend test
 
 # Type-check the frontend.
 check:
