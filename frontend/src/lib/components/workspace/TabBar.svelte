@@ -229,7 +229,7 @@
 					Open files
 				</DropdownMenu.Item>
 				<DropdownMenu.Separator />
-				<DropdownMenu.Item disabled={!current} onSelect={() => current && (ws.tunnelsFor = current)}>
+				<DropdownMenu.Item disabled={!current} onSelect={() => current && ws.showTunnels(current)}>
 					Tunnels…
 				</DropdownMenu.Item>
 			</DropdownMenu.Content>

@@ -157,7 +157,7 @@ class Keys {
       focusAfter: true,
     },
     { id: "host.list", label: "Go to the host list", group: "Hosts", keys: [], chord: ["o"], run: focusSidebar },
-    { id: "host.tunnels", label: "Tunnels", group: "Hosts", keys: [], chord: ["t"], run: needHost((a) => (ws.tunnelsFor = a)), when: () => !!current() },
+    { id: "host.tunnels", label: "Tunnels", group: "Hosts", keys: [], chord: ["t"], run: needHost((a) => ws.showTunnels(a)), when: () => !!current() },
     {
       id: "host.reconnect",
       label: "Reconnect",

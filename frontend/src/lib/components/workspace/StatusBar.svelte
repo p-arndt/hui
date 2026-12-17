@@ -2,9 +2,12 @@
 	import XIcon from "@lucide/svelte/icons/x";
 	import ArrowLeftRightIcon from "@lucide/svelte/icons/arrow-left-right";
 	import KeyboardIcon from "@lucide/svelte/icons/keyboard";
+	import TriangleAlertIcon from "@lucide/svelte/icons/triangle-alert";
 	import { ConnStatus } from "$bindings/hui/services/index";
 	import { Button } from "$lib/components/ui/button";
 	import { Progress } from "$lib/components/ui/progress";
+	import * as Popover from "$lib/components/ui/popover";
+	import TunnelsPopover from "$lib/components/tunnels/TunnelsPopover.svelte";
 	import { keys, type Zone } from "$lib/keys.svelte";
 	import { settings } from "$lib/state/settings.svelte";
 	import { isCancelled, transferWords, ws } from "$lib/state/workspace.svelte";
@@ -28,7 +31,19 @@
 	const host = $derived(ws.activeHost);
 	const connected = $derived(!!alias && ws.statuses[alias] === ConnStatus.StatusConnected);
 	const latency = $derived(alias ? ws.latency[alias] : undefined);
-	const tunnels = $derived(alias ? ws.runningTunnels(alias) : 0);
+	const offline = $derived(!alias || (!ws.active && !connected));
+	const showLatency = $derived(connected && latency !== undefined);
+
+	// Tunnels of every host. The entry is always there, so tunnels can be found before the first one exists.
+	const allTunnels = $derived(Object.entries(ws.tunnels).flatMap(([a, list]) => list.map((t) => ({ alias: a, t }))));
+	const running = $derived(allTunnels.filter(({ t }) => t.running));
+	const failed = $derived(allTunnels.filter(({ t }) => !t.running && !!t.error).length);
+	const tunnelsTitle = $derived.by(() => {
+		if (allTunnels.length === 0) return "Forward ports to and from your hosts";
+		const lines = running.map(({ alias: a, t }) => `${a}: ${ws.tunnelLabel(a, t.forward)} on ${t.listen || t.forward.bindPort}`);
+		if (failed > 0) lines.push(`${failed} failed`);
+		return lines.length ? lines.join("\n") : "No tunnel running";
+	});
 
 	const hint = $derived.by(() => {
 		const z = keys.zone;
@@ -68,26 +83,17 @@
 		{@render divider()}
 	{/if}
 
-	{#if !alias || (!ws.active && !connected)}
+	{#if offline}
 		<span class="text-muted-foreground">
 			Not connected · {ws.hosts.length} {ws.hosts.length === 1 ? "host" : "hosts"}
 		</span>
 	{:else}
 		{#if host}
 			<span class="measured min-w-0 truncate">{addressOf(host)}</span>
-			{@render divider()}
 		{/if}
 
-		<button
-			type="button"
-			title="Tunnels for {alias}"
-			class="measured inline-flex shrink-0 items-center gap-1 transition-colors duration-(--dur-micro) [--wails-draggable:no-drag] hover:text-foreground {tunnels > 0 ? 'text-cool' : ''}"
-			onclick={() => (ws.tunnelsFor = alias)}
-		>
-			<ArrowLeftRightIcon class="size-3" aria-hidden="true" />{tunnels}
-		</button>
-
-		{#if connected && latency !== undefined}
+		{#if showLatency}
+			{#if host}{@render divider()}{/if}
 			<span class="measured shrink-0 {latencyClass}" title="Round trip">{latency} ms</span>
 		{/if}
 	{/if}
@@ -121,5 +127,33 @@
 				{/if}
 			</div>
 		{/if}
+		<!-- At the far end, where nothing before it can push it: the left side changes with the focus
+		     (zone chip, key hints), and an entry that moves between press and release swallows the click. -->
+		<Popover.Root
+			bind:open={ws.tunnelsOpen}
+			onOpenChangeComplete={(open) => {
+				if (!open) ws.tunnelsAnchor = null;
+			}}
+		>
+			<Popover.Trigger
+				title={tunnelsTitle}
+				aria-label="Tunnels: {running.length} running{failed > 0 ? `, ${failed} failed` : ''}"
+				class="mr-1 inline-flex h-5 shrink-0 items-center gap-1.5 rounded-[var(--radius-chip)] px-1.5 transition-colors duration-(--dur-micro) [--wails-draggable:no-drag] hover:bg-foreground/[0.06] hover:text-foreground focus-visible:bg-foreground/[0.06] focus-visible:outline-none aria-expanded:bg-foreground/[0.06] aria-expanded:text-foreground {running.length > 0 ? 'text-cool' : ''}"
+				onclick={() => {
+					if (ws.tunnelsOpen) return;
+					ws.tunnelsFor = ws.defaultTunnelHost();
+					ws.tunnelsAnchor = null;
+				}}
+			>
+				<ArrowLeftRightIcon class="size-3" aria-hidden="true" />
+				{#if running.length > 0}
+					<span><span class="measured">{running.length}</span> {running.length === 1 ? "tunnel" : "tunnels"}</span>
+				{:else}
+					Tunnels
+				{/if}
+				{#if failed > 0}<TriangleAlertIcon class="size-3 text-bad" aria-hidden="true" />{/if}
+			</Popover.Trigger>
+			<TunnelsPopover />
+		</Popover.Root>
 	</div>
 </footer>

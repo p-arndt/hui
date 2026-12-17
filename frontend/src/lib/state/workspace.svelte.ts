@@ -3,9 +3,10 @@
 // file talks to the session/host services for workspace-level actions.
 import { toast } from "svelte-sonner";
 import { onAuthPrompt, onConn, onTransfer, onTunnel } from "$lib/events";
-import { settings } from "$lib/state/settings.svelte";
+import { settings, tunnelKey, type TunnelMeta } from "$lib/state/settings.svelte";
 import {
   ConnStatus,
+  Forward,
   HostService,
   OrderUpdate,
   SessionService,
@@ -173,8 +174,16 @@ class Workspace {
   editing = $state<Host | null>(null);
   /** Host awaiting delete confirmation. */
   confirmDelete = $state<string | null>(null);
-  /** Host whose tunnels panel is open. */
+  /** Whether the tunnels popover (status bar) is open. */
+  tunnelsOpen = $state(false);
+  /** Host the tunnels popover puts first, shown even without tunnels; null = none in particular. */
   tunnelsFor = $state<string | null>(null);
+  /** Hosts whose connection was lost and not yet re-established or closed (see onConn). */
+  private lostConns = new Set<string>();
+  /** Bumped whenever a host's tunnel list changes, so an older bulk load does not overwrite it. */
+  private tunnelsVersion = new Map<string, number>();
+  /** Host row the tunnels popover opens next to; null = at its status bar entry. */
+  tunnelsAnchor = $state<HTMLElement | null>(null);
   sidebarOpen = $state(true);
 
   /** Run after a host key was trusted: the action that was interrupted by it. */
@@ -218,10 +227,18 @@ class Workspace {
           const { [e.alias]: _, ...rest } = this.latency;
           this.latency = rest;
         }
-        if (this.tunnels[e.alias]) void this.loadTunnels(e.alias);
+        // A lost connection comes back through Reconnect, which restores what was running
+        // (including tunnels stopped by hand staying stopped); start-on-connect is for a fresh connect.
+        if (e.status === ConnStatus.StatusLost) this.lostConns.add(e.alias);
+        else if (e.status === ConnStatus.StatusIdle) this.lostConns.delete(e.alias);
+        if (e.status === ConnStatus.StatusConnected) {
+          if (this.lostConns.delete(e.alias)) void this.loadTunnels(e.alias);
+          else void this.autoStartTunnels(e.alias);
+        } else void this.loadTunnels(e.alias);
       }),
       onAuthPrompt((p) => (this.authQueue = [...this.authQueue, p])),
       onTunnel((t) => {
+        this.touchTunnels(t.alias);
         const list = this.tunnels[t.alias] ?? [];
         const i = list.findIndex((x) => x.forward.id === t.forward.id);
         const next = i < 0 ? [...list, t] : list.map((x, j) => (j === i ? t : x));
@@ -268,6 +285,8 @@ class Workspace {
     try {
       this.hosts = (await HostService.List()) ?? [];
       settings.pruneHostOpenWith(this.hosts.map((h) => h.alias));
+      settings.pruneTunnelMeta(this.hosts.map((h) => h.alias));
+      void this.loadAllTunnels(this.hosts.map((h) => h.alias).filter((a) => !(a in this.tunnels)));
     } catch (e) {
       toast.error("Could not load hosts", { description: errMsg(e) });
     } finally {
@@ -289,14 +308,23 @@ class Workspace {
       // The per-host "open with" lives in hui's settings, keyed by alias: it follows the rename.
       const own = settings.hostOpenWith[originalAlias];
       if (own) settings.setHostOpenWith(h.alias, own, originalAlias);
+      settings.moveTunnelMeta(originalAlias, h.alias);
+      const { [originalAlias]: _, ...rest } = this.tunnels;
+      this.tunnels = rest;
+      if (this.tunnelsFor === originalAlias) this.tunnelsFor = h.alias;
     }
     await this.reloadHosts();
+    void this.loadTunnels(h.alias);
   }
 
   async deleteHost(alias: string): Promise<void> {
     try {
       await HostService.Delete(alias);
       settings.setHostOpenWith(alias, undefined);
+      settings.moveTunnelMeta(alias, undefined);
+      const { [alias]: _, ...rest } = this.tunnels;
+      this.tunnels = rest;
+      if (this.tunnelsFor === alias) this.tunnelsFor = null;
       if (this.selected === alias) this.selected = null;
       await this.reloadHosts();
       toast.success(`Deleted ${alias}`);
@@ -782,7 +810,9 @@ class Workspace {
 
   async loadTunnels(alias: string): Promise<void> {
     try {
-      this.tunnels = { ...this.tunnels, [alias]: (await SessionService.Tunnels(alias)) ?? [] };
+      const list = (await SessionService.Tunnels(alias)) ?? [];
+      this.touchTunnels(alias);
+      this.tunnels = { ...this.tunnels, [alias]: list };
     } catch (e) {
       toast.error(`Could not load tunnels for ${alias}`, { description: errMsg(e) });
     }
@@ -807,10 +837,130 @@ class Workspace {
     await this.loadTunnels(alias);
   }
 
+  /**
+   * Loads the saved tunnels of the given hosts, so the popover and the host markers know them.
+   * Each host is merged as it arrives; one that changed meanwhile (an event, a single load) keeps
+   * its newer list. Hosts that no longer exist are dropped.
+   */
+  async loadAllTunnels(aliases: string[]): Promise<void> {
+    const live = new Set(this.hosts.map((h) => h.alias));
+    const gone = Object.keys(this.tunnels).filter((a) => !live.has(a));
+    if (gone.length) {
+      const next = { ...this.tunnels };
+      for (const a of gone) delete next[a];
+      this.tunnels = next;
+    }
+    await Promise.all(
+      aliases.map(async (alias) => {
+        const v = this.tunnelsVersion.get(alias) ?? 0;
+        const list = await SessionService.Tunnels(alias).catch(() => null);
+        if (!list || (this.tunnelsVersion.get(alias) ?? 0) !== v || !live.has(alias)) return;
+        this.tunnels = { ...this.tunnels, [alias]: list };
+      }),
+    );
+  }
+
+  private touchTunnels(alias: string): void {
+    this.tunnelsVersion.set(alias, (this.tunnelsVersion.get(alias) ?? 0) + 1);
+  }
+
+  /**
+   * Starts alias's forwards that are set to start on connect. Runs on every "connected", so a
+   * reconnect brings them up too; one already running is left alone. A failure shows on the
+   * tunnel (tunnel:status) and never fails the connection.
+   */
+  async autoStartTunnels(alias: string): Promise<void> {
+    await this.loadTunnels(alias);
+    const due = (this.tunnels[alias] ?? []).filter(
+      (t) => !t.running && settings.tunnelMetaFor(alias, tunnelKey(t.forward)).autoStart,
+    );
+    if (!due.length) return;
+    await Promise.all(due.map((t) => SessionService.StartTunnel(alias, t.forward.id).catch(() => undefined)));
+    await this.loadTunnels(alias);
+  }
+
+  /** Host to offer a first tunnel for while none exists anywhere: the one in front or selected, or the only one. */
+  defaultTunnelHost(): string | null {
+    if (Object.values(this.tunnels).some((list) => list.length > 0)) return null;
+    return this.currentAlias ?? (this.hosts.length === 1 ? this.hosts[0].alias : null);
+  }
+
+  /**
+   * Opens the tunnels popover. With an alias that host comes first, ready for a first tunnel when
+   * it has none, and the popover opens next to its row in the sidebar when that is in view; without one, the host in front (or the selected one) does while no tunnel exists yet.
+   */
+  showTunnels(alias: string | null = null): void {
+    this.tunnelsFor = alias ?? this.defaultTunnelHost();
+    this.tunnelsAnchor = alias ? visibleHostRow(alias) : null;
+    this.tunnelsOpen = true;
+    if (alias) void this.loadTunnels(alias);
+  }
+
+  /**
+   * Adds (f.id 0) or updates a forward on alias with its hui extras. A running forward whose
+   * definition changed is restarted with the new one. Errors propagate for inline display.
+   */
+  async saveForward(alias: string, f: Forward, meta: TunnelMeta): Promise<Forward> {
+    const before = f.id ? (this.tunnels[alias] ?? []).find((t) => t.forward.id === f.id) : undefined;
+    let saved: Forward;
+    if (before) {
+      await HostService.UpdateForward(alias, f);
+      saved = (await HostService.ListForwards(alias))?.find((x) => x.id === f.id) ?? f;
+    } else {
+      saved = await HostService.AddForward(alias, f);
+    }
+    settings.setTunnelMeta(alias, tunnelKey(saved), meta, before ? tunnelKey(before.forward) : tunnelKey(saved));
+    const old = before?.forward;
+    const changed =
+      !!old &&
+      (old.kind !== saved.kind ||
+        old.bindHost !== saved.bindHost ||
+        old.bindPort !== saved.bindPort ||
+        old.targetHost !== saved.targetHost ||
+        old.targetPort !== saved.targetPort);
+    if (before?.running && changed) {
+      await this.stopTunnel(alias, saved.id);
+      await this.startTunnel(alias, saved.id);
+    } else {
+      await this.loadTunnels(alias);
+    }
+    return saved;
+  }
+
+  /** Stops (if running) and deletes a forward, dropping its hui extras. Errors propagate. */
+  async deleteForward(alias: string, id: number): Promise<void> {
+    const t = (this.tunnels[alias] ?? []).find((x) => x.forward.id === id);
+    // A running tunnel would keep listening after its forward is gone, with no way to stop it.
+    if (t?.running) await this.stopTunnel(alias, id);
+    await HostService.DeleteForward(alias, id);
+    if (t) settings.setTunnelMeta(alias, tunnelKey(t.forward), {});
+    await this.loadTunnels(alias);
+  }
+
+  /** A forward's name, else its ports ("5433 → 5432"). */
+  tunnelLabel(alias: string, f: Forward): string {
+    return settings.tunnelMetaFor(alias, tunnelKey(f)).name || `${f.bindPort} → ${f.targetPort}`;
+  }
+
   /** Number of running tunnels per host, for badges. */
   runningTunnels(alias: string): number {
     return (this.tunnels[alias] ?? []).filter((t) => t.running).length;
   }
+
+  /** alias's forwards whose last start failed (or that stopped on their own with an error). */
+  failedTunnels(alias: string): TunnelInfo[] {
+    return (this.tunnels[alias] ?? []).filter((t) => !t.running && !!t.error);
+  }
+}
+
+/** alias's row in the sidebar, when it is rendered and scrolled into view. */
+function visibleHostRow(alias: string): HTMLElement | null {
+  const list = document.querySelector<HTMLElement>("[data-host-list]");
+  const row = list?.querySelector<HTMLElement>(`[data-alias="${CSS.escape(alias)}"]`);
+  if (!list || !row) return null;
+  const l = list.getBoundingClientRect();
+  const r = row.getBoundingClientRect();
+  return r.height > 0 && r.top >= l.top && r.bottom <= l.bottom ? row : null;
 }
 
 export const ws = new Workspace();

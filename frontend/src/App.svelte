@@ -9,7 +9,6 @@
 	import HostDialog from "$lib/components/hosts/HostDialog.svelte";
 	import CommandPalette from "$lib/components/palette/CommandPalette.svelte";
 	import SettingsDialog from "$lib/components/settings/SettingsDialog.svelte";
-	import TunnelsDialog from "$lib/components/tunnels/TunnelsDialog.svelte";
 	import AuthPromptDialog from "$lib/components/auth/AuthPromptDialog.svelte";
 	import HostKeyDialog from "$lib/components/auth/HostKeyDialog.svelte";
 	import TopBar from "$lib/components/workspace/TopBar.svelte";
@@ -155,7 +154,6 @@
 	<HostDialog />
 	<CommandPalette />
 	<SettingsDialog />
-	<TunnelsDialog />
 	<AuthPromptDialog />
 	<HostKeyDialog />
 
