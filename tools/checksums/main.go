@@ -34,7 +34,7 @@ func run() error {
 	var lines []string
 	for _, e := range entries {
 		name := e.Name()
-		if e.IsDir() || !(strings.HasSuffix(name, ".zip") || strings.HasSuffix(name, ".tar.gz")) {
+		if e.IsDir() || (!strings.HasSuffix(name, ".zip") && !strings.HasSuffix(name, ".tar.gz")) {
 			continue
 		}
 		sum, err := hashFile(filepath.Join(dir, name))

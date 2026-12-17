@@ -104,11 +104,15 @@ check:
 vet:
     go vet ./services/... .
 
+# Lint the Go code (golangci-lint, settings in .golangci.yml).
+lint:
+    golangci-lint run ./...
+
 fmt:
     gofmt -w services main.go
 
 # Everything CI should run.
-ci: vet test check build
+ci: vet lint test check build
 
 # Retake the README screenshots, headless, against hop's demo SSH server (see scripts/screens.mjs).
 screens: frontend

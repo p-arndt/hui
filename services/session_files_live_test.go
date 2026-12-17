@@ -185,7 +185,9 @@ func TestFilesLiveSftpClientIsCachedAcrossCalls(t *testing.T) {
 func TestFilesLiveOperationsFailAfterDisconnect(t *testing.T) {
 	s, _ := filesLiveSetup(t)
 	filesLiveWrite(t, s, "/a.txt", "x")
-	s.Disconnect(filesLiveAlias)
+	if err := s.Disconnect(filesLiveAlias); err != nil {
+		t.Fatalf("Disconnect: %v", err)
+	}
 
 	if _, _, err := s.ListDir(filesLiveAlias, "/"); err == nil {
 		t.Error("ListDir after disconnect succeeded")
@@ -587,7 +589,9 @@ func TestFilesLiveMoveMissingSourceErrors(t *testing.T) {
 
 func TestFilesLiveMoveUnconnectedAliasErrors(t *testing.T) {
 	s, _ := filesLiveSetup(t)
-	s.Disconnect(filesLiveAlias)
+	if err := s.Disconnect(filesLiveAlias); err != nil {
+		t.Fatalf("Disconnect: %v", err)
+	}
 	if _, err := s.Move(filesLiveAlias, "/a", "/b", false); err == nil {
 		t.Error("Move after disconnect succeeded")
 	}

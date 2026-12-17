@@ -2,6 +2,7 @@ package services
 
 import (
 	"errors"
+	"fmt"
 	"os/exec"
 	"strings"
 )
@@ -43,10 +44,10 @@ func vscodeArgs(alias, dir string) ([]string, error) {
 		return nil, errors.New("remote folder must not start with '-'")
 	}
 	if strings.ContainsAny(alias, cmdMeta) {
-		return nil, errors.New("VS Code cannot be started for a host alias containing any of " + cmdMeta)
+		return nil, fmt.Errorf("VS Code cannot be started for a host alias containing any of %q", cmdMeta)
 	}
 	if strings.ContainsAny(dir, cmdMeta) {
-		return nil, errors.New("VS Code cannot be started for a folder containing any of " + cmdMeta)
+		return nil, fmt.Errorf("VS Code cannot be started for a folder containing any of %q", cmdMeta)
 	}
 	args := []string{"--remote", "ssh-remote+" + alias}
 	if dir != "" {

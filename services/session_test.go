@@ -58,8 +58,8 @@ func TestSessionStreamOutputRoundTrip(t *testing.T) {
 func TestSessionStreamOutputFlushesAtEOF(t *testing.T) {
 	pr, pw := io.Pipe()
 	go func() {
-		pw.Write([]byte("hello"))
-		pw.Close()
+		_, _ = pw.Write([]byte("hello"))
+		_ = pw.Close()
 	}()
 	var chunks []string
 	streamOutput(pr, func(b64 string) { chunks = append(chunks, b64) })

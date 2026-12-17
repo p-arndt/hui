@@ -594,10 +594,11 @@ func (s *SessionService) ServiceShutdown() error {
 	}
 	s.mu.Unlock()
 
+	var errs []error
 	for _, alias := range aliases {
-		s.Disconnect(alias)
+		errs = append(errs, s.Disconnect(alias))
 	}
-	return nil
+	return errors.Join(errs...)
 }
 
 // send emits through the (replaceable) emit hook, if one is set.
