@@ -42,6 +42,11 @@ export const HOST_SORTS: HostSort[] = ["manual", "recent", "alpha"];
 export type OpenWith = "shell" | "files";
 export const OPEN_WITHS: OpenWith[] = ["shell", "files"];
 
+/** A colour that marks a host's tabs, so prod never looks like staging. Names, not values: the
+ *  stylesheet picks a shade that reads on both themes (see tab-colors.ts). */
+export type TabColor = "red" | "orange" | "yellow" | "green" | "teal" | "blue" | "purple" | "pink";
+export const TAB_COLORS: TabColor[] = ["red", "orange", "yellow", "green", "teal", "blue", "purple", "pink"];
+
 /** hui's own extras for one saved port forward: hop's store keeps only the forward itself. */
 export interface TunnelMeta {
   /** Shown instead of the ports, e.g. "Postgres". */
@@ -111,6 +116,10 @@ export interface Settings {
   openWith: OpenWith;
   /** Per-host overrides of openWith, by alias; a host missing here follows openWith. */
   hostOpenWith: Record<string, OpenWith>;
+  /** A host's own tab colour, by alias; it wins over its folder's. */
+  hostColor: Record<string, TabColor>;
+  /** The tab colour of every host in a folder that has none of its own, by folder name. */
+  folderColor: Record<string, TabColor>;
   /** Names and start-on-connect of saved tunnels, by alias and listener. */
   tunnelMeta: TunnelMetaMap;
   /** Save files in the built-in editor shortly after typing stops. */
@@ -162,6 +171,8 @@ export const settingsDefaults: Settings = {
   hostSort: "alpha",
   openWith: "shell",
   hostOpenWith: {},
+  hostColor: {},
+  folderColor: {},
   tunnelMeta: {},
   autoSave: false,
   glassTransparency: 70,
@@ -277,6 +288,19 @@ const hostOpenWithRule: Rule<"hostOpenWith"> = (v, warn) => {
   return out;
 };
 
+/** Keeps the name -> TabColor entries of key (hostColor or folderColor); the rest is reported and dropped. */
+const colorMapRule =
+  (key: "hostColor" | "folderColor") =>
+  (v: unknown, warn: Warn): Record<string, TabColor> => {
+    if (!v || typeof v !== "object" || Array.isArray(v)) throw new Error('expected an object like { "prod": "red" }');
+    const out: Record<string, TabColor> = {};
+    for (const [name, c] of Object.entries(v as Record<string, unknown>)) {
+      if (TAB_COLORS.includes(c as TabColor)) out[name] = c as TabColor;
+      else warn(`${key}.${name}: expected one of ${TAB_COLORS.map((x) => `"${x}"`).join(", ")}`);
+    }
+    return out;
+  };
+
 /** Keeps alias -> listener -> { name, autoStart } entries; anything else is reported and dropped. */
 const tunnelMetaRule: Rule<"tunnelMeta"> = (v, warn) => {
   const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
@@ -319,6 +343,8 @@ const rules: { [K in keyof FileSettings]-?: Rule<K> } = {
   hostSort: oneOf(HOST_SORTS),
   openWith: oneOf(OPEN_WITHS),
   hostOpenWith: hostOpenWithRule,
+  hostColor: colorMapRule("hostColor"),
+  folderColor: colorMapRule("folderColor"),
   tunnelMeta: tunnelMetaRule,
   autoSave: bool,
   glassTransparency: num(0, GLASS_MAX, true),

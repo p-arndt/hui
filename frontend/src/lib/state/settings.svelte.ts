@@ -17,6 +17,7 @@ import {
   type SettingValues,
   type ShortcutOverrides,
   type SidebarStyle,
+  type TabColor,
   type TerminalStyle,
 } from "$lib/settings-file";
 
@@ -95,6 +96,8 @@ class SettingsState implements Settings {
   hostSort = $state<HostSort>(settingsDefaults.hostSort);
   openWith = $state<OpenWith>(settingsDefaults.openWith);
   hostOpenWith = $state<Record<string, OpenWith>>({});
+  hostColor = $state<Record<string, TabColor>>({});
+  folderColor = $state<Record<string, TabColor>>({});
   tunnelMeta = $state<TunnelMetaMap>({});
   autoSave = $state(settingsDefaults.autoSave);
   glassTransparency = $state(settingsDefaults.glassTransparency);
@@ -168,6 +171,33 @@ class SettingsState implements Settings {
     const next = { ...this.hostOpenWith };
     for (const a of stale) delete next[a];
     this.set({ hostOpenWith: next });
+  }
+
+  /** The colour of alias's tabs: its own, else its folder's (group), else none. */
+  colorFor(alias: string, group?: string): TabColor | undefined {
+    return this.hostColor[alias] ?? (group?.trim() ? this.folderColor[group.trim()] : undefined);
+  }
+
+  /**
+   * Sets an entry of hostColor or folderColor; undefined clears it. from is the name before a
+   * rename (the entry moves with it), so a rename passes the current colour and the old name.
+   */
+  setColor(map: "hostColor" | "folderColor", name: string, value: TabColor | undefined, from = name): void {
+    if (from === name && this[map][name] === value) return; // unchanged: nothing to write
+    const next = { ...this[map] };
+    delete next[from];
+    if (value) next[name] = value;
+    this.set({ [map]: next });
+  }
+
+  /** Drops the colours of hosts or folders that no longer exist; writes only when something went. */
+  pruneColors(map: "hostColor" | "folderColor", names: Iterable<string>): void {
+    const live = new Set(names);
+    const stale = Object.keys(this[map]).filter((n) => !live.has(n));
+    if (!stale.length) return;
+    const next = { ...this[map] };
+    for (const n of stale) delete next[n];
+    this.set({ [map]: next });
   }
 
   /** alias's extras for the forward with listener key (see tunnelKey); empty when it has none. */

@@ -3,7 +3,7 @@
 // file talks to the session/host services for workspace-level actions.
 import { toast } from "svelte-sonner";
 import { onAuthPrompt, onConn, onTransfer, onTunnel } from "$lib/events";
-import { settings, tunnelKey, type TunnelMeta } from "$lib/state/settings.svelte";
+import { settings, tunnelKey, type TabColor, type TunnelMeta } from "$lib/state/settings.svelte";
 import {
   ConnStatus,
   Forward,
@@ -283,21 +283,36 @@ class Workspace {
 
   // ---------- hosts ----------
 
+  /** Counts reloadHosts calls: only the latest may set the lists and prune. */
+  private reloadSeq = 0;
+
   async reloadHosts(): Promise<void> {
+    // A reload that started before a rename can answer after it: its lists still carry the old
+    // name, and pruning by them would drop the settings the rename just moved to the new one.
+    const seq = ++this.reloadSeq;
     try {
-      this.hosts = (await HostService.List()) ?? [];
+      const hosts = (await HostService.List()) ?? [];
+      if (seq !== this.reloadSeq) return; // a newer reload owns the lists
+      this.hosts = hosts;
       settings.pruneHostOpenWith(this.hosts.map((h) => h.alias));
       settings.pruneTunnelMeta(this.hosts.map((h) => h.alias));
+      settings.pruneColors("hostColor", this.hosts.map((h) => h.alias));
       void this.loadAllTunnels(this.hosts.map((h) => h.alias).filter((a) => !(a in this.tunnels)));
     } catch (e) {
       toast.error("Could not load hosts", { description: errMsg(e) });
     } finally {
-      this.hostsLoaded = true;
+      // Not from a stale reload: the list would read as empty until the newer one lands.
+      if (seq === this.reloadSeq) this.hostsLoaded = true;
     }
     // Apart from the hosts, so a failure here costs only the empty folders, not the list.
     try {
-      this.folders = (await HostService.Folders()) ?? [];
-      this.folderJumps = ((await HostService.FolderJumps()) ?? {}) as Record<string, string>;
+      const folders = (await HostService.Folders()) ?? [];
+      const folderJumps = ((await HostService.FolderJumps()) ?? {}) as Record<string, string>;
+      if (seq !== this.reloadSeq) return;
+      this.folders = folders;
+      this.folderJumps = folderJumps;
+      // Only after a good load: a failed one would otherwise wipe every folder's colour.
+      settings.pruneColors("folderColor", this.folders);
     } catch (e) {
       toast.error("Could not load folders", { description: errMsg(e) });
     }
@@ -312,6 +327,8 @@ class Workspace {
       const own = settings.hostOpenWith[originalAlias];
       if (own) settings.setHostOpenWith(h.alias, own, originalAlias);
       settings.moveTunnelMeta(originalAlias, h.alias);
+      const color = settings.hostColor[originalAlias];
+      if (color) settings.setColor("hostColor", h.alias, color, originalAlias);
       const { [originalAlias]: _, ...rest } = this.tunnels;
       this.tunnels = rest;
       if (this.tunnelsFor === originalAlias) this.tunnelsFor = h.alias;
@@ -325,6 +342,7 @@ class Workspace {
       await HostService.Delete(alias);
       settings.setHostOpenWith(alias, undefined);
       settings.moveTunnelMeta(alias, undefined);
+      settings.setColor("hostColor", alias, undefined);
       const { [alias]: _, ...rest } = this.tunnels;
       this.tunnels = rest;
       if (this.tunnelsFor === alias) this.tunnelsFor = null;
@@ -334,6 +352,14 @@ class Workspace {
     } catch (e) {
       toast.error(`Could not delete ${alias}`, { description: errMsg(e) });
     }
+  }
+
+  /** Each host's folder by alias, so a tab's colour is a lookup, not a search of every host. */
+  private folderByAlias = $derived(new Map(this.hosts.map((h) => [h.alias, h.group])));
+
+  /** The colour that marks alias's tabs: its own, else its folder's; undefined for none. */
+  colorOf(alias: string): TabColor | undefined {
+    return settings.colorFor(alias, this.folderByAlias.get(alias));
   }
 
   async pin(alias: string, pinned: boolean): Promise<void> {
@@ -377,7 +403,12 @@ class Workspace {
   }
 
   renameFolder(oldName: string, newName: string): Promise<boolean> {
-    return this.hostChange("Could not rename the folder", () => HostService.RenameFolder(oldName, newName));
+    return this.hostChange("Could not rename the folder", async () => {
+      await HostService.RenameFolder(oldName, newName);
+      // The colour lives in hui's settings, keyed by name: it follows the rename.
+      const color = settings.folderColor[oldName];
+      if (color) settings.setColor("folderColor", newName, color, oldName);
+    });
   }
 
   /** Sets the jump host the folder's hosts go through unless they set their own; "" clears it. */
@@ -386,7 +417,10 @@ class Workspace {
   }
 
   deleteFolder(name: string): Promise<boolean> {
-    return this.hostChange("Could not delete the folder", () => HostService.DeleteFolder(name));
+    return this.hostChange("Could not delete the folder", async () => {
+      await HostService.DeleteFolder(name);
+      settings.setColor("folderColor", name, undefined);
+    });
   }
 
   /** Writes a manual order; fields left out stay as they are. */

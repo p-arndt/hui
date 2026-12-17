@@ -36,6 +36,8 @@
 	import TrashIcon from "@lucide/svelte/icons/trash";
 	import RouteIcon from "@lucide/svelte/icons/route";
 	import FolderJumpDialog from "./FolderJumpDialog.svelte";
+	import ColorMenu from "$lib/components/common/ColorMenu.svelte";
+	import { tabColorLabel, tabColorValue } from "$lib/tab-colors";
 	import { focusContent, vimMotion } from "$lib/keys.svelte";
 	import { settings, type HostRowField } from "$lib/state/settings.svelte";
 	import OpenTabs, { groupOpenTabs } from "./OpenTabs.svelte";
@@ -968,6 +970,15 @@
 						{#snippet label()}
 							{#if s.pinned}<PinIcon class="size-3 shrink-0" />{/if}
 							<span class="min-w-0 truncate">{s.title}</span>
+							{#if s.folder && settings.folderColor[s.folder]}
+								<span
+									class="size-2 shrink-0 rounded-full"
+									style:background={tabColorValue(settings.folderColor[s.folder])}
+									role="img"
+									aria-label="Tab colour {tabColorLabel(settings.folderColor[s.folder])}"
+									title="Tab colour of this folder: {tabColorLabel(settings.folderColor[s.folder])}"
+								></span>
+							{/if}
 							{#if s.folder && ws.folderJumps[s.folder]}
 								<span
 									class="measured min-w-0 truncate text-[10px] font-normal tracking-normal normal-case text-muted-foreground/60"
@@ -1043,6 +1054,16 @@
 											>
 												{#each runs(h.alias, hit) as r, ri (ri)}{#if r.hit}<span class="text-signal-text">{r.text}</span>{:else}{r.text}{/if}{/each}
 											</span>
+											{#if settings.colorFor(h.alias, h.group)}
+												{@const color = settings.colorFor(h.alias, h.group)!}
+												<span
+													class="-ml-1 size-2 shrink-0 rounded-full"
+													style:background={tabColorValue(color)}
+													role="img"
+													aria-label="Tab colour {tabColorLabel(color)}"
+													title="Tab colour: {tabColorLabel(color)}{settings.hostColor[h.alias] ? '' : ' (from its folder)'}"
+												></span>
+											{/if}
 											<!-- The host's tunnels: the ports that are up, a warning for one that failed, else a dim ⇄.
 											     Always there on a host that has tunnels, is connected or is selected, on hover elsewhere,
 											     and right after the alias so it stays put when hovering swaps the side text for the buttons. -->
@@ -1196,6 +1217,11 @@
 				<FolderInputIcon />
 				Move to new folder…
 			</DropdownMenu.Item>
+			<ColorMenu
+				value={settings.hostColor[h.alias]}
+				inherited={h.group?.trim() ? settings.folderColor[h.group.trim()] : undefined}
+				onpick={(c) => settings.setColor("hostColor", h.alias, c)}
+			/>
 			{#if asStatus(ws.statuses[h.alias]) === "connected"}
 				<DropdownMenu.Item onSelect={() => void ws.disconnect(h.alias)}>
 					<UnplugIcon />
@@ -1242,6 +1268,7 @@
 				<RouteIcon />
 				Jump host…
 			</DropdownMenu.Item>
+			<ColorMenu value={settings.folderColor[name]} onpick={(c) => settings.setColor("folderColor", name, c)} />
 			<DropdownMenu.Item variant="destructive" onSelect={() => void ws.deleteFolder(name)}>
 				<TrashIcon />
 				Delete folder

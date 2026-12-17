@@ -18,6 +18,7 @@
 	import IconButton from "$lib/components/common/IconButton.svelte";
 	import StatusDot from "$lib/components/common/StatusDot.svelte";
 	import { drag } from "./layout.svelte";
+	import { tabColorValue } from "$lib/tab-colors";
 
 	/** One group's bar: its own tabs, its own active tab; the + and chevron act on the focused host. */
 	let { groupId }: { groupId: string } = $props();
@@ -118,6 +119,7 @@
 	>
 		{#each tabs as tab, index (tab.key ?? tab.id)}
 			{@const active = tab.id === activeId}
+			{@const color = ws.colorOf(tab.alias)}
 			<div
 				data-tab-id={tab.id}
 				role="presentation"
@@ -139,6 +141,14 @@
 					drag.tabId === tab.id && "opacity-50",
 				)}
 			>
+				{#if color}
+					<!-- The host's colour, so a prod shell never passes for staging. -->
+					<span
+						class={cn("pointer-events-none absolute inset-x-2 -bottom-0.5 h-0.5 rounded-full transition-opacity duration-(--dur-micro)", !active && "opacity-55")}
+						style:background={tabColorValue(color)}
+						aria-hidden="true"
+					></span>
+				{/if}
 				{#if dropIndex === index && drag.tabId !== tab.id}
 					<span class="absolute inset-y-1 -left-0.5 w-0.5 rounded-full bg-signal"></span>
 				{:else if dropIndex === index + 1 && index === tabs.length - 1}

@@ -27,6 +27,7 @@
 	import FolderTreeIcon from "@lucide/svelte/icons/folder-tree";
 	import XIcon from "@lucide/svelte/icons/x";
 	import EllipsisIcon from "@lucide/svelte/icons/ellipsis";
+	import { tabColorValue } from "$lib/tab-colors";
 
 	const TAB_ICON = {
 		shell: SquareTerminalIcon,
@@ -70,7 +71,11 @@
 		{#each openGroups as g (g.alias)}
 			<div class="group flex h-7 items-center gap-2.5 px-2.5" role="presentation" oncontextmenu={menuFor(g.alias)}>
 				<StatusDot status={ws.statuses[g.alias]} class={asStatus(ws.statuses[g.alias]) === "idle" ? "opacity-50" : undefined} />
-				<span class="min-w-0 flex-1 truncate text-[13px] font-medium text-ink-2">{g.alias}</span>
+				<span class="min-w-0 truncate text-[13px] font-medium text-ink-2">{g.alias}</span>
+				{#if ws.colorOf(g.alias)}
+					<span class="size-2 shrink-0 rounded-full" style:background={tabColorValue(ws.colorOf(g.alias)!)} aria-hidden="true"></span>
+				{/if}
+				<span class="flex-1"></span>
 				{#if onmenu}
 					<Button
 						variant="ghost"
