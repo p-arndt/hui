@@ -397,7 +397,7 @@
 	{#each groupsOf(s) as g (g.title)}
 		<section class="flex flex-col gap-2">
 			<h3 class="section-label px-1">{g.title}</h3>
-			<div class="rounded-xl bg-foreground/[0.035] ring-1 ring-foreground/[0.04]">
+			<div class="rounded-xl bg-foreground/3.5 ring-1 ring-foreground/4">
 				{#each g.rows as r (r.id)}{@render rowView(r)}{/each}
 			</div>
 		</section>
@@ -419,14 +419,14 @@
 		<input bind:this={termImageInput} class="hidden" type="file" accept="image/png,image/jpeg,image/webp" onchange={chooseTerminalImage} />
 		<Tabs.Root value={section} onValueChange={(v) => pick(v as SectionId)} orientation="vertical" class="min-h-0 flex-1 gap-0">
 			<!-- Navigation -->
-			<nav class="flex w-48 shrink-0 flex-col gap-4 bg-foreground/[0.02] p-3">
+			<nav class="flex w-48 shrink-0 flex-col gap-4 bg-foreground/2 p-3">
 				<div class="flex items-center gap-2 pl-2.5">
 					<Dialog.Title class="flex-1 text-[13px] font-semibold text-foreground">Settings</Dialog.Title>
 					<button
 						type="button"
 						class={[
-							"relative grid size-7 place-items-center rounded-md text-muted-foreground transition-colors duration-(--dur-micro) hover:bg-foreground/[0.05] hover:text-foreground",
-							json && "bg-foreground/[0.08] text-foreground",
+							"relative grid size-7 place-items-center rounded-md text-muted-foreground transition-colors duration-(--dur-micro) hover:bg-foreground/5 hover:text-foreground",
+							json && "bg-foreground/8 text-foreground",
 						]}
 						aria-label="Edit settings.json"
 						aria-pressed={json}
@@ -461,7 +461,7 @@
 								query = "";
 								json = false;
 							}}
-							class="h-8 justify-start gap-2.5 rounded-md px-2.5 text-[13px] font-normal text-muted-foreground transition-colors duration-(--dur-micro) after:hidden hover:bg-foreground/[0.05] hover:text-foreground data-active:border-transparent data-active:bg-foreground/[0.08]! data-active:font-medium data-active:text-foreground"
+							class="h-8 justify-start gap-2.5 rounded-md px-2.5 text-[13px] font-normal text-muted-foreground transition-colors duration-(--dur-micro) after:hidden hover:bg-foreground/5 hover:text-foreground data-active:border-transparent data-active:bg-foreground/8! data-active:font-medium data-active:text-foreground"
 						>
 							<Icon class="size-4 opacity-80" />
 							{s.label}
@@ -503,7 +503,7 @@
 							{#each results as hit (hit.section.value)}
 								<section class="flex flex-col gap-2">
 									<h3 class="section-label px-1">{hit.section.label}</h3>
-									<div class="rounded-xl bg-foreground/[0.035] ring-1 ring-foreground/[0.04]">
+									<div class="rounded-xl bg-foreground/3.5 ring-1 ring-foreground/4">
 										{#each hit.rows as r (r.id)}{@render rowView(r)}{/each}
 									</div>
 								</section>
@@ -555,7 +555,7 @@
 							<div class="flex min-w-0 max-w-2xl flex-col gap-7">
 								<section class="flex flex-col gap-2">
 									<h3 class="section-label px-1">hui</h3>
-									<div class="rounded-xl bg-foreground/[0.035] ring-1 ring-foreground/[0.04]">
+									<div class="rounded-xl bg-foreground/3.5 ring-1 ring-foreground/4">
 										<SettingRow title="hui" hint="The desktop sibling of hop.">
 											{#snippet control()}
 												<Button variant="secondary" size="sm" disabled={updater.busy} onclick={() => void updater.checkForUpdates()}>

@@ -126,7 +126,7 @@
 
 <!-- The wrapper carries the same data attributes as Terminal.svelte, so app.css styles it alike. -->
 <div
-  class="relative h-[140px] w-full overflow-hidden rounded-xl bg-(--term-bg) ring-1 ring-foreground/[0.06]"
+  class="relative h-[140px] w-full overflow-hidden rounded-xl bg-(--term-bg) ring-1 ring-foreground/6"
   style:--term-bg={termBg}
   style:padding="{settings.paddingY}px {settings.paddingX}px"
   data-terminal=""

@@ -18,7 +18,7 @@
 
 	/** Tonal chip: the mode is the one thing to read first, so it gets a fill rather than a border. */
 	const modeChip =
-		"measured inline-flex h-4 shrink-0 items-center gap-1 rounded-[var(--radius-chip)] bg-foreground/[0.06] px-1.5 text-[10.5px] font-semibold tracking-[0.08em] text-signal-text uppercase";
+		"measured inline-flex h-4 shrink-0 items-center gap-1 rounded-(--radius-chip) bg-foreground/6 px-1.5 text-[10.5px] font-semibold tracking-[0.08em] text-signal-text uppercase";
 
 	/** What the keys do in each zone. List hints only apply with vim keys on. */
 	const HINT: Record<NonNullable<Zone>, string> = {
@@ -140,7 +140,7 @@
 			<Popover.Trigger
 				title={tunnelsTitle}
 				aria-label="Tunnels: {running.length} running{failed > 0 ? `, ${failed} failed` : ''}"
-				class="mr-1 inline-flex h-5 shrink-0 items-center gap-1.5 rounded-[var(--radius-chip)] px-1.5 transition-colors duration-(--dur-micro) [--wails-draggable:no-drag] hover:bg-foreground/[0.06] hover:text-foreground focus-visible:bg-foreground/[0.06] focus-visible:outline-none aria-expanded:bg-foreground/[0.06] aria-expanded:text-foreground {running.length > 0 ? 'text-cool' : ''}"
+				class="mr-1 inline-flex h-5 shrink-0 items-center gap-1.5 rounded-(--radius-chip) px-1.5 transition-colors duration-(--dur-micro) [--wails-draggable:no-drag] hover:bg-foreground/6 hover:text-foreground focus-visible:bg-foreground/6 focus-visible:outline-none aria-expanded:bg-foreground/6 aria-expanded:text-foreground {running.length > 0 ? 'text-cool' : ''}"
 				onclick={() => {
 					if (tunnels.open) return;
 					tunnels.forAlias = tunnels.defaultHost();

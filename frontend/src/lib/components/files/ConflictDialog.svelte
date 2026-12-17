@@ -35,7 +35,7 @@
         {/if}
       </Dialog.Description>
     </Dialog.Header>
-    <div class="measured max-h-40 overflow-auto rounded-xl bg-foreground/[0.035] px-3 py-2 text-xs break-all">
+    <div class="measured max-h-40 overflow-auto rounded-xl bg-foreground/3.5 px-3 py-2 text-xs break-all">
       {#each shown as name (name)}
         <div class="truncate">{name}</div>
       {/each}

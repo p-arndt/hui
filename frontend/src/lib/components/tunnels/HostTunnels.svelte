@@ -323,7 +323,7 @@
 
 	const inputClass = "measured h-7 px-2 text-[12.5px]";
 	const hairline =
-		"relative before:absolute before:inset-x-3 before:top-0 before:h-px before:bg-foreground/[0.06] first:before:hidden";
+		"relative before:absolute before:inset-x-3 before:top-0 before:h-px before:bg-foreground/6 first:before:hidden";
 </script>
 
 {#snippet route(f: Forward, strong: boolean)}
@@ -360,7 +360,7 @@
 				<Input
 					id="{uid}-bind-port"
 					bind:ref={portEl}
-					class={cn(inputClass, "w-[4.75rem] shrink-0")}
+					class={cn(inputClass, "w-19 shrink-0")}
 					aria-invalid={invalid === "bindPort" || undefined}
 					autocomplete="off"
 					inputmode="numeric"
@@ -370,7 +370,7 @@
 			{:else}
 				<Input
 					id="{uid}-target-port"
-					class={cn(inputClass, "w-[4.75rem] shrink-0")}
+					class={cn(inputClass, "w-19 shrink-0")}
 					aria-invalid={invalid === "targetPort" || undefined}
 					autocomplete="off"
 					inputmode="numeric"
@@ -390,7 +390,7 @@
 		bind:this={formEl}
 		role="group"
 		aria-label={editing ? "Edit tunnel" : "New tunnel"}
-		class={cn("flex flex-col gap-3 bg-foreground/[0.03] px-3 py-3 first:rounded-t-xl last:rounded-b-xl", hairline)}
+		class={cn("flex flex-col gap-3 bg-foreground/3 px-3 py-3 first:rounded-t-xl last:rounded-b-xl", hairline)}
 		onkeydown={onFormKeydown}
 	>
 		<Segmented label="Direction" options={KINDS} value={kind} onchange={(k) => (kind = k)} />
@@ -424,7 +424,7 @@
 			bind:value={name}
 		/>
 
-		{#if formError}<p role="alert" class="text-xs break-words text-bad">{formError}</p>{/if}
+		{#if formError}<p role="alert" class="text-xs wrap-break-word text-bad">{formError}</p>{/if}
 
 		<div class="flex items-center gap-2">
 			{#if editing}
@@ -473,7 +473,7 @@
 	{/if}
 
 	{#if rows.length > 0 || formFor === 0}
-		<div class="flex flex-col rounded-xl bg-foreground/[0.035]">
+		<div class="flex flex-col rounded-xl bg-foreground/3.5">
 			{#each rows as r (r.key)}
 				{@const f = r.forward}
 				{#if formFor === r.key}
@@ -509,7 +509,7 @@
 								<span class="measured truncate text-[11px] text-ok">listening on {r.listen}</span>
 							{/if}
 							{#if r.error && !r.running}
-								<p class="line-clamp-2 text-[11.5px] break-words text-bad" title={r.error}>{r.error}</p>
+								<p class="line-clamp-2 text-[11.5px] wrap-break-word text-bad" title={r.error}>{r.error}</p>
 							{/if}
 						</div>
 
@@ -519,7 +519,7 @@
 								type="button"
 								variant={r.running ? "outline" : "secondary"}
 								size="xs"
-								class="w-[4.25rem] shrink-0 justify-start"
+								class="w-17 shrink-0 justify-start"
 								disabled={busyRow}
 								aria-label="{r.running ? 'Stop' : 'Start'} tunnel {label} on {alias}"
 								title={r.running || connected ? undefined : `Connects to ${alias} first`}

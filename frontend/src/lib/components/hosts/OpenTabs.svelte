@@ -108,9 +108,9 @@
 								"h-8 w-full justify-start gap-2 rounded-md pr-7 pl-6 text-[13px] font-normal text-ink-2 transition-colors duration-(--dur-micro) hover:bg-hover hover:text-foreground",
 								// No side bar: the tab with the keyboard is raised like the active tab in the tab
 								// bar; one on screen in another split gets the fill without the lift.
-								focused && "bg-foreground/[0.1] font-medium text-foreground shadow-(--shadow-raise) hover:bg-foreground/[0.12]",
-								visible && !focused && "bg-foreground/[0.06] text-foreground",
-								atCursor && (listFocused ? "bg-foreground/[0.05] text-foreground ring-1 ring-signal/40 ring-inset" : "bg-foreground/[0.05]"),
+								focused && "bg-foreground/10 font-medium text-foreground shadow-(--shadow-raise) hover:bg-foreground/12",
+								visible && !focused && "bg-foreground/6 text-foreground",
+								atCursor && (listFocused ? "bg-foreground/5 text-foreground ring-1 ring-signal/40 ring-inset" : "bg-foreground/5"),
 								t.exited && "text-muted-foreground italic",
 							)}
 							onclick={() => {

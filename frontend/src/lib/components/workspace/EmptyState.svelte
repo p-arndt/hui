@@ -45,14 +45,14 @@
 		{#if recent.length}
 			<div class="mt-8">
 				<p class="mb-2 px-1 text-[11px] font-medium tracking-[0.08em] text-muted-foreground/80 uppercase">Recent</p>
-				<div class="flex flex-col rounded-xl bg-foreground/[0.035] p-1">
+				<div class="flex flex-col rounded-xl bg-foreground/3.5 p-1">
 					{#each recent as h (h.alias)}
 						{@const selected = ws.selected === h.alias}
 						<button
 							type="button"
 							class={cn(
-								"group flex h-10 items-center gap-3 rounded-lg px-3 text-left transition-colors duration-(--dur-micro) hover:bg-foreground/[0.05]",
-								selected && "bg-foreground/[0.06]",
+								"group flex h-10 items-center gap-3 rounded-lg px-3 text-left transition-colors duration-(--dur-micro) hover:bg-foreground/5",
+								selected && "bg-foreground/6",
 							)}
 							onclick={() => void ws.open(h.alias)}
 						>

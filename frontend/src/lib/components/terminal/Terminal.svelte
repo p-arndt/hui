@@ -341,7 +341,7 @@
 
   {#if tab.exited}
     <div
-      class="absolute right-3 bottom-3 z-10 flex items-center gap-2 rounded-lg bg-[var(--solid-paper-2)] py-1 pr-1 pl-2.5 shadow-(--shadow-float)"
+      class="absolute right-3 bottom-3 z-10 flex items-center gap-2 rounded-lg bg-(--solid-paper-2) py-1 pr-1 pl-2.5 shadow-(--shadow-float)"
       role="status"
     >
       <span class="text-xs text-muted-foreground">Session ended</span>

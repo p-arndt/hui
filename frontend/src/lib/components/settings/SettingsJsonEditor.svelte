@@ -17,7 +17,7 @@
 </script>
 
 {#if settingsFile.error || settingsFile.problems.length}
-  <div class="rounded-xl bg-bad/[0.07] px-4 py-2.5 text-xs ring-1 ring-bad/30" role="alert">
+  <div class="rounded-xl bg-bad/7 px-4 py-2.5 text-xs ring-1 ring-bad/30" role="alert">
     {#if settingsFile.error}<p class="text-bad">{settingsFile.error}</p>{/if}
     {#if settingsFile.problems.length}
       <p class="text-foreground">settings.json: these entries were skipped and keep their defaults, the rest apply.</p>
@@ -31,11 +31,11 @@
 <!-- The file itself, in the same editor as remote files. Esc stays here: in vim mode it leaves
      insert mode, and it must not close Settings on the way. -->
 <div
-  class="flex min-h-64 min-w-0 flex-1 flex-col overflow-hidden rounded-xl bg-foreground/[0.035] ring-1 ring-foreground/[0.04]"
+  class="flex min-h-64 min-w-0 flex-1 flex-col overflow-hidden rounded-xl bg-foreground/3.5 ring-1 ring-foreground/4"
   role="presentation"
   onkeydown={(e) => e.key === "Escape" && e.stopPropagation()}
 >
-  <div class="flex h-9 shrink-0 items-center gap-2 border-b border-foreground/[0.06] px-3 text-xs text-muted-foreground">
+  <div class="flex h-9 shrink-0 items-center gap-2 border-b border-foreground/6 px-3 text-xs text-muted-foreground">
     <FileJsonIcon class="size-3.5" />
     <span class="measured min-w-0 truncate" title={settingsFile.path}>{settingsFile.path || "settings.json"}</span>
     {#if dirty}<span class="size-1.5 shrink-0 rounded-full bg-signal" title="Unsaved"></span>{/if}

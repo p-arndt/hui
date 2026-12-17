@@ -29,7 +29,7 @@
 		{ label: "Filter the hosts", where: "in the host list", keys: ["/"] },
 	];
 	const fixedChip =
-		"inline-flex h-6 min-w-6 items-center justify-center rounded-md border border-dashed border-foreground/[0.14] px-1.5 text-[11.5px] leading-none text-muted-foreground";
+		"inline-flex h-6 min-w-6 items-center justify-center rounded-md border border-dashed border-foreground/14 px-1.5 text-[11.5px] leading-none text-muted-foreground";
 	type View = "table" | "json";
 	const VIEWS: { value: View; label: string }[] = [
 		{ value: "table", label: "Table" },
@@ -154,13 +154,13 @@
 	{#each list as k (k)}
 		{@const text = kind === "keys" ? formatCombo(k) : k}
 		<span
-			class="group/chip relative inline-flex h-6 min-w-6 items-center justify-center rounded-md bg-foreground/[0.07] px-1.5 text-[11.5px] leading-none text-foreground shadow-[inset_0_-1px_0_var(--color-rule)]"
+			class="group/chip relative inline-flex h-6 min-w-6 items-center justify-center rounded-md bg-foreground/7 px-1.5 text-[11.5px] leading-none text-foreground shadow-[inset_0_-1px_0_var(--color-rule)]"
 		>
 			{text}
 			<!-- Floats over the corner, so it takes no room until it is wanted. -->
 			<button
 				type="button"
-				class="absolute -top-1.5 -right-1.5 grid size-3.5 place-items-center rounded-full bg-popover text-muted-foreground ring-1 ring-foreground/[0.1] opacity-0 transition-opacity duration-(--dur-micro) group-hover/chip:opacity-100 hover:text-foreground focus-visible:opacity-100"
+				class="absolute -top-1.5 -right-1.5 grid size-3.5 place-items-center rounded-full bg-popover text-muted-foreground ring-1 ring-foreground/10 opacity-0 transition-opacity duration-(--dur-micro) group-hover/chip:opacity-100 hover:text-foreground focus-visible:opacity-100"
 				aria-label="Remove {text} from {nameOf(id)}"
 				onclick={() => remove(id, kind, k)}
 			>
@@ -184,7 +184,7 @@
 		<button
 			type="button"
 			class={[
-				"size-6 place-items-center rounded-md text-muted-foreground hover:bg-foreground/[0.07] hover:text-foreground",
+				"size-6 place-items-center rounded-md text-muted-foreground hover:bg-foreground/7 hover:text-foreground",
 				list.length ? "hidden group-hover/row:grid group-focus-within/row:grid" : "grid opacity-50 group-hover/row:opacity-100",
 			]}
 			aria-label="Add a {kind === 'keys' ? 'shortcut' : 'leader key'} to {nameOf(id)}"
@@ -216,7 +216,7 @@
 	</div>
 
 	{#if keybindings.error || keybindings.problems.length}
-		<div class="rounded-xl bg-bad/[0.07] px-4 py-2.5 text-xs ring-1 ring-bad/30" role="alert">
+		<div class="rounded-xl bg-bad/7 px-4 py-2.5 text-xs ring-1 ring-bad/30" role="alert">
 			{#if keybindings.error}<p class="text-bad">{keybindings.error}</p>{/if}
 			{#if keybindings.problems.length}
 				<p class="text-foreground">keybindings.json: these entries were skipped, the rest apply.</p>
@@ -231,11 +231,11 @@
 		<!-- The file itself, in the same editor as remote files. Esc stays here: in vim mode it leaves
 		     insert mode, and it must not close Settings on the way. -->
 		<div
-			class="flex h-[clamp(16rem,calc(100vh-27rem),56rem)] min-w-0 flex-col overflow-hidden rounded-xl bg-foreground/[0.035] ring-1 ring-foreground/[0.04]"
+			class="flex h-[clamp(16rem,calc(100vh-27rem),56rem)] min-w-0 flex-col overflow-hidden rounded-xl bg-foreground/3.5 ring-1 ring-foreground/4"
 			role="presentation"
 			onkeydown={(e) => e.key === "Escape" && e.stopPropagation()}
 		>
-			<div class="flex h-9 shrink-0 items-center gap-2 border-b border-foreground/[0.06] px-3 text-xs text-muted-foreground">
+			<div class="flex h-9 shrink-0 items-center gap-2 border-b border-foreground/6 px-3 text-xs text-muted-foreground">
 				<FileJsonIcon class="size-3.5" />
 				<span class="measured min-w-0 truncate" title={keybindings.path}>{keybindings.path || "keybindings.json"}</span>
 				{#if dirty}<span class="size-1.5 shrink-0 rounded-full bg-signal" title="Unsaved"></span>{/if}
@@ -258,7 +258,7 @@
 		</div>
 	{:else}
 		<!-- The leader is an extra, not a requirement: every action can have a shortcut of its own. -->
-		<div class="rounded-xl bg-foreground/[0.035] ring-1 ring-foreground/[0.04]">
+		<div class="rounded-xl bg-foreground/3.5 ring-1 ring-foreground/4">
 			<div class="group/row flex min-h-14 items-center gap-6 px-4 py-3">
 				<div class="min-w-0 flex-1">
 					<div class="text-[13px] text-foreground">Leader key <span class="measured ml-1 text-[11px] text-muted-foreground">leader</span></div>
@@ -281,7 +281,7 @@
 			{@render problemLine(LEADER_ID)}
 		</div>
 
-		<div class="overflow-hidden rounded-xl bg-foreground/[0.035] ring-1 ring-foreground/[0.04]">
+		<div class="overflow-hidden rounded-xl bg-foreground/3.5 ring-1 ring-foreground/4">
 			<div class={["grid gap-x-4 px-4 pt-3 pb-1.5 text-[11px] text-muted-foreground/80", cols]}>
 				<span>Action</span>
 				<span>Shortcut</span>
@@ -291,7 +291,7 @@
 			{#each GROUPS as g (g)}
 				<div class="section-label px-4 pt-3 pb-1">{g}</div>
 				{#each keys.actions.filter((a: Action) => a.group === g) as a (a.id)}
-					<div class={["group/row grid min-h-11 items-center gap-x-4 px-4 py-1.5 transition-colors duration-(--dur-micro) hover:bg-foreground/[0.05]", cols]}>
+					<div class={["group/row grid min-h-11 items-center gap-x-4 px-4 py-1.5 transition-colors duration-(--dur-micro) hover:bg-foreground/5", cols]}>
 						<div class="min-w-0">
 							<div class="flex items-center gap-1.5 text-[13px] leading-tight text-foreground">
 								{a.label}
@@ -304,7 +304,7 @@
 						{#if leaderOn}<div class="flex flex-wrap items-center gap-1.5">{@render chips(a.id, "chord")}</div>{/if}
 						<button
 							type="button"
-							class="grid size-6 place-items-center rounded-md text-muted-foreground hover:bg-foreground/[0.07] hover:text-foreground disabled:invisible"
+							class="grid size-6 place-items-center rounded-md text-muted-foreground hover:bg-foreground/7 hover:text-foreground disabled:invisible"
 							aria-label="Reset {a.label} to its default"
 							title="Reset to default"
 							disabled={!changed(a.id)}

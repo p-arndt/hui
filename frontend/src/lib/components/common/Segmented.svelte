@@ -24,7 +24,7 @@
 	type="single"
 	bind:value={() => value, (v) => v && onchange(v as T)}
 	aria-label={label}
-	class={cn("grid w-full auto-cols-fr grid-flow-col rounded-lg bg-foreground/[0.05] p-0.5 shadow-[inset_0_1px_2px_rgb(0_0_0/0.08)]", className)}
+	class={cn("grid w-full auto-cols-fr grid-flow-col rounded-lg bg-foreground/5 p-0.5 shadow-[inset_0_1px_2px_rgb(0_0_0/0.08)]", className)}
 >
 	{#each options as o (o.value)}
 		<ToggleGroup.Item

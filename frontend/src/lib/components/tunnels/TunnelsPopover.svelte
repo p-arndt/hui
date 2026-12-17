@@ -94,7 +94,7 @@
 
 	<div
 		bind:this={scroller}
-		class="flex max-h-[min(70vh,calc(100vh_-_5rem))] flex-col gap-3.5 overflow-y-auto px-2 pb-2.5"
+		class="flex max-h-[min(70vh,calc(100vh-5rem))] flex-col gap-3.5 overflow-y-auto px-2 pb-2.5"
 	>
 		{#if total === 0}
 			<!-- First use: one line on what a tunnel is; the form spells out the rest. -->
@@ -137,11 +137,11 @@
 					</Button>
 				{/if}
 				{#if pickerOpen}
-					<div class="flex max-h-44 flex-col overflow-y-auto rounded-xl bg-foreground/[0.035] p-1">
+					<div class="flex max-h-44 flex-col overflow-y-auto rounded-xl bg-foreground/3.5 p-1">
 						{#each others as h (h.alias)}
 							<button
 								type="button"
-								class="flex h-7 shrink-0 items-center gap-2.5 rounded-lg px-2 text-left transition-colors duration-(--dur-micro) hover:bg-foreground/[0.05] focus-visible:bg-foreground/[0.07] focus-visible:outline-none"
+								class="flex h-7 shrink-0 items-center gap-2.5 rounded-lg px-2 text-left transition-colors duration-(--dur-micro) hover:bg-foreground/5 focus-visible:bg-foreground/7 focus-visible:outline-none"
 								onclick={() => pick(h.alias)}
 							>
 								<StatusDot status={ws.statuses[h.alias]} />

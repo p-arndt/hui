@@ -73,7 +73,7 @@
   );
 </script>
 
-<div class="relative flex h-9 shrink-0 items-center gap-2 px-3 before:absolute before:inset-x-3 before:bottom-0 before:h-px before:bg-foreground/[0.06]">
+<div class="relative flex h-9 shrink-0 items-center gap-2 px-3 before:absolute before:inset-x-3 before:bottom-0 before:h-px before:bg-foreground/6">
   <Icon class="size-3.5 shrink-0 text-muted-foreground" />
   <span class="truncate text-[13px] font-medium">{node.name}</span>
   {#if dirty}

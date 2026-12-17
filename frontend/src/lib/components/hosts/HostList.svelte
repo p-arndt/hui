@@ -501,7 +501,7 @@
 					<FolderPlusIcon class="size-3.5 shrink-0 text-muted-foreground" />
 					<input
 						use:focusSelect
-						class="h-6 min-w-0 flex-1 rounded-sm bg-foreground/[0.06] px-1.5 text-[12px] text-foreground outline-none ring-1 ring-signal/40"
+						class="h-6 min-w-0 flex-1 rounded-sm bg-foreground/6 px-1.5 text-[12px] text-foreground outline-none ring-1 ring-signal/40"
 						placeholder={creating.forAlias ? `Folder for ${creating.forAlias}` : "Folder name"}
 						aria-label="New folder name"
 						spellcheck={false}
@@ -542,7 +542,7 @@
 			{:else}
 				{#each sections as s (s.key)}
 					<div
-						class={cn("relative", s.ghost && "rounded-md bg-foreground/[0.05] outline-1 -outline-offset-1 outline-foreground/15 outline-dashed [&>*]:opacity-0")}
+						class={cn("relative", s.ghost && "rounded-md bg-foreground/5 outline-1 -outline-offset-1 outline-foreground/15 outline-dashed *:opacity-0")}
 						data-sec={s.key}
 						data-ghost={s.ghost || undefined}
 						animate:flip={{ duration: reduce ? 0 : 200 }}
@@ -552,7 +552,7 @@
 							<input
 								use:focusSelect
 								value={s.folder}
-								class="h-6 min-w-0 flex-1 rounded-sm bg-foreground/[0.06] px-1.5 text-[12px] text-foreground outline-none ring-1 ring-signal/40"
+								class="h-6 min-w-0 flex-1 rounded-sm bg-foreground/6 px-1.5 text-[12px] text-foreground outline-none ring-1 ring-signal/40"
 								aria-label="Folder name"
 								spellcheck={false}
 								onkeydown={(e) => nameKeys(e, (v) => void submitRename(s.folder ?? "", v), () => (renaming = null))}
@@ -622,10 +622,10 @@
 										"group relative flex cursor-default items-start gap-2.5 rounded-md px-2.5 py-1 transition-colors duration-(--dur-micro) hover:bg-hover",
 										// Raised like the active tab in the tab bar: neutral, so it suits every theme, and
 										// lifted by a shadow so it reads over the art. The ring shows the list has the keyboard.
-										selected && "bg-foreground/[0.1] text-foreground shadow-(--shadow-raise) hover:bg-foreground/[0.12]",
+										selected && "bg-foreground/10 text-foreground shadow-(--shadow-raise) hover:bg-foreground/12",
 										selected && listFocused && !tabCursor && "ring-1 ring-signal/40 ring-inset",
 										// The gap the dragged row will land in.
-										ghost && "bg-foreground/[0.05] shadow-none outline-1 -outline-offset-1 outline-foreground/15 outline-dashed ring-0 [&>*]:opacity-0",
+										ghost && "bg-foreground/5 shadow-none outline-1 -outline-offset-1 outline-foreground/15 outline-dashed ring-0 *:opacity-0",
 									)}
 									onclick={() => {
 										tabCursorId = null;

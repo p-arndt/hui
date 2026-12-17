@@ -60,7 +60,7 @@
   </div>
 </div>
 
-<div class="mx-2 flex h-7 shrink-0 items-center gap-1 rounded-md bg-foreground/[0.04] pr-1.5 pl-2">
+<div class="mx-2 flex h-7 shrink-0 items-center gap-1 rounded-md bg-foreground/4 pr-1.5 pl-2">
   {#if editingRoot}
     <!-- svelte-ignore a11y_autofocus -->
     <Input

@@ -316,7 +316,7 @@
 			</div>
 
 			{#if submitError}
-				<p role="alert" class="rounded-lg bg-bad/[0.08] px-2.5 py-2 text-xs break-words text-bad">
+				<p role="alert" class="rounded-lg bg-bad/8 px-2.5 py-2 text-xs wrap-break-word text-bad">
 					{submitError}
 				</p>
 			{/if}

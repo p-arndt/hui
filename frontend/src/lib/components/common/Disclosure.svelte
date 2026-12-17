@@ -42,7 +42,7 @@
 		)}
 	>
 		<ChevronDownIcon
-			class={cn("size-3.5 shrink-0 transition-transform duration-(--dur-short) ease-(--ease-out)", !open && "-rotate-90")}
+			class={cn("size-3.5 shrink-0 transition-transform duration-(--dur-short) ease-out", !open && "-rotate-90")}
 		/>
 		{@render label()}
 	</Collapsible.Trigger>

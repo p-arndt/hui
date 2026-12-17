@@ -289,7 +289,7 @@
     draggable={!explorer.editing}
     class={[
       "row group/row relative mx-1 flex h-6 cursor-pointer items-center rounded-md pr-2 text-[13px] select-none",
-      selected ? "bg-foreground/[0.08] text-foreground hover:bg-foreground/[0.08]" : "hover:bg-hover",
+      selected ? "bg-foreground/8 text-foreground hover:bg-foreground/8" : "hover:bg-hover",
       // The keyboard cursor, shown only while the tree itself has focus.
       selected && focused && "ring-1 ring-signal/40 ring-inset",
       { selected, dropping: dropHover === node.path },
@@ -382,9 +382,9 @@
       {/each}
     </div>
   {:else if explorer.errors.has(explorer.root) && !explorer.children.has(explorer.root)}
-    <div class="m-3 rounded-xl bg-bad/[0.08] p-3 text-xs">
+    <div class="m-3 rounded-xl bg-bad/8 p-3 text-xs">
       <p class="font-medium text-bad">Can't read this folder</p>
-      <p class="measured mt-1 break-words text-ink-2">{explorer.errors.get(explorer.root)}</p>
+      <p class="measured mt-1 wrap-break-word text-ink-2">{explorer.errors.get(explorer.root)}</p>
       <Button size="xs" variant="secondary" class="mt-2" onclick={() => void explorer.openRoot(explorer.root)}>Retry</Button>
     </div>
   {:else}

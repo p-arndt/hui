@@ -83,7 +83,7 @@
 			tabindex={-1}
 			data-tunnels-entry
 			class={cn(
-				"measured -mx-1 h-5 shrink-0 items-center gap-1 rounded-[var(--radius-chip)] px-1 text-[10.5px] transition-colors duration-(--dur-micro) hover:bg-foreground/[0.08] focus-visible:inline-flex",
+				"measured -mx-1 h-5 shrink-0 items-center gap-1 rounded-(--radius-chip) px-1 text-[10.5px] transition-colors duration-(--dur-micro) hover:bg-foreground/8 focus-visible:inline-flex",
 				saved.length || connected || selected ? "inline-flex" : "hidden group-hover:inline-flex",
 				up.length ? "text-cool" : "text-muted-foreground/60 hover:text-foreground",
 			)}

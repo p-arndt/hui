@@ -42,8 +42,8 @@
      and would otherwise cover it at the same z-index. -->
 <Dialog.Root bind:open={updater.open}>
 	<Dialog.Content
-		class="z-[60] sm:max-w-[440px]"
-		overlayClass="z-[60]"
+		class="z-60 sm:max-w-[440px]"
+		overlayClass="z-60"
 		showCloseButton={!updater.busy}
 		onInteractOutside={blockWhileBusy}
 		onEscapeKeydown={blockWhileBusy}
@@ -56,7 +56,7 @@
 			</Dialog.Description>
 		</Dialog.Header>
 		{#if updater.error}
-			<p role="alert" class="rounded-lg bg-bad/[0.08] px-2.5 py-2 text-xs break-words text-bad">
+			<p role="alert" class="rounded-lg bg-bad/8 px-2.5 py-2 text-xs wrap-break-word text-bad">
 				{updater.error}
 			</p>
 		{/if}

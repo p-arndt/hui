@@ -275,7 +275,7 @@ const TAB_ICONS: Record<TabKind, typeof SearchIcon> = {
 		onCloseAutoFocus={restoreFocus}
 	>
 		<Dialog.Title class="sr-only">Command palette</Dialog.Title>
-		<div class="relative flex items-center gap-3 px-4 after:absolute after:inset-x-4 after:bottom-0 after:h-px after:bg-foreground/[0.06]">
+		<div class="relative flex items-center gap-3 px-4 after:absolute after:inset-x-4 after:bottom-0 after:h-px after:bg-foreground/6">
 			<SearchIcon class="size-4 shrink-0 text-muted-foreground" />
 			<!-- svelte-ignore a11y_autofocus -->
 			<input
@@ -300,7 +300,7 @@ const TAB_ICONS: Record<TabKind, typeof SearchIcon> = {
 			<div
 				aria-hidden="true"
 				class={[
-					"pointer-events-none absolute inset-x-1.5 z-0 rounded-lg bg-hover transition-[top,height,opacity] duration-(--dur-micro) ease-(--ease-out)",
+					"pointer-events-none absolute inset-x-1.5 z-0 rounded-lg bg-hover transition-[top,height,opacity] duration-(--dur-micro) ease-out",
 					!indicator.on && "opacity-0",
 				]}
 				style="top: {indicator.top}px; height: {indicator.height}px"
@@ -318,7 +318,7 @@ const TAB_ICONS: Record<TabKind, typeof SearchIcon> = {
 					role="option"
 					aria-selected={active}
 					data-index={index}
-					class="palette-item relative z-10 !bg-transparent flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] {active
+					class="palette-item relative z-10 bg-transparent! flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] {active
 						? 'text-foreground'
 						: 'text-ink-2'}"
 					onmousemove={() => (selected = index)}
@@ -353,7 +353,7 @@ const TAB_ICONS: Record<TabKind, typeof SearchIcon> = {
 				</div>
 			{/each}
 		</div>
-		<div class="relative flex items-center gap-4 px-4 py-2 text-xs text-muted-foreground before:absolute before:inset-x-4 before:top-0 before:h-px before:bg-foreground/[0.06]">
+		<div class="relative flex items-center gap-4 px-4 py-2 text-xs text-muted-foreground before:absolute before:inset-x-4 before:top-0 before:h-px before:bg-foreground/6">
 			<span class="flex items-center gap-1.5"><Kbd>esc</Kbd> close</span>
 		</div>
 	</Dialog.Content>

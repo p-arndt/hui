@@ -38,7 +38,7 @@
 
 <div
 	class={cn(
-		"flex h-8 items-center rounded-md border-0 bg-foreground/[0.05] transition-colors duration-(--dur-micro) hover:bg-foreground/[0.07]",
+		"flex h-8 items-center rounded-md border-0 bg-foreground/5 transition-colors duration-(--dur-micro) hover:bg-foreground/7",
 		className,
 	)}
 >

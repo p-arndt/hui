@@ -112,7 +112,7 @@
 		bind:this={strip}
 		role="tablist"
 		tabindex="-1"
-		class="relative flex h-full min-w-0 flex-initial items-center gap-0.5 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+		class="relative flex h-full min-w-0 flex-initial items-center gap-0.5 overflow-x-auto overflow-y-hidden scrollbar-none [&::-webkit-scrollbar]:hidden"
 		onwheel={onWheel}
 		ondragover={onStripDragOver}
 		ondragleave={onStripDragLeave}
@@ -136,8 +136,8 @@
 					"group relative flex h-7 max-w-64 shrink-0 items-center gap-1.5 rounded-lg pr-0.5 pl-2.5 text-[13px] transition-[background-color,color,box-shadow] duration-(--dur-micro) [--wails-draggable:no-drag]",
 					// The lifted pill marks the focused group's tab. An unfocused group keeps its active
 					// tab visible, just quieter, and drops the lift so only one pill reads as current.
-					active && focused && "bg-foreground/[0.09] text-foreground shadow-(--shadow-raise)",
-					active && !focused && "bg-foreground/[0.05] text-foreground/70",
+					active && focused && "bg-foreground/9 text-foreground shadow-(--shadow-raise)",
+					active && !focused && "bg-foreground/5 text-foreground/70",
 					!active && "text-muted-foreground hover:bg-hover hover:text-foreground",
 					drag.tabId === tab.id && "opacity-50",
 				)}
