@@ -21,7 +21,6 @@
 	import { ws, type TabKind } from "$lib/state/workspace.svelte";
 	import { focusContent } from "$lib/keys.svelte";
 	import { Button } from "$lib/components/ui/button";
-	import IconButton from "$lib/components/common/IconButton.svelte";
 	import StatusDot from "$lib/components/common/StatusDot.svelte";
 	import SquareTerminalIcon from "@lucide/svelte/icons/square-terminal";
 	import FileCodeIcon from "@lucide/svelte/icons/file-code-2";
@@ -129,18 +128,21 @@
 								<span class="shrink-0 text-[10px] not-italic group-hover:hidden">exited</span>
 							{/if}
 						</Button>
-						<IconButton
-							label="Close tab"
-							size="icon-xs"
+						<!-- A plain button like the tab bar's X: inside a tooltip trigger it took several
+						     clicks to close. -->
+						<button
+							type="button"
 							tabindex={-1}
-							class="absolute top-1/2 right-1 size-5 -translate-y-1/2 opacity-0 transition-opacity duration-(--dur-micro) group-hover:opacity-100 focus-visible:opacity-100"
+							aria-label="Close {t.title}"
+							title="Close tab"
+							class="absolute top-1/2 right-1 flex size-5 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground opacity-0 transition-[opacity,background-color,color] duration-(--dur-micro) group-hover:opacity-100 hover:bg-hover hover:text-foreground focus-visible:opacity-100"
 							onclick={(e) => {
 								e.stopPropagation();
 								ws.closeTab(t.id);
 							}}
 						>
 							<XIcon class="size-3" />
-						</IconButton>
+						</button>
 					</div>
 				{/each}
 			</div>
