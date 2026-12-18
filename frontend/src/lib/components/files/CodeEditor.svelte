@@ -122,6 +122,10 @@
 
   const sizeExt = (px: number) => EditorView.theme({ "&": { fontSize: `${px}px` } });
 
+  /** The gutter stays put while the text scrolls sideways under it, so it needs a solid fill.
+   *  bg-work is the file preview's surface; wrapped editors never scroll sideways and stay clear. */
+  const solidGutter = Prec.high(EditorView.theme({ ".cm-gutters": { backgroundColor: "var(--color-work)" } }));
+
   /** Finds the language for a file name; .env and friends fall back to key=value. */
   async function languageFor(name: string) {
     const lower = name.toLowerCase();
@@ -199,7 +203,7 @@
           ),
           lang.of([]),
           roC.of(roExt(untrack(() => readOnly))),
-          ...(untrack(() => lineWrap) ? [EditorView.lineWrapping] : []),
+          ...(untrack(() => lineWrap) ? [EditorView.lineWrapping] : [solidGutter]),
           ...untrack(() => extensions),
           sizeC.of(sizeExt(fontSize)),
           syntaxHighlighting(highlight),
