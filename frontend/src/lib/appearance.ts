@@ -9,6 +9,22 @@ export const backgrounds = [
 	'tide',
 	'nebula',
 	'ember',
+	'sakura',
+	'forest',
+	'synthwave',
+	'eclipse',
+	'dunes',
+	'orbit',
+	'city',
+	'snow',
+	'abyss',
+	'lanterns',
+	'galaxy',
+	'koi',
+	'matrix',
+	'lighthouse',
+	'balloons',
+	'prism',
 	'custom'
 ] as const;
 export type Background = (typeof backgrounds)[number];

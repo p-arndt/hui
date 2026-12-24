@@ -191,9 +191,83 @@
 	--accent-h: 45;
 	--art-h: 35;
 }
+[data-background='sakura'] {
+	--accent-h: 5;
+	--art-h: 350;
+}
+[data-background='forest'] {
+	--accent-h: 145;
+	--art-h: 150;
+}
+[data-background='synthwave'] {
+	--accent-h: 335;
+	--art-h: 310;
+}
+[data-background='eclipse'] {
+	--accent-h: 90;
+	--art-h: 80;
+}
+[data-background='dunes'] {
+	--accent-h: 65;
+	--art-h: 55;
+}
+[data-background='orbit'] {
+	--accent-h: 280;
+	--art-h: 275;
+}
+[data-background='city'] {
+	--accent-h: 70;
+	--art-h: 285;
+}
+[data-background='snow'] {
+	--accent-h: 225;
+	--art-h: 235;
+}
+[data-background='abyss'] {
+	--accent-h: 195;
+	--art-h: 225;
+}
+[data-background='lanterns'] {
+	--accent-h: 55;
+	--art-h: 295;
+}
+[data-background='galaxy'] {
+	--accent-h: 15;
+	--art-h: 275;
+}
+[data-background='koi'] {
+	--accent-h: 40;
+	--art-h: 195;
+}
+[data-background='matrix'] {
+	--accent-h: 148;
+	--art-h: 155;
+}
+[data-background='lighthouse'] {
+	--accent-h: 80;
+	--art-h: 255;
+}
+[data-background='balloons'] {
+	--accent-h: 25;
+	--art-h: 300;
+}
+[data-background='prism'] {
+	--accent-h: 340;
+	--art-h: 295;
+}
 
 /* Each art tints the neutrals toward its own colours, so panels, grid and the art read as one
  * scene instead of a lit corner next to plain grey. Graphite in dark: */
+/* :where() keeps this as weak as the rules below, which tune single arts. */
+.dark[data-background]:where(:not([data-background='none'], [data-background='custom'])) {
+	--color-paper: oklch(14.5% 0.016 var(--art-h));
+	--color-paper-2: oklch(21.5% 0.018 var(--art-h));
+	--color-paper-3: oklch(18% 0.017 var(--art-h));
+	--color-hover: oklch(24.5% 0.02 var(--art-h));
+	--color-rule: oklch(26% 0.018 var(--art-h));
+	--color-rule-2: oklch(34.5% 0.02 var(--art-h));
+	--color-field-edge: oklch(37.5% 0.02 var(--art-h));
+}
 .dark[data-background='aurora'] {
 	--color-paper: oklch(14.5% 0.016 255);
 	--color-paper-2: oklch(21.5% 0.018 255);

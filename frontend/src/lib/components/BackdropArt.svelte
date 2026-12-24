@@ -12,6 +12,7 @@
 		waves
 	} from '$lib/backdrop-art';
 	import { settings } from '$lib/state/settings.svelte';
+	import { SCENES } from './art/scenes';
 
 	let { variant, class: klass = '' }: { variant: Art | 'custom'; class?: string } = $props();
 
@@ -287,7 +288,7 @@
 				{#each starList as s, i (i)}
 					<circle cx={s.x} cy={s.y} r={s.r} fill={c.star} fill-opacity={s.o * c.starOpacity} />
 				{/each}
-			{:else}
+			{:else if variant === 'ember'}
 				{@const c = P.ember}
 				<!-- Embers rising out of a low red glow. -->
 				<defs>
@@ -312,6 +313,9 @@
 				{#each sparkList as s, i (i)}
 					<circle cx={s.x} cy={s.y} r={s.r * c.sparkSize} fill="url(#{id('spark')})" fill-opacity={s.o} />
 				{/each}
+			{:else}
+				{@const Scene = SCENES[variant]}
+				<Scene dark={settings.theme === 'dark'} />
 			{/if}
 		</svg>
 	{/if}
