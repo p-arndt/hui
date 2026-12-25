@@ -30,8 +30,8 @@ the same SSH engine and the same keyboard grammar, with a graphical interface on
 ---
 
 > [!NOTE]
-> **hui is brand new.** Windows is where it is built and used every day; macOS and Linux
-> builds should work but are untested. If something breaks or feels off,
+> **hui is brand new.** Windows is where it is built and used every day; the macOS and
+> Linux builds get far less testing. If something breaks or feels off,
 > [open an issue](https://github.com/p-arndt/hui/issues).
 
 ## 🎬 What it looks like
@@ -113,6 +113,17 @@ inside `hui.app`.
 > from a browser download, macOS refuses it the first time; allow it under **System Settings
 > → Privacy & Security → Open Anyway**, or run `xattr -dr com.apple.quarantine hui.app`.
 
+**Linux** (x86-64, Ubuntu 24.04, Debian 13 or newer, or another distribution with
+WebKitGTK 6.0):
+
+```bash
+sudo apt install libgtk-4-1 libwebkitgtk-6.0-4   # Fedora: gtk4 webkitgtk6.0, Arch: gtk4 webkitgtk-6.0
+curl -fsSL https://raw.githubusercontent.com/p-arndt/hui/main/install.sh | sh
+```
+
+The same script puts the binary into `~/.local/bin` and hui into the application menu.
+Updates replace that binary in place.
+
 Other platforms, or the latest source, build it yourself. You need **Go**, **pnpm**,
 [**just**](https://github.com/casey/just) and the **Wails 3 CLI**:
 
@@ -127,8 +138,8 @@ just build                     # -> bin/hui.exe (Windows), bin/hui elsewhere
 just install                   # macOS: build hui.app and copy it to /Applications
 ```
 
-On Windows the WebView2 runtime is already part of the system. On Linux, Wails needs
-`libgtk-3` and `libwebkit2gtk-4.1` (dev packages to build); macOS needs the Xcode command
+On Windows the WebView2 runtime is already part of the system. On Linux, building
+needs `libgtk-4-dev` and `libwebkitgtk-6.0-dev`; macOS needs the Xcode command
 line tools.
 
 > [!TIP]
@@ -276,8 +287,9 @@ just          # every recipe
 Versions are cut with [stamp](https://github.com/p-arndt/stamp): `just note fixed "…"` records
 changelog entries, `just release [patch|minor|major]` bumps `VERSION` (and
 `build/config.yml`, `build/windows/info.json`), commits, tags and pushes. The tag starts
-`.github/workflows/release.yml`, which runs `just dist` on Windows (the zip) and on macOS
-(`hui.app`, ad-hoc signed, in a tar.gz), then writes `hui_<version>_checksums.txt` over both
+`.github/workflows/release.yml`, which runs `just dist` on Windows (the zip), on macOS
+(`hui.app`, ad-hoc signed, in a tar.gz) and on Linux (the binary, desktop entry and icon in a
+tar.gz), then writes `hui_<version>_checksums.txt` over all of them
 (`just checksums`), signs it and publishes the release with stamp's notes.
 
 The in-app updater ([`p-arndt/selfupdate`](https://github.com/p-arndt/selfupdate),

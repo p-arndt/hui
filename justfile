@@ -20,7 +20,7 @@ _VERSION := trim(read("VERSION"))
 _BUILDINFO := "hui/internal/buildinfo"
 _LDFLAGS := "-w -s -X " + _BUILDINFO + ".Version=" + _VERSION + " -X " + _BUILDINFO + ".Date=" + datetime_utc("%Y-%m-%dT%H:%M:%SZ") + if os_family() == "windows" { " -H windowsgui" } else { "" }
 # What the updater downloads: hui_<version>_<goos>_<arch>.zip (Windows) or .tar.gz
-# (macOS, hui.app inside) holding the binary. The name uses Go's GOOS, not just's os().
+# (macOS with hui.app inside, Linux) holding the binary. The name uses Go's GOOS, not just's os().
 _DIST := "dist"
 _GOOS := if os() == "macos" { "darwin" } else { os() }
 _ASSET := APP + "_" + _VERSION + "_" + _GOOS + "_" + _ARCH
@@ -53,6 +53,14 @@ dist: build
 dist: app
     mkdir -p {{_DIST}}
     tar --no-mac-metadata -czf {{_DIST}}/{{_ASSET}}.tar.gz -C bin {{APP}}.app
+
+# Build the release archive for this platform into dist/ (then `just checksums`).
+[linux]
+dist: build
+    mkdir -p {{_DIST}}
+    cp build/linux/desktop bin/{{APP}}.desktop
+    cp assets/icon.png bin/{{APP}}.png
+    tar --owner=0 --group=0 -czf {{_DIST}}/{{_ASSET}}.tar.gz -C bin {{APP}} {{APP}}.desktop {{APP}}.png
 
 # Write the checksums file over every archive in dist/; CI runs it once all platforms are in.
 checksums:
