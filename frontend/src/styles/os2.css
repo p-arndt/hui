@@ -282,6 +282,7 @@ html[data-os2][data-see-through] body {
 	color: #ffffff;
 	--muted-foreground: #c8c8f0;
 	--foreground: #ffffff;
+	--accent-foreground: #ffffff;
 }
 [data-os2] [data-slot='tooltip-content'] {
 	background: #ffffe1;
