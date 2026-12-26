@@ -418,8 +418,9 @@ export function star(g: G, x: number, y: number, r: number, turn: number): void 
 	g.fill();
 }
 
-/** Unit-space gradients, made once per colour. */
-const glows = new Map<string, CanvasGradient>();
+/** One picture per colour: a gradient is dear to fill for every bulb in every frame. */
+const glows = new Map<string, HTMLCanvasElement>();
+const GLOW_SIZE = 96;
 const LIGHT = { name: "light", middle: 0.9, half: 0.35, at: 0.3 };
 const MIST = { name: "mist", middle: 0.5, half: 0.3, at: 0.5 };
 
@@ -436,22 +437,26 @@ export function mist(g: G, x: number, y: number, r: number, rgb: string, alpha: 
 function soft(g: G, x: number, y: number, r: number, rgb: string, alpha: number, kind: typeof LIGHT): void {
 	if (alpha <= 0.01) return;
 	const key = kind.name + rgb;
-	let fill = glows.get(key);
-	if (!fill) {
-		fill = g.createRadialGradient(0, 0, 0, 0, 0, 1);
-		fill.addColorStop(0, `rgba(${rgb},${kind.middle})`);
-		fill.addColorStop(kind.at, `rgba(${rgb},${kind.half})`);
-		fill.addColorStop(1, `rgba(${rgb},0)`);
-		glows.set(key, fill);
-	}
+	let picture = glows.get(key);
+	if (!picture) glows.set(key, (picture = softOf(rgb, kind)));
 	const before = g.globalAlpha;
-	g.save();
 	g.globalAlpha = before * alpha;
-	g.translate(x, y);
-	g.scale(r, r);
+	g.drawImage(picture, x - r, y - r, r * 2, r * 2);
+	g.globalAlpha = before;
+}
+function softOf(rgb: string, kind: typeof LIGHT): HTMLCanvasElement {
+	const canvas = document.createElement("canvas");
+	canvas.width = canvas.height = GLOW_SIZE;
+	const g = canvas.getContext("2d");
+	if (!g) return canvas;
+	const half = GLOW_SIZE / 2;
+	const fill = g.createRadialGradient(half, half, 0, half, half, half);
+	fill.addColorStop(0, `rgba(${rgb},${kind.middle})`);
+	fill.addColorStop(kind.at, `rgba(${rgb},${kind.half})`);
+	fill.addColorStop(1, `rgba(${rgb},0)`);
 	g.fillStyle = fill;
-	g.fillRect(-1, -1, 2, 2);
-	g.restore();
+	g.fillRect(0, 0, GLOW_SIZE, GLOW_SIZE);
+	return canvas;
 }
 
 interface Blot {

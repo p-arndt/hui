@@ -3,13 +3,13 @@
  * keeps the order in which things are drawn; the things themselves live in the summer-* modules.
  */
 import { Bits, between, clamp, distance } from "./kit";
+import { Plate } from "./plate";
 import type { Cursor, Drag, Point, Scene, Stage } from "./stage";
 import { linear, type G } from "./summer-art";
 import { Campfire } from "./summer-camp";
 import { Castle, buildable } from "./summer-castle";
 import { Crab } from "./summer-crab";
 import { Palm } from "./summer-plants";
-import { Plate } from "./summer-plate";
 import { Parasol } from "./summer-props";
 import { Fireworks, Rocket } from "./summer-rocket";
 import { SAND_CEILING } from "./summer-shore";

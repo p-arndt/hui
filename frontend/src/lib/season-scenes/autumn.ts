@@ -10,8 +10,9 @@ import { Pumpkins } from "./autumn-pumpkins";
 import { Squirrel } from "./autumn-squirrel";
 import { Tree } from "./autumn-tree";
 import { Weather } from "./autumn-weather";
-import { type Actor, World } from "./autumn-world";
+import { type Actor, GROUND, World } from "./autumn-world";
 import { Bits } from "./kit";
+import { Plate } from "./plate";
 import type { Scene, Stage } from "./stage";
 
 /** Everything of the scene, so that tests can play with the parts. */
@@ -50,6 +51,30 @@ export function createAutumnWorld(stage: Stage): { world: World; scene: Scene } 
 		collide(balls);
 	}
 
+	const treePlate = new Plate();
+	const earthPlate = new Plate();
+	let swayed = 0;
+	/** Left alone the tree sways so slowly that every other frame is enough. */
+	function drawTree(g: CanvasRenderingContext2D): void {
+		const { tree, squirrel } = world;
+		const { x, size } = world.layout.tree;
+		const stale = stage.t < 1.6 || tree.busy() || squirrel.busy() || ++swayed % 2 === 0;
+		const tall = Math.min(stage.h, 140 * size + 10);
+		const box = { x: x - 115 * size, y: stage.h - tall, w: 230 * size, h: tall };
+		treePlate.draw(g, box, `${stage.dark}`, stale, (own) => {
+			tree.drawTrunk(own);
+			squirrel.drawInTree(own);
+			tree.drawCrown(own);
+		});
+	}
+	function drawFloor(g: CanvasRenderingContext2D): void {
+		const tall = GROUND + 3;
+		earthPlate.draw(g, { x: 0, y: stage.h - tall, w: stage.w, h: tall }, `${stage.dark}`, false, (own) => {
+			drawEarth(own, world);
+			drawPebbles(own, world);
+		});
+	}
+
 	const scene: Scene = {
 		step(dt) {
 			for (const a of actors) a.step(dt);
@@ -77,11 +102,8 @@ export function createAutumnWorld(stage: Stage): { world: World; scene: Scene } 
 		busy: () => actors.some((a) => a.busy?.()),
 		draw(g) {
 			world.sprites.begin(g);
-			world.tree.drawTrunk(g);
-			world.squirrel.drawInTree(g);
-			world.tree.drawCrown(g);
-			drawEarth(g, world);
-			drawPebbles(g, world);
+			drawTree(g);
+			drawFloor(g);
 			world.puddle.draw(g);
 			world.pumpkins.draw(g);
 			world.leaves.draw(g, false);

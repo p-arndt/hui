@@ -1,8 +1,8 @@
 /**
- * A part of the picture kept as an image. The sand and the palm hardly change, yet drawing them anew
- * sixty times a second cost more than the whole sea.
+ * A part of a scene's picture kept as an image. What hardly changes, such as snow, sand or a tree,
+ * would otherwise cost more than everything that moves.
  */
-import type { G } from "./summer-art";
+type G = CanvasRenderingContext2D;
 
 export interface Box {
 	x: number;

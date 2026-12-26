@@ -4,6 +4,7 @@
  * presses; what things do is in the winter-*.ts next to it.
  */
 import { between, clamp, distance, pick, Spring, TAU } from "./kit";
+import { Plate, type Box } from "./plate";
 import type { Cursor, Drag, Point, Scene, Stage } from "./stage";
 import { contactShadow, snowball, splat, WOOLS } from "./winter-art";
 import { Balls, type Cast } from "./winter-balls";
@@ -15,6 +16,8 @@ import { randomLook, Snowman } from "./winter-snowman";
 import { release, World, type Loose } from "./winter-world";
 
 const RESIDENT = [18.6, 13.6, 11.8];
+/** Height of the tallest pine with its star, in units before scaling. */
+const REACH = 135;
 const MOST_MEN = { calm: 3, wide: 4 };
 /** Moving less than this between press and release is a click. */
 const CLICK_SLACK = 4;
@@ -76,6 +79,9 @@ export class Winter implements Scene {
 	private rise = 0;
 	private feudIn = between(35, 70);
 	private readonly cast: Cast;
+	private hills = new Plate();
+	private wood = new Plate();
+	private swayed = 0;
 
 	constructor(
 		private stage: Stage,
@@ -522,9 +528,9 @@ export class Winter implements Scene {
 		const { stage, world, penguin } = this;
 		const { dark, h } = stage;
 		const rise = 1 - (1 - this.rise) ** 3;
-		world.snow.drawBack(g, h, rise, dark);
+		this.drawHills(g, rise);
 		this.cabin?.draw(g, world);
-		for (const pine of this.pines) pine.draw(g, world);
+		this.drawPines(g);
 		for (const man of this.men) man.draw(g, world);
 		for (const man of this.men) for (const item of man.items) if (!item.worn && !item.stuck && !item.held) item.draw(g);
 		penguin.draw(g, dark);
@@ -542,6 +548,25 @@ export class Winter implements Scene {
 		this.drawFlakes(g);
 		for (const b of flying) if (b.glass) this.drawBall(g, b);
 		for (const s of world.splats) splat(g, s, dark);
+	}
+
+	/** The part of the stage that anything rooted in the snow can reach. */
+	private get band(): Box {
+		const { w, h } = this.stage;
+		const tall = Math.min(h, REACH * this.world.k);
+		return { x: 0, y: h - tall, w, h: tall };
+	}
+	private drawHills(g: CanvasRenderingContext2D, rise: number): void {
+		const { stage, world } = this;
+		this.hills.draw(g, this.band, `${stage.dark} ${world.k}`, rise < 1, (own) => world.snow.drawBack(own, stage.h, rise, stage.dark));
+	}
+	/** Left alone the pines sway so slowly that every other frame is enough. */
+	private drawPines(g: CanvasRenderingContext2D): void {
+		const { stage, world, pines } = this;
+		const stale = pines.some((p) => p.moving) || ++this.swayed % 2 === 0;
+		this.wood.draw(g, this.band, `${stage.dark} ${pines.length}`, stale, (own) => {
+			for (const pine of pines) pine.draw(own, world);
+		});
 	}
 
 	private drawBall(g: CanvasRenderingContext2D, ball: { x: number; y: number; r: number; turn: number; seed: number; squash: Spring }): void {
