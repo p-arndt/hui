@@ -7,6 +7,7 @@
 	import StatusDot from "$lib/components/common/StatusDot.svelte";
 	import { addressOf } from "$lib/status";
 	import { keys } from "$lib/keys.svelte";
+	import Drift from "$lib/components/season/Drift.svelte";
 	import { cn } from "$lib/utils";
 
 	/** Pinned hosts first, then the most recently used. */
@@ -26,7 +27,8 @@
 	);
 </script>
 
-<div class="flex h-full flex-col items-center justify-center px-10 pb-[8vh]">
+<div class="relative isolate flex h-full flex-col items-center justify-center px-10 pb-[8vh]">
+	<Drift />
 	<div class="flex w-full max-w-md flex-col">
 		<div class="flex flex-col gap-2">
 			<h1 class="text-[22px] font-semibold tracking-[-0.02em] text-foreground">Pick a server</h1>

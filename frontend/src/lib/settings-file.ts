@@ -13,6 +13,7 @@ import {
   type Backdrop,
   type Background,
 } from "$lib/appearance";
+import { seasonalStyles, seasonChoices, type SeasonalStyle, type SeasonChoice } from "$lib/season";
 
 export type CursorStyle = "block" | "bar" | "underline";
 export const CURSOR_STYLES: CursorStyle[] = ["block", "bar", "underline"];
@@ -95,6 +96,10 @@ export interface Settings {
   terminalStyle: TerminalStyle;
   /** Light, dark or OS/2 chrome. */
   theme: Theme;
+  /** Snow, flowers and the like in the window, by season. */
+  seasonal: SeasonalStyle;
+  /** The season shown; auto follows the calendar of the northern hemisphere. */
+  season: SeasonChoice;
   /**
    * Vim everywhere it applies: j/k/h/l, gg/G and Ctrl+D/U in the host list and file tree, and vim
    * mode in the built-in editor (:w saves). Off, lists use the arrow keys and the editor edits like
@@ -164,6 +169,8 @@ export const settingsDefaults: Settings = {
   editor: "vim",
   followCommand: "tail -n 200 -F",
   theme: "dark",
+  seasonal: "playful",
+  season: "auto",
   terminalStyle: "dark",
   vimMode: false,
   shortcuts: {},
@@ -337,6 +344,8 @@ const rules: { [K in keyof FileSettings]-?: Rule<K> } = {
   editor: text,
   followCommand: text,
   theme: oneOf(THEMES),
+  seasonal: oneOf(seasonalStyles),
+  season: oneOf(seasonChoices),
   terminalStyle: oneOf(TERMINAL_STYLES),
   vimMode: bool,
   sidebarStyle: oneOf(SIDEBAR_STYLES),

@@ -21,6 +21,7 @@ import {
   type TerminalStyle,
   type Theme,
 } from "$lib/settings-file";
+import type { SeasonalStyle, SeasonChoice } from "$lib/season";
 
 export * from "$lib/settings-file";
 
@@ -88,6 +89,8 @@ class SettingsState implements Settings {
   editor = $state(settingsDefaults.editor);
   followCommand = $state(settingsDefaults.followCommand);
   theme = $state<Theme>(settingsDefaults.theme);
+  seasonal = $state<SeasonalStyle>(settingsDefaults.seasonal);
+  season = $state<SeasonChoice>(settingsDefaults.season);
   terminalStyle = $state<TerminalStyle>(settingsDefaults.terminalStyle);
   vimMode = $state(settingsDefaults.vimMode);
   shortcuts = $state<ShortcutOverrides>({});

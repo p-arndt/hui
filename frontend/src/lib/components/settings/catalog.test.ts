@@ -24,6 +24,8 @@ import {
   HOST_SORT_OPTIONS,
   OPEN_WITH_OPTIONS,
   POSITION_LABELS,
+  SEASON_LABELS,
+  SEASONALS,
   SECTIONS,
   SETTINGS,
   SIDEBARS,
@@ -36,6 +38,7 @@ import {
   type SettingDef,
 } from "$lib/components/settings/catalog";
 import { backgrounds, backdrops } from "$lib/appearance";
+import { seasonalStyles, seasonChoices } from "$lib/season";
 import { appearance } from "$lib/state/appearance.svelte";
 import { settings, settingsDefaults, GLASS_MAX, HOST_ROW_FIELDS, HOST_SORTS, OPEN_WITHS, SIDEBAR_STYLES, CURSOR_STYLES, TERMINAL_STYLES, IMAGE_FITS, IMAGE_POSITIONS, fileDefaults } from "$lib/state/settings.svelte";
 import { terminalImage } from "$lib/state/terminal-image.svelte";
@@ -179,6 +182,14 @@ describe("visibility and dependencies", () => {
     expect(isVisible(row)).toBe(true);
   });
 
+  it("the season can be picked only while the seasonal touches are on", () => {
+    expect(isVisible(byId("season"))).toBe(true);
+    settings.seasonal = "off";
+    expect(isVisible(byId("season"))).toBe(false);
+    expect(shownFor(byId("season"))?.id).toBe("seasonal");
+    settings.seasonal = "playful";
+  });
+
   it("shownFor returns the row itself when it applies", () => {
     settings.terminalStyle = "glass";
     expect(shownFor(byId("glassTransparency"))?.id).toBe("glassTransparency");
@@ -244,6 +255,11 @@ describe("choice lists agree with the settings schema", () => {
     expect(values(CURSORS).sort()).toEqual([...CURSOR_STYLES].sort());
     expect(values(FITS).sort()).toEqual([...IMAGE_FITS].sort());
     expect(Object.keys(POSITION_LABELS).sort()).toEqual([...IMAGE_POSITIONS].sort());
+  });
+
+  it("the seasonal styles and season labels cover every choice", () => {
+    expect(values(SEASONALS)).toEqual([...seasonalStyles]);
+    expect(Object.keys(SEASON_LABELS).sort()).toEqual([...seasonChoices].sort());
   });
 
   it("the backdrop and art choices are the appearance lists", () => {

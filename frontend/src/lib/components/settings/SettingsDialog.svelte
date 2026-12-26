@@ -33,8 +33,11 @@
 	import { appearance } from "$lib/state/appearance.svelte";
 	import { updater } from "$lib/state/updater.svelte";
 	import type { Backdrop } from "$lib/appearance";
+	import { seasonChoices, type SeasonalStyle, type SeasonChoice } from "$lib/season";
 	import {
 		BACKDROPS,
+		SEASON_LABELS,
+		SEASONALS,
 		CURSORS,
 		EDITORS,
 		FITS,
@@ -195,6 +198,17 @@
 		<span class="measured w-9 text-right text-xs text-muted-foreground">{appearance.seeThroughAmount}%</span>
 	{:else if id === "backdrop"}
 		<Segmented class="w-60" label="Desktop blur" options={BACKDROPS} value={appearance.backdrop} onchange={(backdrop: Backdrop) => appearance.set({ backdrop })} />
+	{:else if id === "seasonal"}
+		<Segmented class="w-60" label="Seasonal touches" options={SEASONALS} value={settings.seasonal} onchange={(seasonal: SeasonalStyle) => settings.set({ seasonal })} />
+	{:else if id === "season"}
+		<Select.Root type="single" value={settings.season} onValueChange={(v) => settings.set({ season: v as SeasonChoice })}>
+			<Select.Trigger id="setting-season" size="sm" class="w-32">{SEASON_LABELS[settings.season]}</Select.Trigger>
+			<Select.Content>
+				{#each seasonChoices as s (s)}
+					<Select.Item value={s} label={SEASON_LABELS[s]}>{SEASON_LABELS[s]}</Select.Item>
+				{/each}
+			</Select.Content>
+		</Select.Root>
 	{:else if id === "sidebarStyle"}
 		<Segmented
 			class="w-64"

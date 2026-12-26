@@ -25,6 +25,10 @@
 	import LeaderMenu from "$lib/components/workspace/LeaderMenu.svelte";
 	import Bunny from "$lib/components/easter/Bunny.svelte";
 	import { bunny } from "$lib/state/bunny.svelte";
+	import Drift from "$lib/components/season/Drift.svelte";
+	import Playground from "$lib/components/season/Playground.svelte";
+	import Flyby from "$lib/components/season/Flyby.svelte";
+	import { season } from "$lib/state/season.svelte";
 
 	$effect(() => {
 		appearance.apply(document.documentElement);
@@ -33,6 +37,7 @@
 
 	onMount(() => ws.init());
 	onMount(() => updater.start());
+	onMount(() => season.start());
 	onMount(() => void keybindings.init());
 	// The window waits for settings.json (or its wait limit) so the first frame has the saved theme and photo.
 	onMount(() => void settingsFile.init());
@@ -120,8 +125,9 @@
 					onCollapse={() => (ws.sidebarOpen = false)}
 					onExpand={() => (ws.sidebarOpen = true)}
 					inert={!ws.sidebarOpen}
-					class="flex flex-col overflow-hidden"
+					class="relative isolate flex flex-col overflow-hidden"
 				>
+					<Drift />
 					<HostList />
 				</Resizable.Pane>
 				<!-- Always mounted and enabled: hiding or disabling it while a drag collapses the
@@ -148,6 +154,8 @@
 
 		<StatusBar />
 		<LeaderMenu />
+		<Playground />
+		<Flyby />
 	</div>
 	{/if}
 

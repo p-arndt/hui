@@ -4,6 +4,7 @@ import { settings, settingsDefaults, type HostRowField, type ImagePosition, type
 import { appearance } from "$lib/state/appearance.svelte";
 import { terminalImage } from "$lib/state/terminal-image.svelte";
 import { canPickBackdrop, canSeeDesktop, defaults as appearanceDefaults, type Appearance, type Art, type Backdrop } from "$lib/appearance";
+import type { SeasonalStyle, SeasonChoice } from "$lib/season";
 
 export type SectionId = "general" | "appearance" | "sidebar" | "terminal" | "server" | "keyboard" | "about";
 
@@ -78,6 +79,18 @@ export const BACKDROPS: { value: Backdrop; label: string }[] = [
 	{ value: "acrylic", label: "Acrylic" },
 	{ value: "clear", label: "Clear" },
 ];
+export const SEASONALS: { value: SeasonalStyle; label: string }[] = [
+	{ value: "off", label: "Off" },
+	{ value: "subtle", label: "Subtle" },
+	{ value: "playful", label: "Playful" },
+];
+export const SEASON_LABELS: Record<SeasonChoice, string> = {
+	auto: "By date",
+	winter: "Winter",
+	spring: "Spring",
+	summer: "Summer",
+	autumn: "Autumn",
+};
 export const CURSORS: { value: CursorStyle; label: string }[] = [
 	{ value: "block", label: "Block" },
 	{ value: "bar", label: "Bar" },
@@ -237,6 +250,25 @@ export const SETTINGS: SettingDef[] = [
 		visible: () => canSeeDesktop && canPickBackdrop && appearance.seeThrough,
 		dependsOn: "seeThrough",
 		...fromAppearance("backdrop"),
+	},
+	{
+		id: "seasonal",
+		section: "appearance",
+		group: "Seasons",
+		title: "Seasonal touches",
+		hint: "Snow in winter, a garden in spring, the beach in summer, leaves in autumn. Subtle keeps to a corner, Playful takes the whole start screen. With tabs open both move behind the host list.",
+		...fromSettings("seasonal"),
+	},
+	{
+		id: "season",
+		section: "appearance",
+		group: "Seasons",
+		title: "Season",
+		hint: "By date follows the northern hemisphere.",
+		forId: "setting-season",
+		visible: () => settings.seasonal !== "off",
+		dependsOn: "seasonal",
+		...fromSettings("season"),
 	},
 
 	// Sidebar
