@@ -9,6 +9,8 @@ export default defineConfig({
     host: "127.0.0.1",
     port: Number(process.env.WAILS_VITE_PORT) || 9245,
     strictPort: true,
+    // CHANGELOG.md, which the "What's new" dialog shows, lies next to this folder.
+    fs: { allow: [".."] },
   },
   plugins: [tailwindcss(), svelte(), wails("./bindings")],
   resolve: {

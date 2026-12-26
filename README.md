@@ -97,7 +97,8 @@ a tmux pane and hui on the desktop.
 in your user folder (for example `%LOCALAPPDATA%\Programs\hui`) and start it. hui updates
 itself: it checks for a new release at start and every few hours, and **Check for updates**
 in the command palette or in Settings asks right away. An update replaces `hui.exe` in place
-and restarts hui, so keep it somewhere you can write without admin rights.
+and restarts hui, so keep it somewhere you can write without admin rights. **What's new**, in the
+palette and under Settings → About, lists the changes of every version.
 
 **macOS** (Apple silicon, macOS 13 or newer):
 

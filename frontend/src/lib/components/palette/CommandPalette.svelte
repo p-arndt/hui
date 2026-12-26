@@ -16,7 +16,9 @@
 	import SunMoonIcon from "@lucide/svelte/icons/sun-moon";
 	import FileTextIcon from "@lucide/svelte/icons/file-text";
 	import ArrowDownToLineIcon from "@lucide/svelte/icons/arrow-down-to-line";
+	import SparklesIcon from "@lucide/svelte/icons/sparkles";
 	import { updater } from "$lib/state/updater.svelte";
+	import { whatsNew } from "$lib/state/whats-new.svelte";
 	import * as Dialog from "$lib/components/ui/dialog";
 	import { Button } from "$lib/components/ui/button";
 	import { Kbd } from "$lib/components/ui/kbd";
@@ -172,6 +174,9 @@ const TAB_ICONS: Record<TabKind, typeof SearchIcon> = {
 			ws.settingsOpen = true;
 		});
 		action("updates", "Check for updates", ArrowDownToLineIcon, () => void updater.checkForUpdates());
+		action("whats-new", "What's new", SparklesIcon, () => {
+			whatsNew.open = true;
+		});
 		action("sidebar", "Toggle sidebar", PanelLeftIcon, () => {
 			ws.sidebarOpen = !ws.sidebarOpen;
 		});

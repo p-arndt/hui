@@ -37,6 +37,7 @@
 	import ComboInput from "$lib/components/common/ComboInput.svelte";
 	import { appearance } from "$lib/state/appearance.svelte";
 	import { updater } from "$lib/state/updater.svelte";
+	import { whatsNew } from "$lib/state/whats-new.svelte";
 	import type { Backdrop } from "$lib/appearance";
 	import { seasonChoices, type SeasonalStyle, type SeasonChoice } from "$lib/season";
 	import {
@@ -585,6 +586,11 @@
 											</SettingRow>
 											<SettingRow title="Version" hint={updater.isDev ? "Built from source." : undefined}>
 												{#snippet control()}<VersionBadge />{/snippet}
+											</SettingRow>
+											<SettingRow title="What's new" hint="What changed in this version and the ones before it.">
+												{#snippet control()}
+													<Button variant="secondary" size="sm" onclick={() => (whatsNew.open = true)}>Show changes</Button>
+												{/snippet}
 											</SettingRow>
 											<SettingRow title="Hosts" hint="Shared with hop: a host added in one shows up in the other.">
 												{#snippet control()}<span class="measured text-xs text-muted-foreground">~/.ssh/hop.config</span>{/snippet}

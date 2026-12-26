@@ -23,6 +23,8 @@
 	import { keybindings } from "$lib/state/keybindings.svelte";
 	import { settingsFile } from "$lib/state/settings-file.svelte";
 	import { startDesktop } from "$lib/state/desktop.svelte";
+	import { whatsNew } from "$lib/state/whats-new.svelte";
+	import WhatsNew from "$lib/components/workspace/WhatsNew.svelte";
 	import LeaderMenu from "$lib/components/workspace/LeaderMenu.svelte";
 	import Bunny from "$lib/components/easter/Bunny.svelte";
 	import { bunny } from "$lib/state/bunny.svelte";
@@ -48,6 +50,13 @@
 		if (desktopStarted || !settingsFile.ready || !ws.hostsLoaded) return;
 		desktopStarted = true;
 		untrack(() => void startDesktop());
+	});
+
+	let greeted = false;
+	$effect(() => {
+		if (greeted || !settingsFile.ready || !updater.version) return;
+		greeted = true;
+		untrack(() => whatsNew.greet(updater.version, settingsFile.content !== ""));
 	});
 
 	// The sidebar pane follows ws.sidebarOpen; dragging it closed writes back through onCollapse.
@@ -174,6 +183,7 @@
 	<SettingsDialog />
 	<AuthPromptDialog />
 	<HostKeyDialog />
+	<WhatsNew />
 
 	<ConfirmDialog
 		open={ws.confirmDelete !== null}
