@@ -82,7 +82,7 @@ func main() {
 		// already gives the full-height content with the native buttons on top.
 		Frameless: runtime.GOOS != "darwin",
 		Mac: application.MacWindow{
-			InvisibleTitleBarHeight: 44,
+			InvisibleTitleBarHeight: 52,
 			Backdrop:                application.MacBackdropTranslucent,
 			TitleBar:                application.MacTitleBarHiddenInset,
 		},

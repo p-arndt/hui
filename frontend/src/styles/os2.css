@@ -129,6 +129,10 @@ html[data-os2][data-see-through] body {
 	--color-hover: rgb(255 255 255 / 0.18);
 	--color-bad: #ffa0a0;
 }
+/* macOS: the margin above comes off the height, or the bar's middle drops below the traffic lights. */
+[data-os2] .app-root > header.h-13 {
+	height: 46px;
+}
 [data-os2] .app-root > header .font-semibold {
 	font-weight: 700;
 }
