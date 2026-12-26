@@ -187,7 +187,7 @@ describe("visibility and dependencies", () => {
     settings.seasonal = "off";
     expect(isVisible(byId("season"))).toBe(false);
     expect(shownFor(byId("season"))?.id).toBe("seasonal");
-    settings.seasonal = "playful";
+    settings.seasonal = settingsDefaults.seasonal;
   });
 
   it("shownFor returns the row itself when it applies", () => {

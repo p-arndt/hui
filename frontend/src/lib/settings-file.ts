@@ -169,7 +169,7 @@ export const settingsDefaults: Settings = {
   editor: "vim",
   followCommand: "tail -n 200 -F",
   theme: "dark",
-  seasonal: "playful",
+  seasonal: "subtle",
   season: "auto",
   terminalStyle: "dark",
   vimMode: false,
