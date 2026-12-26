@@ -42,3 +42,18 @@ func (s *WindowService) SetBackdrop(mode string) {
 		}
 	})
 }
+
+// SetDark tells macOS which theme the app shows. The blur behind a see-through window follows the
+// window's appearance, and that is the system's unless set: a light hui on a dark Mac would sit on
+// dark glass and turn grey. A no-op elsewhere and before the window exists.
+func (s *WindowService) SetDark(dark bool) {
+	if s.window == nil {
+		return
+	}
+	w := s.window
+	application.InvokeSync(func() {
+		if native := w.NativeWindow(); native != nil {
+			setAppearance(native, dark)
+		}
+	})
+}

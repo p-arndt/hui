@@ -22,6 +22,7 @@ import {
   type Theme,
 } from "$lib/settings-file";
 import type { SeasonalStyle, SeasonChoice } from "$lib/season";
+import { WindowService } from "$bindings/hui/services";
 
 export * from "$lib/settings-file";
 
@@ -252,8 +253,16 @@ class SettingsState implements Settings {
     this.set({ tunnelMeta: next });
   }
 
+  /** The theme last sent to the window, so apply() only calls out when it changes. */
+  #sentDark: boolean | null = null;
+
   apply(root: HTMLElement): void {
-    root.classList.toggle("dark", this.theme === "dark");
+    const dark = this.theme === "dark";
+    root.classList.toggle("dark", dark);
+    if (dark !== this.#sentDark) {
+      this.#sentDark = dark;
+      WindowService.SetDark(dark).catch(() => {});
+    }
     // OS/2 is a light chrome with its own look on top (styles/os2.css).
     root.toggleAttribute("data-os2", this.theme === "os2");
     // 0 to 0.9: the stylesheet derives the glass panel's fill, blur and the photo's dimming from

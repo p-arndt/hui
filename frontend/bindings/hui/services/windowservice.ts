@@ -17,3 +17,12 @@ import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Cr
 export function SetBackdrop(mode: string): $CancellablePromise<void> {
     return $Call.ByID(3830622351, mode);
 }
+
+/**
+ * SetDark tells macOS which theme the app shows. The blur behind a see-through window follows the
+ * window's appearance, and that is the system's unless set: a light hui on a dark Mac would sit on
+ * dark glass and turn grey. A no-op elsewhere and before the window exists.
+ */
+export function SetDark(dark: boolean): $CancellablePromise<void> {
+    return $Call.ByID(2486592141, dark);
+}

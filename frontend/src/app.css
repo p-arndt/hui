@@ -459,7 +459,7 @@ html:not(.dark)[data-background='custom'] .header-art .custom-art {
 }
 /* Paper needs more of its white to keep ink readable over a busy desktop. */
 html:not(.dark)[data-see-through] {
-	--card-fill: calc((62 - 20 * var(--see-t) - 17 * var(--see-t2)) * 1%);
+	--card-fill: calc((74 - 18 * var(--see-t) - 16 * var(--see-t2)) * 1%);
 }
 html[data-see-through] body {
 	background: transparent;
@@ -484,7 +484,7 @@ html[data-see-through] body {
 	--card-fill: calc((62 - 20 * var(--see-t) - 20 * var(--see-t2)) * 1%);
 }
 html:not(.dark)[data-see-through] .app-root {
-	--veil: calc((78 - 25 * var(--see-t) - 23 * var(--see-t2)) * 1%);
+	--veil: calc((90 - 10 * var(--see-t) - 8 * var(--see-t2)) * 1%);
 }
 :root[data-see-through] .ambient-art {
 	opacity: calc(0.7 - 0.25 * var(--see-t) - 0.33 * var(--see-t2));
@@ -604,6 +604,13 @@ html:not(.dark)[data-see-through] .app-root {
 		in oklab,
 		var(--term-bg) calc((0.85 - 0.35 * var(--see-t) - 0.38 * var(--see-t2)) * 100%),
 		transparent
+	) !important;
+}
+/* On paper a dark terminal thinned that far is grey, with its pale text lost on it, so it stays
+ * dense. The lighter its colour, the more of the window's glass it lets through. */
+html:not(.dark)[data-see-through] [data-terminal]:not([data-terminal-glass]) {
+	background: oklch(
+		from var(--term-bg) l c h / calc(0.96 - 0.1 * var(--see-t) - max(0, l - 0.5) * 1.35)
 	) !important;
 }
 [data-see-through] [data-terminal] .xterm .xterm-viewport {
