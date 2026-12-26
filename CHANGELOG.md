@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.11.1 - 2026-12-26
+
+### Changed
+
+- Seasonal touches start out as Subtle: one small scene in the corner. The big playground is under Settings → Appearance → Seasonal touches → Playful.
+
 ## 0.11.0 - 2026-12-26
 
 ### Added
