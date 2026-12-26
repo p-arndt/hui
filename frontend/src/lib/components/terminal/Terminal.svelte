@@ -14,7 +14,7 @@
   import { terminalImage } from "$lib/state/terminal-image.svelte";
   import { Button } from "$lib/components/ui/button";
   import ConfirmDialog from "$lib/components/common/ConfirmDialog.svelte";
-  import { terminalTheme, terminalThemeFor } from "./theme";
+  import { terminalTheme, terminalFrame, terminalThemeFor } from "./theme";
 
   let {
     tab,
@@ -40,9 +40,7 @@
   // The wrapper paints the terminal's background (--term-bg), so padding, an image and the
   // see-through window all sit on one surface. dark keeps graphite in both app themes; match
   // takes the surface; glass shows the backdrop. Set properly by the colour effect below.
-  let termBg = $state(
-    settings.terminalStyle === "glass" ? "transparent" : settings.terminalStyle === "dark" ? "#111418" : "var(--color-work)",
-  );
+  let termBg = $state(terminalFrame(settings.terminalStyle, settings.colorScheme));
   /** xterm draws no background of its own: an image or the desktop shows behind the text. */
   const clear = $derived(!!terminalImage.image || appearance.seeThrough);
   /** The pointer is hidden while typing, until the mouse moves. */

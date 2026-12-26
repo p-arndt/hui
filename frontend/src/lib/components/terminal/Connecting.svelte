@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import LaptopIcon from "@lucide/svelte/icons/laptop";
   import ServerIcon from "@lucide/svelte/icons/server";
   import { ws, type Tab } from "$lib/state/workspace.svelte";
@@ -9,10 +10,13 @@
   const host = $derived(ws.hosts.find((h) => h.alias === tab.alias));
   // The host is up once the backend reports it; the shell is the last step before the reveal.
   const linked = $derived(asStatus(ws.statuses[tab.alias]) === "connected");
+  // On a connected host a shell is there within a few round trips, so the graphic waits: it would only
+  // start and be cut off. A new connection takes longer and says so soon.
+  const wait = untrack(() => linked) ? "800ms" : "160ms";
   const stage = $derived(linked ? "Opening shell" : `Connecting to ${tab.alias}`);
 </script>
 
-<div class="connecting" class:linked role="status" aria-live="polite">
+<div class="connecting" class:linked style:--wait={wait} role="status" aria-live="polite">
   <div class="stage-row">
     <div class="node">
       <LaptopIcon class="size-5" />
@@ -53,8 +57,7 @@
     justify-content: center;
     gap: 1.75rem;
     color: var(--color-muted);
-    /* Delayed, so a shell on an already connected host (open in a few ms) skips the graphic. */
-    animation: enter var(--dur-long) var(--ease-out) 160ms both;
+    animation: enter var(--dur-long) var(--ease-out) var(--wait) both;
   }
 
   .stage-row {

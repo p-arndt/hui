@@ -79,6 +79,12 @@ export function cssColor(el: Element, name: string, fallback: string): string {
   return `#${hex(r)}${hex(g)}${hex(b)}${a < 255 ? hex(a) : ""}`;
 }
 
+/** The colour a terminal sits on, as CSS: for its frame before the terminal itself is there. */
+export function terminalFrame(style: TerminalStyle, schemeId: string): string {
+  if (style === "glass") return "transparent";
+  return findScheme(schemeId)?.colors.background ?? (style === "dark" ? "#111418" : "var(--color-paper-3)");
+}
+
 /**
  * The xterm theme for a terminal style and colour scheme, and the opaque colour behind it.
  * `match` follows the app theme and the surface colour; `glass` shows the backdrop. A named
