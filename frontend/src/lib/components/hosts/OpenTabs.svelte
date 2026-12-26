@@ -69,29 +69,27 @@
 			<span class="measured ml-auto text-[10px] font-normal tabular-nums normal-case text-muted-foreground/60">{ws.tabs.length}</span>
 		</div>
 		{#each openGroups as g (g.alias)}
-			<div class="group flex h-7 items-center gap-2.5 px-2.5" role="presentation" oncontextmenu={menuFor(g.alias)}>
+			<!-- The whole row opens the host's menu, and the dots say so without having to point at it. -->
+			<Button
+				variant="ghost"
+				size="sm"
+				tabindex={-1}
+				aria-haspopup="menu"
+				aria-label="Actions for {g.alias}"
+				class="group mb-0.5 h-8 w-full justify-start gap-2.5 rounded-md px-2.5 text-[13px] text-ink-2 transition-colors duration-(--dur-micro) hover:bg-hover hover:text-foreground"
+				onclick={(e) => {
+					const r = e.currentTarget.getBoundingClientRect();
+					onmenu?.(g.alias, r.left, r.bottom);
+				}}
+				oncontextmenu={menuFor(g.alias)}
+			>
 				<StatusDot status={ws.statuses[g.alias]} class={asStatus(ws.statuses[g.alias]) === "idle" ? "opacity-50" : undefined} />
-				<span class="min-w-0 truncate text-[13px] font-medium text-ink-2">{g.alias}</span>
+				<span class="min-w-0 truncate">{g.alias}</span>
 				{#if ws.colorOf(g.alias)}
 					<span class="size-2 shrink-0 rounded-full" style:background={tabColorValue(ws.colorOf(g.alias)!)} aria-hidden="true"></span>
 				{/if}
-				<span class="flex-1"></span>
-				{#if onmenu}
-					<Button
-						variant="ghost"
-						size="icon-xs"
-						tabindex={-1}
-						aria-label="Actions for {g.alias}"
-						class="hidden group-hover:inline-flex focus-visible:inline-flex [&_svg]:size-3.5"
-						onclick={(e) => {
-							const r = e.currentTarget.getBoundingClientRect();
-							onmenu(g.alias, r.left, r.bottom);
-						}}
-					>
-						<EllipsisIcon />
-					</Button>
-				{/if}
-			</div>
+				<EllipsisIcon class="ml-auto size-3.5 shrink-0 text-muted-foreground transition-colors duration-(--dur-micro) group-hover:text-foreground" />
+			</Button>
 			<div class="flex flex-col gap-0.5">
 				{#each g.tabs as t (t.key ?? t.id)}
 					{@const focused = ws.activeTab === t.id}
