@@ -145,16 +145,18 @@ func newID() string {
 
 // Connect dials alias if not already connected. Blocks through auth (emits auth:prompt).
 func (s *SessionService) Connect(alias string) (ConnectResult, error) {
-	return s.dial(alias, "", false, nil)
+	return s.dial(alias, "", false, nil, false)
 }
 
 // ConnectTrusting dials alias, accepting the given unknown host key fingerprint.
 func (s *SessionService) ConnectTrusting(alias, fingerprint string) (ConnectResult, error) {
-	return s.dial(alias, fingerprint, true, nil)
+	return s.dial(alias, fingerprint, true, nil, false)
 }
 
-// dial connects alias. wanted are the tunnels the caller brings back afterwards.
-func (s *SessionService) dial(alias, fingerprint string, trusting bool, wanted []int64) (ConnectResult, error) {
+// dial connects alias. wanted are the tunnels the caller brings back afterwards. lost says that it
+// replaces a lost connection: when the server cannot be reached, the host counts as lost again, so
+// Retry can go on.
+func (s *SessionService) dial(alias, fingerprint string, trusting bool, wanted []int64, lost bool) (ConnectResult, error) {
 	h, ok, err := s.st.HostByAlias(alias)
 	if err != nil {
 		return ConnectResult{}, err
@@ -194,6 +196,12 @@ func (s *SessionService) dial(alias, fingerprint string, trusting bool, wanted [
 		client, err = sshx.Connect(h, prompter)
 	}
 	if err != nil {
+		if kind := retryKind(err); lost && (kind == RetryUnreachable || kind == RetryDropped) {
+			if tunnels, ok := s.loseConnecting(alias, entry); ok {
+				s.send(EventConn, ConnEvent{Alias: alias, Status: StatusLost, Error: err.Error(), Tunnels: tunnels})
+				return ConnectResult{}, err
+			}
+		}
 		s.dropConnecting(alias, entry)
 		var uhk *sshx.UnknownHostKeyError
 		if errors.As(err, &uhk) {
@@ -235,6 +243,18 @@ func (s *SessionService) dropConnecting(alias string, entry *conn) {
 	if s.conns[alias] == entry {
 		delete(s.conns, alias)
 	}
+}
+
+// loseConnecting turns a failed dial's placeholder into a lost connection and returns how many
+// tunnels wait for it. ok is false when Disconnect ran meanwhile.
+func (s *SessionService) loseConnecting(alias string, entry *conn) (tunnels int, ok bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.conns[alias] != entry {
+		return 0, false
+	}
+	s.conns[alias] = newConn(StatusLost)
+	return len(s.lastRunning[alias]), true
 }
 
 // ask is the Prompter for a dial: it surfaces one challenge to the UI and blocks until AnswerPrompt.

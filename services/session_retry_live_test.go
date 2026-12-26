@@ -244,6 +244,18 @@ func TestLiveRetryServerDownThenHangingUp(t *testing.T) {
 	wantUntouched(t, s, log, "retry-down")
 }
 
+// A reconnect by hand that finds nobody leaves the host lost, so the retries can go on.
+func TestLiveFailedReconnectStaysLost(t *testing.T) {
+	srv := newTestSSH(t, "retry-again")
+	s, log := lostSession(t, srv)
+	srv.Close()
+	if _, err := s.Reconnect("retry-again"); err == nil {
+		t.Fatal("Reconnect to a closed port succeeded")
+	}
+	wantUntouched(t, s, log, "retry-again")
+	wantRetry(t, s, "retry-again", RetryUnreachable)
+}
+
 func TestLiveRetryOnlyForALostConnection(t *testing.T) {
 	srv := newTestSSH(t, "retry-gone")
 	s, _, _ := connectTestSession(t, srv)

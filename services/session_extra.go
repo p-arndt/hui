@@ -23,7 +23,8 @@ func (s *SessionService) Reconnect(alias string) (ConnectResult, error) {
 	}
 	wanted := s.lastRunning[alias]
 	var stale *sshx.Client
-	if c != nil && c.status == StatusLost {
+	lost := c != nil && c.status == StatusLost
+	if lost {
 		// The watcher already detached the lost connection's tunnels and shells; drop the entry so dial starts fresh.
 		delete(s.conns, alias)
 		c.cancel()
@@ -34,7 +35,7 @@ func (s *SessionService) Reconnect(alias string) (ConnectResult, error) {
 	if stale != nil {
 		stale.Close()
 	}
-	res, err := s.dial(alias, "", false, wanted)
+	res, err := s.dial(alias, "", false, wanted, lost)
 	if err != nil || res.Kind != "ok" {
 		return res, err
 	}

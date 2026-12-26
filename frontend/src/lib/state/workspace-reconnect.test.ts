@@ -191,3 +191,52 @@ it("tries at once when the machine wakes or is online again", async () => {
   window.dispatchEvent(new Event("online"));
   expect(session.Retry).toHaveBeenCalledTimes(before + 2);
 });
+
+/** What the backend does when a lost host cannot be reached: it counts as lost again. */
+const unreachable = async () => {
+  conn("web", "connecting");
+  conn("web", "lost", { error: "connection refused" });
+  throw new Error("connection refused");
+};
+
+it("goes on after someone tried to use the host in vain", async () => {
+  show(tab("a"));
+  conn("web", "lost", { shells: ["a"] });
+  session.Reconnect.mockImplementationOnce(unreachable);
+  await ws.openShell("web");
+  expect(toast.error).toHaveBeenCalledTimes(1);
+  expect(ws.statuses.web).toBe("reconnecting");
+  session.Retry.mockResolvedValue({ kind: "ok", error: "" });
+  await pass(2_000);
+  expect(ws.tabs.map((t) => t.exited)).toEqual([false]);
+});
+
+it("still owes the tabs after a login that failed for another reason", async () => {
+  show(tab("a"));
+  conn("web", "lost", { shells: ["a"] });
+  session.Reconnect.mockImplementationOnce(async () => {
+    conn("web", "connecting");
+    conn("web", "idle");
+    throw new Error("denied");
+  });
+  await ws.openFiles("web");
+  expect(ws.statuses.web).toBe("idle");
+  session.Reconnect.mockImplementationOnce(async () => {
+    conn("web", "connected");
+    return { kind: "ok" };
+  });
+  await ws.openFiles("web");
+  await pass(0);
+  expect(session.Connect).not.toHaveBeenCalled();
+  expect(ws.tabs[0].exited).toBe(false);
+});
+
+it("reports a failed reconnect once when the setting is off", async () => {
+  settings.autoReconnect = false;
+  show(tab("a"));
+  ws.statuses = { web: "lost" };
+  session.Reconnect.mockImplementationOnce(unreachable);
+  await ws.reconnect("web");
+  expect(toast.error).toHaveBeenCalledTimes(1);
+  expect(ws.statuses.web).toBe("lost");
+});

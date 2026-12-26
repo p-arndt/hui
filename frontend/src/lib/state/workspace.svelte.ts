@@ -124,6 +124,8 @@ class Workspace {
   private lostConns = new Set<string>();
   /** Of those, the ones that had tunnels: worth bringing back without any tab. */
   private lostTunnels = new Set<string>();
+  /** Hosts someone tried to connect while they were being brought back: their tabs and tunnels are still due. */
+  private due = new Set<string>();
   private reconnector = new Reconnector({
     retry: (alias) => SessionService.Retry(alias),
     abort: (alias) => void SessionService.CancelRetry(alias).catch(() => {}),
@@ -169,12 +171,14 @@ class Workspace {
 
     const offs = [
       onConn((e) => {
+        const dialed = this.statuses[e.alias] === ConnStatus.StatusConnecting;
         this.statuses = { ...this.statuses, [e.alias]: e.status };
         if (e.status === ConnStatus.StatusLost && e.tunnels) this.lostTunnels.add(e.alias);
         else this.lostTunnels.delete(e.alias);
-        if (e.status === ConnStatus.StatusLost) this.connectionLost(e);
+        if (e.status === ConnStatus.StatusLost) this.connectionLost(e, dialed);
         else toast.dismiss(stoppedToast(e.alias));
         if (e.status === ConnStatus.StatusIdle) this.reconnector.end(e.alias);
+        if (e.status === ConnStatus.StatusConnected) this.due.delete(e.alias);
         if (e.status !== ConnStatus.StatusConnected) {
           const { [e.alias]: _, ...rest } = this.latency;
           this.latency = rest;
@@ -271,7 +275,7 @@ class Workspace {
   async saveHost(h: Host, originalAlias: string): Promise<void> {
     await HostService.Save(h, originalAlias);
     if (originalAlias && originalAlias !== h.alias) {
-      this.reconnector.cancel(originalAlias);
+      this.giveUp(originalAlias);
       if (this.selected === originalAlias) this.selected = h.alias;
       // The per-host "open with" lives in hui's settings, keyed by alias: it follows the rename.
       const own = settings.hostOpenWith[originalAlias];
@@ -288,7 +292,7 @@ class Workspace {
   async deleteHost(alias: string): Promise<void> {
     try {
       await HostService.Delete(alias);
-      this.reconnector.cancel(alias);
+      this.giveUp(alias);
       settings.setHostOpenWith(alias, undefined);
       settings.moveTunnelMeta(alias, undefined);
       settings.setColor("hostColor", alias, undefined);
@@ -417,7 +421,7 @@ class Workspace {
   async ensureConnected(alias: string, then: () => Promise<void>): Promise<boolean> {
     if (this.statuses[alias] === ConnStatus.StatusConnected) return true;
     // A host that was being brought back gets its tabs and tunnels back, whoever connects it.
-    const back = this.reconnector.end(alias);
+    const back = this.takeOver(alias);
     try {
       const r = await this.dial(alias, () => (back ? SessionService.Reconnect(alias) : SessionService.Connect(alias)));
       if (r.kind === "hostkey") {
@@ -433,6 +437,18 @@ class Workspace {
       toast.error(`Could not connect to ${alias}`, { description: errMsg(e) });
       return false;
     }
+  }
+
+  /** Ends the retries for alias because the user connects it. True if its tabs and tunnels are to come back. */
+  private takeOver(alias: string): boolean {
+    if (this.reconnector.end(alias)) this.due.add(alias);
+    return this.due.has(alias);
+  }
+
+  /** Leaves alias's lost connection alone. */
+  private giveUp(alias: string): void {
+    this.reconnector.cancel(alias);
+    this.due.delete(alias);
   }
 
   /** Joins the connection attempt under way for alias, or starts one. */
@@ -488,7 +504,7 @@ class Workspace {
   }
 
   async disconnect(alias: string): Promise<void> {
-    this.reconnector.cancel(alias);
+    this.giveUp(alias);
     try {
       await SessionService.Disconnect(alias);
       this.endShells(alias);
@@ -505,7 +521,8 @@ class Workspace {
     );
   }
 
-  private connectionLost(e: ConnEvent): void {
+  /** dialed: an attempt to connect failed and left the host lost as before; whoever made it says so. */
+  private connectionLost(e: ConnEvent, dialed: boolean): void {
     const { alias } = e;
     const cut = new Set(e.shells ?? []);
     this.endShells(alias);
@@ -519,6 +536,7 @@ class Workspace {
       this.reconnector.start(alias);
       return;
     }
+    if (dialed) return;
     toast.error(`Connection to ${alias} lost`, {
       description: e.error || undefined,
       action: { label: "Reconnect", onClick: () => void this.reconnect(alias) },
@@ -543,12 +561,12 @@ class Workspace {
 
   /** Gives up on a lost connection that is being brought back; it stays lost. */
   stopReconnecting(alias: string): void {
-    this.reconnector.cancel(alias);
+    this.giveUp(alias);
   }
 
   /** Re-dials a lost host and reopens its exited shell tabs in place. */
   async reconnect(alias: string): Promise<void> {
-    this.reconnector.end(alias);
+    this.takeOver(alias);
     try {
       const r = await this.dial(alias, () => SessionService.Reconnect(alias));
       if (r.kind === "hostkey") {
@@ -805,7 +823,7 @@ class Workspace {
     if (!tab) return;
     if (tab.kind !== "files" && !tab.exited && !tab.connecting && !tab.asleep) SessionService.CloseShell(id).catch(() => {});
     this.removeTab(id);
-    if (!this.lostTunnels.has(tab.alias) && !this.tabs.some((t) => t.alias === tab.alias)) this.reconnector.cancel(tab.alias);
+    if (!this.lostTunnels.has(tab.alias) && !this.tabs.some((t) => t.alias === tab.alias)) this.giveUp(tab.alias);
   }
 
   /** Points a tab, and every group holding it, at a new id. */
