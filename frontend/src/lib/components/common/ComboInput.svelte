@@ -11,6 +11,7 @@
 		value,
 		options,
 		label,
+		note = "Or type any command into the field.",
 		class: className,
 		onchange,
 	}: {
@@ -20,6 +21,8 @@
 		options: { value: string; hint?: string }[];
 		/** Accessible name of the list button. */
 		label: string;
+		/** The line under the list, saying what else can be typed. */
+		note?: string;
 		class?: string;
 		/** Called with the new value when the field is committed or an option picked. */
 		onchange: (value: string) => void;
@@ -76,7 +79,7 @@
 				</DropdownMenu.Item>
 			{/each}
 			<DropdownMenu.Separator />
-			<p class="px-2 py-1.5 text-xs text-muted-foreground">Or type any command into the field.</p>
+			<p class="px-2 py-1.5 text-xs text-muted-foreground">{note}</p>
 		</DropdownMenu.Content>
 	</DropdownMenu.Root>
 </div>

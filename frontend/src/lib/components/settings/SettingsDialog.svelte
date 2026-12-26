@@ -19,13 +19,15 @@
 	import BackgroundPicker from "./BackgroundPicker.svelte";
 	import VersionBadge from "./VersionBadge.svelte";
 	import Glide from "$lib/components/common/Glide.svelte";
+	import FontInput from "./FontInput.svelte";
 	import SettingRow from "./SettingRow.svelte";
 	import SettingsJsonEditor from "./SettingsJsonEditor.svelte";
 	import Segmented from "$lib/components/common/Segmented.svelte";
 	import * as Select from "$lib/components/ui/select";
 	import { ws } from "$lib/state/workspace.svelte";
-	import { GLASS_MAX, IMAGE_POSITIONS, HOST_ROW_FIELDS, cleanFontName, settings, type HostRowField, type ImagePosition, type ImageFit, type OpenWith, type HostSort, type SidebarStyle, type TerminalStyle, type CursorStyle } from "$lib/state/settings.svelte";
+	import { GLASS_MAX, IMAGE_POSITIONS, HOST_ROW_FIELDS, settings, type HostRowField, type ImagePosition, type ImageFit, type OpenWith, type HostSort, type SidebarStyle, type TerminalStyle, type CursorStyle } from "$lib/state/settings.svelte";
 	import { settingsFile } from "$lib/state/settings-file.svelte";
+	import { fonts } from "$lib/state/fonts.svelte";
 	import { terminalImage } from "$lib/state/terminal-image.svelte";
 	import { keys } from "$lib/keys.svelte";
 	import { formatCombo } from "$lib/combo";
@@ -47,7 +49,6 @@
 		CURSORS,
 		EDITORS,
 		FITS,
-		FONTS,
 		FOLLOWERS,
 		HOST_ROW_LABELS,
 		HOST_SORT_OPTIONS,
@@ -270,18 +271,7 @@
 			</Select.Content>
 		</Select.Root>
 	{:else if id === "fontFamily"}
-		<ComboInput
-			id="terminal-font"
-			class="w-72"
-			label="Common fonts"
-			value={settings.fontFamily || "Atkinson Hyperlegible Mono"}
-			options={FONTS}
-			onchange={(name) => {
-				// The built-in font is the default, stored as "": picking it by name is no change.
-				const font = cleanFontName(name);
-				settings.set({ fontFamily: font === "Atkinson Hyperlegible Mono" ? "" : font });
-			}}
-		/>
+		<FontInput />
 	{:else if id === "fontSize"}
 		<Slider type="single" aria-label="Font size" class="w-40" min={9} max={24} step={1} value={settings.fontSize} onValueChange={(fontSize) => settings.set({ fontSize })} />
 		<span class="measured w-9 text-right text-xs text-muted-foreground">{settings.fontSize}px</span>
@@ -388,7 +378,7 @@
 	{/if}
 {/snippet}
 
-<!-- What sits under a setting's row: the errors of the background pickers, and the photo's own button. -->
+<!-- What sits under a setting's row: the errors of the background pickers, the photo's own button, and a font that cannot be used. -->
 {#snippet footerFor(id: string)}
 	{#if id === "background"}
 		{#if appearance.image}
@@ -397,6 +387,21 @@
 		{#if error}<p role="alert" class="mt-2 text-xs text-bad">{error}</p>{/if}
 	{:else if id === "terminalImage" && terminalImage.error}
 		<p role="alert" class="mt-2 text-xs text-bad">{terminalImage.error}</p>
+	{:else if id === "fontFamily"}
+		{@const trouble = fonts.trouble(settings.fontFamily)}
+		{#if trouble}
+			<p role="alert" class="mt-2 text-xs text-bad">
+				{#if trouble.needsRestart}
+					hui cannot use {settings.fontFamily} yet. If you just installed it, quit hui and start it again.
+				{:else}
+					{settings.fontFamily} is not installed under this name, so the terminal uses its standard font.
+				{/if}
+			</p>
+			{#if trouble.meant}
+				{@const meant = trouble.meant}
+				<Button variant="link" size="xs" class="mt-1 self-start px-0" onclick={() => settings.set({ fontFamily: meant })}>Use {meant}</Button>
+			{/if}
+		{/if}
 	{/if}
 {/snippet}
 

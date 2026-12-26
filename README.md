@@ -278,7 +278,7 @@ The status bar always shows where your keys go: `Hosts`, `Files`, `Docker`, `Edi
 | --- | --- |
 | **General** | reconnect automatically · reopen tabs on start · keep running in the background · start at login |
 | **Appearance** | dark or light · backdrop art (or your own photo, or none) · how much of it shows through the panels; the accent colour follows the backdrop |
-| **Terminal** | font size · cursor style and blink · scrollback · the editor run *on the server* (`vim`, `nano`, `hx` …) · the leader (`Ctrl+O`, `Ctrl+Space`, `Ctrl+B` or off) |
+| **Terminal** | any installed font · font size · cursor style and blink · scrollback · the editor run *on the server* (`vim`, `nano`, `hx` …) · the leader (`Ctrl+O`, `Ctrl+Space`, `Ctrl+B` or off) |
 | **Files** | vim mode: vim in the built-in editor and vim motions in lists, off by default · auto save |
 
 ## 🛠️ Development

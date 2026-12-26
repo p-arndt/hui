@@ -16,6 +16,16 @@ import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Cr
 import * as $models from "./models.js";
 
 /**
+ * Fonts lists the font families installed on this computer by the names CSS knows them by. The web
+ * view cannot list them itself, and not every one of them suits a terminal.
+ */
+export function Fonts(): $CancellablePromise<string[]> {
+    return $Call.ByID(931676107).then(($result: any) => {
+        return $$createType0($result);
+    });
+}
+
+/**
  * HidePicker puts the picker away; the app that was in front before keeps the keyboard.
  */
 export function HidePicker(): $CancellablePromise<void> {
@@ -34,7 +44,7 @@ export function Open(r: $models.OpenRequest): $CancellablePromise<void> {
  */
 export function Ready(): $CancellablePromise<$models.LaunchState> {
     return $Call.ByID(3007588762).then(($result: any) => {
-        return $$createType0($result);
+        return $$createType1($result);
     });
 }
 
@@ -76,4 +86,5 @@ export function TogglePicker(): $CancellablePromise<void> {
 }
 
 // Private type creation functions
-const $$createType0 = $models.LaunchState.createFrom;
+const $$createType0 = $Create.Array($Create.Any);
+const $$createType1 = $models.LaunchState.createFrom;

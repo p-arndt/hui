@@ -98,7 +98,7 @@ export const CURSORS: { value: CursorStyle; label: string }[] = [
 	{ value: "bar", label: "Bar" },
 	{ value: "underline", label: "Underline" },
 ];
-/** Common coding fonts; the field takes any font installed on this machine. */
+/** Common coding fonts, the bundled one first; offered only while the installed ones are not known. */
 export const FONTS = [
 	{ value: "Atkinson Hyperlegible Mono", hint: "built in" },
 	{ value: "Cascadia Code", hint: "Windows" },
