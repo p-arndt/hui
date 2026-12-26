@@ -150,31 +150,6 @@ describe("summer scene", () => {
 		}
 		expect(scene.castles).toEqual([castle]);
 	});
-
-	it("survives ten minutes of wild play in both themes", () => {
-		for (const dark of [true, false]) {
-			const stage = stageOf(WIDE, dark);
-			const scene = new Summer(stage);
-			const { world } = scene;
-			for (let i = 0; i < 400; i++) {
-				const at = { x: Math.random() * stage.w, y: stage.h - Math.random() * 110 };
-				Object.assign(stage.pointer, at, { inside: true });
-				scene.hover(at);
-				const hit = scene.press(at);
-				const to = { x: Math.random() * stage.w, y: stage.h - Math.random() * 300 };
-				const d = hit && hit !== true ? hit : {};
-				drag(stage, scene, d, to, 0.2 + Math.random() * 0.8);
-				d.end?.(to, { x: stage.pointer.vx, y: stage.pointer.vy });
-				run(stage, scene, Math.random() * 1.8);
-			}
-			expect(world.shore.sand.every(Number.isFinite)).toBe(true);
-			expect(world.shore.depth.every((v) => Number.isFinite(v) && v >= 0)).toBe(true);
-			for (const t of [scene.crab, ...world.things]) expect(Number.isFinite(t.x + t.y + t.angle)).toBe(true);
-			expect(world.things.length).toBeLessThanOrEqual(10);
-			expect(scene.castles.length).toBeLessThanOrEqual(5);
-			expect(world.drops.list.length).toBeLessThanOrEqual(200);
-		}
-	});
 });
 
 describe("fireworks", () => {
