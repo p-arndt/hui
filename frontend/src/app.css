@@ -342,13 +342,19 @@
 }
 :root:not(.dark) .ambient-art {
 	opacity: 1;
-	filter: blur(140px) saturate(1.4);
+	filter: blur(14px) saturate(1.4);
 }
 
 /* Huge and blurred behind the whole window, fading out from the top left corner: one even
- * wash, wide enough that no shape of the art survives as a patch behind the glass. */
+ * wash, wide enough that no shape of the art survives as a patch behind the glass. Blurred at a
+ * tenth of its size and scaled up as a layer: it looks the same and costs a hundredth. */
 .ambient-art {
-	filter: blur(140px) saturate(1.5);
+	width: 110px;
+	height: 64px;
+	transform: scale(10);
+	transform-origin: 0 0;
+	will-change: transform;
+	filter: blur(14px) saturate(1.5);
 	opacity: 0.75;
 	mask-image: radial-gradient(110% 100% at 0% 0%, black 20%, transparent 80%);
 }

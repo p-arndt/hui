@@ -9,7 +9,7 @@
 	const GLYPHS = '0123456789$#~/<>|&;*=+-_{}[]:.abcdefhkxz';
 	const STEP = 9;
 	const rand = seeded(139);
-	/** One <text> per column: x and y lists place every character. */
+	/** A trail fades by the opacity of its characters: WebKit takes half a second to fill text with gradients. */
 	const columns = Array.from({ length: Math.ceil(ART_WIDTH / 8) }, (_, i) => {
 		const near = rand() < 0.4;
 		const length = 8 + Math.floor(rand() * 18);
@@ -17,9 +17,7 @@
 		const chars = Array.from({ length }, () => GLYPHS[Math.floor(rand() * GLYPHS.length)]);
 		return {
 			x: 4 + i * 8,
-			text: chars.join(''),
-			xs: chars.map(() => 4 + i * 8).join(' '),
-			ys: chars.map((_, k) => (head - (length - 1 - k) * STEP).toFixed(1)).join(' '),
+			trail: chars.map((char, k) => ({ char, y: (head - (length - 1 - k) * STEP).toFixed(1), o: k / (length - 1) })),
 			head,
 			lead: chars[length - 1],
 			// Quieter where the host list sits.
@@ -50,10 +48,6 @@
 </script>
 
 <defs>
-	<linearGradient id="{uid}-trail" x1="0" y1="0" x2="0" y2="1">
-		<stop offset="0" stop-color={c.rain} stop-opacity="0" />
-		<stop offset="1" stop-color={c.rain} stop-opacity={c.strength} />
-	</linearGradient>
 	<filter id="{uid}-bloom" x="-10%" y="-10%" width="120%" height="120%">
 		<feGaussianBlur stdDeviation="3" />
 	</filter>
@@ -65,9 +59,11 @@
 		<circle cx={col.x} cy={col.head - 3} r="4" fill-opacity={col.o * 0.7} />
 	{/each}
 </g>
-<g font-size="9" text-anchor="middle" font-weight="600" style="font-family: var(--font-outlier), monospace">
+<g font-size="9" text-anchor="middle" font-weight="600" style="font-family: ui-monospace, Menlo, Consolas, monospace">
 	{#each columns as col (col.x)}
-		<text x={col.xs} y={col.ys} fill="url(#{uid}-trail)" fill-opacity={col.o}>{col.text}</text>
+		{#each col.trail as t (t.y)}
+			<text x={col.x} y={t.y} fill={c.rain} fill-opacity={col.o * c.strength * t.o}>{t.char}</text>
+		{/each}
 		<text x={col.x} y={col.head} fill={c.lead} fill-opacity={col.o}>{col.lead}</text>
 	{/each}
 </g>

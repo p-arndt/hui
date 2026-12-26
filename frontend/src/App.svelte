@@ -106,11 +106,11 @@
 			<!-- The art twice: crisp behind the title bar and sidebar, and huge and blurred behind the
 			     whole window, so its light runs on under the panels instead of stopping at an edge.
 			     Its own cursor: the seasonal scene sets one on the root, and inheriting that makes WebKit
-			     draw and blur the art again, 60 ms each time the pointer comes over a figure. -->
+			     blur the art again each time the pointer comes over a figure. -->
 			<div class="backdrop pointer-events-none absolute inset-0 -z-10 cursor-default" aria-hidden="true">
 				<BackdropArt
 					variant={appearance.shownBackground}
-					class="ambient-art absolute top-0 left-0 h-[640px] w-[1100px]"
+					class="ambient-art absolute top-0 left-0"
 				/>
 				<BackdropArt
 					variant={appearance.shownBackground}
