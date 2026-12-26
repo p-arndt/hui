@@ -200,8 +200,6 @@ export function drawWater(g: G, world: World): void {
 		g.closePath();
 		g.fill();
 	});
-	drawShafts(g, world);
-	drawMotes(g, world);
 	line(g, pal.seaLine, 1.1, () => stretches(world, (from, to) => traceSurface(g, world, from, to)));
 	drawRings(g, world);
 
@@ -238,48 +236,6 @@ function traceFoam(g: G, world: World, scale: number): void {
 		g.moveTo(x + r, by);
 		g.ellipse(x, by, r, r * 0.8, 0, 0, TAU);
 	}
-}
-
-/** Light that falls through the surface and wanders over the seabed. */
-function drawShafts(g: G, world: World): void {
-	const { shore, t, w, dark } = world;
-	g.strokeStyle = dark ? "#9fe8e4" : "#ffffff";
-	g.lineCap = "round";
-	g.lineWidth = 1.1;
-	const gap = 23;
-	for (let i = 0; i * gap < w - shore.edge; i++) {
-		const x = shore.edge + 24 + i * gap + Math.sin(t * 0.31 + i * 2) * 7;
-		const deep = shore.water(x);
-		if (deep < 9) continue;
-		g.globalAlpha = (dark ? 0.1 : 0.2) * (0.6 + 0.4 * Math.sin(t * 0.7 + i * 1.7));
-		const y = -shore.ground(x) - 2.5 - hash(i) * 5;
-		const len = 5 + hash(i + 3) * 6;
-		g.beginPath();
-		g.moveTo(x - len, y);
-		g.quadraticCurveTo(x - len / 2, y - 2.4, x, y);
-		g.quadraticCurveTo(x + len / 2, y + 2, x + len, y - 0.6);
-		g.stroke();
-	}
-	g.globalAlpha = 1;
-}
-
-function drawMotes(g: G, world: World): void {
-	if (!world.motes.length) return;
-	g.save();
-	g.globalCompositeOperation = "lighter";
-	for (const m of world.motes) {
-		const top = world.surfaceY(m.x);
-		const y = Math.min(top + m.depth, world.groundY(m.x) - 1);
-		if (y < top) continue;
-		const k = m.life / m.span;
-		glow(g, m.x, y, 6 * k + 2, "#35e6d8", 0.5 * k);
-		g.fillStyle = "#c9fff6";
-		g.globalAlpha = k;
-		oval(g, m.x, y, 0.75);
-		g.fill();
-		g.globalAlpha = 1;
-	}
-	g.restore();
 }
 
 function drawRings(g: G, world: World): void {

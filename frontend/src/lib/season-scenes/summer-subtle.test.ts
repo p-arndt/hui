@@ -1,12 +1,7 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { seeded } from "$lib/backdrop-art";
-import { STEP, type Drag, type Point, type Stage } from "./stage";
+import { describe, expect, it } from "vitest";
+import { STEP, type Point, type Stage } from "./stage";
 import { SummerSubtle } from "./summer-subtle";
 import { HEAP, sand } from "./summer-subtle-props";
-
-// A breeze comes at random and nudges the ball, now and then just as a test looks where it lies.
-beforeEach(() => void vi.spyOn(Math, "random").mockImplementation(seeded(7)));
-afterEach(() => vi.restoreAllMocks());
 
 const CORNER = { w: 278, h: 174, calm: false };
 
@@ -39,8 +34,8 @@ describe("subtle summer", () => {
 		for (const [w, calm] of [[278, false], [180, true], [400, true]] as const) {
 			const { stage, scene } = setUp(true, { w, h: calm ? 600 : 174, calm });
 			for (const [x, y] of [[4, 8], [w - 4, 8], [w - 4, 40]]) expect(scene.hover({ x, y: stage.h - y })).toBeNull();
-			const ball = somewhere(stage, (p) => scene.hover(p) !== null);
-			expect(ball.x).toBeGreaterThanOrEqual(7);
+			const lantern = somewhere(stage, (p) => scene.hover(p) !== null);
+			expect(lantern.x).toBeGreaterThanOrEqual(7);
 		}
 	});
 
@@ -70,24 +65,6 @@ describe("subtle summer", () => {
 		expect(scene.busy()).toBe(true);
 		run(3);
 		expect(scene.crab.act).toBe("rest");
-	});
-
-	it("rolls the ball home from wherever it is thrown", () => {
-		const { stage, scene, run } = setUp();
-		run(4);
-		const { ball } = scene;
-		const at = somewhere(stage, (p) => scene.hover(p) === "grab");
-		const drag = scene.press(at) as Drag;
-		drag.move?.({ x: at.x + 90, y: at.y - 80 });
-		run(0.4);
-		drag.end?.({ x: at.x + 90, y: at.y - 80 }, { x: 900, y: -900 });
-		for (let i = 0; i < 60 * 3; i++) {
-			run(STEP);
-			expect(Number.isFinite(ball.x + ball.y)).toBe(true);
-			expect(ball.x).toBeLessThan(HEAP.right + 6);
-		}
-		run(8);
-		expect(Math.abs(ball.x - ball.home)).toBeLessThan(1);
 	});
 
 	it("lets the heap run out to nothing at both ends", () => {

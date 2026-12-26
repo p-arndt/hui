@@ -52,9 +52,6 @@ export class Fireworks {
 	private shown = 0;
 	constructor(private world: World) {}
 
-	get busy(): boolean {
-		return this.stars.length > 0;
-	}
 	burst(at: Point, shape: Shape = SHOW[this.shown++ % SHOW.length]): void {
 		const { world: w } = this;
 		const [main, second] = pick(w.dark ? NIGHT_COLORS : DAY_COLORS);
@@ -145,9 +142,6 @@ export class Rocket extends Thing implements Toy {
 	}
 	private upright(): Point {
 		return { x: this.home, y: this.world.groundY(this.home) - LENGTH };
-	}
-	get moving(): boolean {
-		return this.state === "flying" || this.state === "fuse" || (this.state === "loose" && super.moving);
 	}
 
 	step(dt: number): void {

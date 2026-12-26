@@ -2,10 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { seeded } from "$lib/backdrop-art";
 import { STEP, type Drag, type Point, type Stage } from "./stage";
 import { Summer, placesFor } from "./summer";
+import { Castle } from "./summer-castle";
 import { outline } from "./summer-rocket";
 import { LEVEL, Shore } from "./summer-shore";
 
-// Waves, gulls and dolphins come at random, and now and then one tosses about what a test watches.
+// Waves come at random, and now and then one tosses about what a test watches.
 beforeEach(() => void vi.spyOn(Math, "random").mockImplementation(seeded(7)));
 afterEach(() => vi.restoreAllMocks());
 
@@ -83,7 +84,6 @@ describe("summer scene", () => {
 		const stage = stageOf();
 		const scene = new Summer(stage);
 		run(stage, scene, 3);
-		scene.castles.length = 0;
 		const x = scene.world.shore.edge - 45;
 		const held = press(stage, scene, onStage(stage, scene, { x, y: scene.world.groundY(x) + 8 }));
 		run(stage, scene, 3);
@@ -129,22 +129,13 @@ describe("summer scene", () => {
 		expect(crab.mood).not.toBe("cling");
 	});
 
-	it("shows somebody shy when the sea is left alone", () => {
-		const stage = stageOf();
-		const scene = new Summer(stage);
-		let seen = false;
-		for (let s = 0; s < 150 && !seen; s++) {
-			run(stage, scene, 1);
-			seen = scene.monster.visible;
-		}
-		expect(seen).toBe(true);
-	});
-
 	it("fits every width in both modes and keeps castles when it changes", () => {
 		const stage = stageOf();
 		const scene = new Summer(stage);
+		const castle = new Castle(scene.world, scene.world.shore.edge * 0.62);
+		castle.build(10);
+		scene.castles.push(castle);
 		run(stage, scene, 3);
-		const castles = scene.castles.length;
 		for (const [w, h, calm] of [[120, 600, true], [264, 620, true], [1600, 900, false], [120, 300, false], [400, 600, true], [580, 410, false]] as const) {
 			Object.assign(stage, { w, h, calm });
 			scene.resize();
@@ -157,7 +148,7 @@ describe("summer scene", () => {
 			const places = Object.values(placesFor(world.shore.edge));
 			expect(Math.max(...places)).toBeLessThan(1);
 		}
-		expect(scene.castles.length).toBe(castles);
+		expect(scene.castles).toEqual([castle]);
 	});
 
 	it("survives ten minutes of wild play in both themes", () => {
@@ -178,7 +169,7 @@ describe("summer scene", () => {
 			}
 			expect(world.shore.sand.every(Number.isFinite)).toBe(true);
 			expect(world.shore.depth.every((v) => Number.isFinite(v) && v >= 0)).toBe(true);
-			for (const t of [scene.crab, scene.bottle, ...world.things]) expect(Number.isFinite(t.x + t.y + t.angle)).toBe(true);
+			for (const t of [scene.crab, ...world.things]) expect(Number.isFinite(t.x + t.y + t.angle)).toBe(true);
 			expect(world.things.length).toBeLessThanOrEqual(10);
 			expect(scene.castles.length).toBeLessThanOrEqual(5);
 			expect(world.drops.list.length).toBeLessThanOrEqual(200);

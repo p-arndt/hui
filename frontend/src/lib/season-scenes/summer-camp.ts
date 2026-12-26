@@ -1,7 +1,7 @@
-/** Next to the castle: a campfire at night, a pinwheel by day. */
-import { Spring, TAU, between, clamp, distance, pick } from "./kit";
+/** The campfire that burns on the beach at night. */
+import { Spring, between, clamp, pick } from "./kit";
 import type { Point } from "./stage";
-import { glow, line, linear, mix, oval, tone, type G } from "./summer-art";
+import { glow, line, linear, oval, tone, type G } from "./summer-art";
 import { groundShadow } from "./summer-shore-art";
 import { Driftwood } from "./summer-things";
 import { Entrance, type Toy, type World } from "./summer-world";
@@ -169,111 +169,5 @@ export class Campfire implements Toy {
 		oval(g, x, y, r * 1.15, r * 0.85);
 		g.fillStyle = linear(g, x, y - r, x, y + r, this.lit ? "#c79683" : "#8f93a6", "#6b6478", "#3c3650");
 		g.fill();
-	}
-}
-
-const VANES = ["#f2604c", "#ffc83d", "#34a4d8", "#7ac46a"];
-/** Spun faster than this the pinwheel takes off. */
-const TAKE_OFF = 30;
-
-export class Pinwheel implements Toy {
-	readonly cursor = "pointer";
-	private angle = 0;
-	private speed = 1;
-	private lift = 0;
-	private rise = 0;
-	private lean = new Spring(0, 0, 120, 6);
-	private entrance = new Entrance(0.55);
-
-	constructor(
-		readonly world: World,
-		public x: number,
-	) {}
-	private get hub(): Point {
-		return { x: this.x + this.lean.x * 24, y: this.world.groundY(this.x) - 29 - this.lift };
-	}
-	step(dt: number): void {
-		const { world: w } = this;
-		this.entrance.step(dt);
-		const wind = w.wind(this.x, this.hub.y);
-		this.speed += (-wind * 0.09 + 0.8 - this.speed) * Math.min(1, (Math.abs(this.speed) > 12 ? 0.55 : 1.3) * dt);
-		this.angle += this.speed * dt;
-		this.lean.target = clamp(wind * 0.0012, -0.3, 0.3);
-		this.lean.step(dt);
-		const thrust = Math.max(0, Math.abs(this.speed) - TAKE_OFF * 0.55) * 24;
-		if (!this.lift && Math.abs(this.speed) < TAKE_OFF) return;
-		if (!this.lift) w.dust(this.x, w.groundY(this.x), 8, 110);
-		this.rise += (thrust - 300 - this.rise * 1.4) * dt;
-		this.lift = Math.min(w.h - 80, this.lift + this.rise * dt);
-		if (this.lift > 0) return;
-		this.lift = this.rise = 0;
-		this.lean.v = 2;
-		w.dust(this.x, w.groundY(this.x), 6, 80);
-	}
-	hit(p: Point): boolean {
-		const h = this.hub;
-		return distance(p, h) < 15 || (Math.abs(p.x - this.x) < 5 && p.y > h.y && p.y < h.y + 30);
-	}
-	greet(): void {
-		this.speed += 3;
-	}
-	press(): true {
-		this.speed = Math.min(56, Math.abs(this.speed) + 14);
-		this.lean.v += between(-1.5, 1.5);
-		return true;
-	}
-	draw(g: G): void {
-		const size = this.entrance.size;
-		if (!size) return;
-		const { dark } = this.world;
-		g.save();
-		g.translate(this.x, this.world.groundY(this.x) + 4 - this.lift);
-		g.rotate(this.lean.x);
-		g.scale(size, size);
-		line(g, tone("#c9a27a", dark), 2.6, () => {
-			g.moveTo(0, 0);
-			g.lineTo(0, -33);
-		});
-		line(g, tone("#fff7ea", dark), 1.7, () => {
-			g.moveTo(0.3, 0);
-			g.lineTo(0.3, -33);
-		});
-		line(g, tone("#e8604f", dark), 1.7, () => {
-			for (let y = -3; y > -30; y -= 6) {
-				g.moveTo(-0.3, y);
-				g.lineTo(0.3, y - 2);
-			}
-		});
-		g.translate(0, -33);
-		g.rotate(this.angle);
-		const blur = clamp((Math.abs(this.speed) - 14) / 20, 0, 1);
-		VANES.forEach((color) => {
-			g.rotate(TAU / 4);
-			g.globalAlpha = 1 - blur * 0.45;
-			g.beginPath();
-			g.moveTo(0, 0);
-			g.quadraticCurveTo(1, -9, 12, -12);
-			g.quadraticCurveTo(12.5, -3, 0, 0);
-			g.fillStyle = tone(color, dark);
-			g.fill();
-			g.beginPath();
-			g.moveTo(0, 0);
-			g.quadraticCurveTo(7, -3.4, 12, -12);
-			g.quadraticCurveTo(12.5, -3, 0, 0);
-			g.fillStyle = tone(mix(color, "#3a1430", 0.28), dark);
-			g.fill();
-		});
-		g.globalAlpha = blur * 0.35;
-		g.lineWidth = 3;
-		VANES.forEach((color, i) => {
-			g.strokeStyle = color;
-			oval(g, 0, 0, 3 + i * 3);
-			g.stroke();
-		});
-		g.globalAlpha = 1;
-		oval(g, 0, 0, 1.8);
-		g.fillStyle = "#fff6e0";
-		g.fill();
-		g.restore();
 	}
 }

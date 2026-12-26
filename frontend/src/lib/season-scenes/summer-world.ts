@@ -26,13 +26,6 @@ export interface Ring {
 	size: number;
 	life: number;
 }
-/** A spark of light in stirred night water. */
-export interface Mote {
-	x: number;
-	depth: number;
-	life: number;
-	span: number;
-}
 
 export class World {
 	w = 1;
@@ -43,10 +36,8 @@ export class World {
 	calm = false;
 	t = 0;
 	pal: Palette = paletteOf(true);
-	pointer = { x: 0, y: -1000, vx: 0, vy: 0, inside: false, down: false, still: 0 };
+	pointer = { x: 0, y: -1000, vx: 0, vy: 0, inside: false, down: false };
 	shore: Shore;
-	/** Seconds since anybody disturbed the sea. */
-	quiet = 0;
 	/** A light of fireworks falling on everything, fading. */
 	flash = { color: "#ffffff", power: 0 };
 	/** Fire on the beach: where, and how bright. */
@@ -58,7 +49,6 @@ export class World {
 	sparks = new Bits({ gravity: -30, drag: 0.9, max: 110 });
 	hearts = new Bits({ gravity: -40, drag: 1.6, max: 14 });
 	rings: Ring[] = [];
-	motes: Mote[] = [];
 
 	constructor(private stage: Stage) {
 		this.measure();
@@ -103,7 +93,6 @@ export class World {
 		const { stage, pointer: p } = this;
 		const at = this.point(stage.pointer);
 		this.t += dt;
-		this.quiet += dt;
 		if (stage.dark !== this.dark) this.dark = stage.dark;
 		this.pal = paletteOf(this.dark);
 		p.x = at.x;
@@ -112,7 +101,6 @@ export class World {
 		p.vy = stage.pointer.vy / this.scale;
 		p.inside = stage.pointer.inside;
 		p.down = stage.pointer.down;
-		p.still = p.inside && Math.hypot(p.vx, p.vy) < 60 ? p.still + dt : 0;
 		this.flash.power *= 1 - 2.4 * dt;
 		this.stirPointer(dt);
 		this.stepBits(dt);
@@ -123,9 +111,7 @@ export class World {
 		if (!p.inside || shore.water(p.x) < 3) return;
 		const speed = Math.hypot(p.vx, p.vy);
 		if (p.y < this.surfaceY(p.x) - 5 || speed < 25) return;
-		this.quiet = 0;
 		shore.stir(p.x, p.vx, p.vy, dt);
-		if (Math.random() < speed * 0.0011) this.glimmer(p.x + between(-6, 6), Math.max(2, p.y - this.surfaceY(p.x) + between(-5, 5)), 1);
 		const cutting = Math.abs(p.y - this.surfaceY(p.x)) < 9;
 		if (cutting && Math.random() < speed * 0.0007) this.spray(p.x, 1, speed * 0.35, p.vx * 0.3);
 	}
@@ -147,23 +133,13 @@ export class World {
 	/** Something fell in, or a click hit the water. */
 	splash(x: number, speed: number, radius: number): void {
 		if (this.shore.water(x) < 1) return;
-		this.quiet = 0;
 		this.shore.splash(x, speed, radius);
 		this.spray(x, clamp(Math.round((speed * radius) / 220), 2, 22), clamp(speed * 0.75, 60, 330));
 		this.ring(x, radius);
-		this.glimmer(x, 5, clamp(Math.round(speed / 40), 1, 9), radius + 8);
 	}
 	ring(x: number, size: number): void {
 		if (this.rings.length > 12) this.rings.shift();
 		this.rings.push({ x, size, life: RING_LIFE });
-	}
-	glimmer(x: number, depth: number, n: number, spread = 8): void {
-		if (!this.dark) return;
-		for (let i = 0; i < n; i++) {
-			if (this.motes.length > 110) this.motes.shift();
-			const span = between(0.7, 2.2);
-			this.motes.push({ x: x + between(-spread, spread), depth: depth + between(0, 9), life: span, span });
-		}
 	}
 	/** Loose sand flying up. */
 	dust(x: number, y: number, n: number, speed: number, drift = 0): void {
@@ -200,11 +176,6 @@ export class World {
 		for (const b of this.grains.list) if (b.vy > 0 && b.y > this.surfaceY(b.x)) b.life = 0;
 		for (const r of this.rings) r.life -= dt;
 		if (this.rings.length && this.rings[0].life <= 0) this.rings.shift();
-		for (const m of this.motes) {
-			m.life -= dt;
-			m.x += shore.flowAt(m.x) * dt * 0.8;
-		}
-		if (this.motes.length && this.motes[0].life <= 0) this.motes.shift();
 	}
 }
 
@@ -269,9 +240,6 @@ export class Thing implements Point {
 		readonly matter: Matter,
 	) {}
 
-	get moving(): boolean {
-		return !!this.held || Math.hypot(this.vx, this.vy) > 60;
-	}
 
 	step(dt: number): void {
 		const w = this.world;
@@ -323,7 +291,6 @@ export class Thing implements Point {
 			this.vy *= 0.6;
 		} else if (this.held && Math.hypot(this.vx, this.vy) > 90) {
 			shore.stir(this.x, this.vx, this.vy, dt);
-			this.world.quiet = 0;
 		}
 		if (!this.held) this.vy -= (GRAVITY / this.matter.density) * this.sunk * dt;
 		const hold = Math.min(1, 4.5 * this.sunk * dt);

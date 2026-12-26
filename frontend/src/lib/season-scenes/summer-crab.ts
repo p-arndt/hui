@@ -3,10 +3,9 @@ import { Spring, between, clamp, distance, lerp, pick } from "./kit";
 import type { Drag, Point } from "./stage";
 import { gaze, linear, line, mix, oval, tone, type G } from "./summer-art";
 import { groundShadow } from "./summer-shore-art";
-import { drawCrown } from "./summer-treasure";
 import { Thing, carry, type Toy, type World } from "./summer-world";
 
-export type Mood = "idle" | "walk" | "threat" | "dance" | "work" | "buried" | "cling" | "loose";
+export type Mood = "idle" | "walk" | "threat" | "dance" | "buried" | "cling" | "loose";
 
 /** From the claw that pinches down to the middle of the body. */
 const HANG = 16;
@@ -19,7 +18,6 @@ const RED = "#ee5a41";
 export class Crab extends Thing implements Toy {
 	readonly cursor = "grab";
 	mood: Mood = "buried";
-	crowned = false;
 	private timer = 1.35;
 	private goal = 0;
 	private pace = 0;
@@ -43,9 +41,6 @@ export class Crab extends Thing implements Toy {
 	}
 	private get reach(): [number, number] {
 		return [Math.min(12, this.world.w * 0.1), this.world.shore.edge - 4];
-	}
-	get moving(): boolean {
-		return this.mood === "cling" || this.mood === "loose" || this.pace > 40;
 	}
 
 	step(dt: number): void {
@@ -120,17 +115,6 @@ export class Crab extends Thing implements Toy {
 		this.timer = 3.2;
 	}
 
-	/** Sends it to a building site; true while it is there and at work. */
-	workAt(x: number): boolean {
-		if (this.mood === "work") {
-			this.timer = 0.5;
-			return true;
-		}
-		if (this.mood === "idle" && Math.abs(this.x - x) < 3) this.mood = "work";
-		else if (this.mood === "idle") this.walkTo(x, 1.3);
-		return false;
-	}
-
 	private act(dt: number): void {
 		const { world: w } = this;
 		switch (this.mood) {
@@ -167,11 +151,6 @@ export class Crab extends Thing implements Toy {
 					this.lean.target = 0;
 					this.rest();
 				}
-				return;
-			case "work":
-				this.claws.target = 0.5 + 0.5 * Math.sin(w.t * 14);
-				this.lean.target = Math.sin(w.t * 7) * 0.12;
-				if (this.timer < 0) this.rest();
 				return;
 			case "buried":
 				this.depth.target = 1;
@@ -333,14 +312,6 @@ export class Crab extends Thing implements Toy {
 		this.drawClaw(g, c, 1);
 		this.drawBody(g, c);
 		this.drawEyes(g, c);
-		if (this.crowned) {
-			g.save();
-			g.translate(0.4, -15.4 + this.squash.v * 0.12);
-			g.rotate(-0.14);
-			g.scale(1.25, 1.25);
-			drawCrown(g, dark);
-			g.restore();
-		}
 		g.restore();
 	}
 	private drawLegs(g: G, c: (hex: string) => string, bob: number): void {

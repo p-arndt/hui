@@ -1,8 +1,8 @@
-/** Around the crab: its heap of sand, the castle, the parasol, and a ball by day or a lantern by night. */
+/** Around the crab: its heap of sand, the castle, the parasol, and a lantern by night. */
 import { Bits, Spring, TAU, between, clamp } from "./kit";
 import type { Point } from "./stage";
-import { contact, glow, hash, line, linear, oval, tone, type G, type Palette } from "./summer-art";
-import { PARASOL_TOP, drawBeachBall, drawCastlePart, drawParasol, type CastlePart, type Cloth } from "./summer-figures";
+import { glow, hash, line, linear, oval, tone, type G, type Palette } from "./summer-art";
+import { PARASOL_TOP, drawCastlePart, drawParasol, type CastlePart, type Cloth } from "./summer-figures";
 
 /** The heap runs out this far to both sides of the vignette's middle. */
 export const HEAP = { left: -60, right: 64, height: 12.5 };
@@ -242,83 +242,7 @@ export class SmallParasol {
 	}
 }
 
-/** Lies a little apart by day. It may be thrown, and always rolls home. */
-export class SmallBall implements Point {
-	readonly r = 9;
-	x: number;
-	y: number;
-	held: Point | null = null;
-	private vx = 0;
-	private vy = 0;
-	private angle = 0.5;
-	private squash = new Spring(1, 1, 380, 14);
-
-	constructor(readonly home: number) {
-		this.x = home;
-		this.y = -70;
-	}
-	get lively(): boolean {
-		return !!this.held || Math.hypot(this.vx, this.vy) > 8;
-	}
-	hit(p: Point): boolean {
-		return Math.hypot(p.x - this.x, p.y - this.y) < this.r + 2;
-	}
-	nudge(): void {
-		this.squash.v += 1.8;
-	}
-	kick(side: number): void {
-		this.vy = -165;
-		this.vx = side * 26;
-		this.squash.v += 4;
-	}
-	toss(vx: number, vy: number): void {
-		const k = Math.min(1, 260 / (Math.hypot(vx, vy) || 1));
-		this.vx = vx * k;
-		this.vy = vy * k;
-	}
-	/** room is how far it may go to both sides and up. */
-	step(dt: number, room: { left: number; right: number; top: number }): void {
-		const before = this.x;
-		if (this.held) {
-			this.vx = (this.held.x - this.x) * 14;
-			this.vy = (this.held.y - this.y) * 14;
-		} else {
-			this.vy += 520 * dt;
-			this.vx += ((this.home - this.x) * 7 - this.vx * 2.4) * dt;
-		}
-		this.x += this.vx * dt;
-		this.y += this.vy * dt;
-		this.squash.step(dt);
-		if (this.x < room.left + this.r || this.x > room.right - this.r) {
-			this.x = clamp(this.x, room.left + this.r, room.right - this.r);
-			this.vx *= -0.5;
-		}
-		if (this.y < -room.top + this.r) {
-			this.y = -room.top + this.r;
-			this.vy = Math.max(0, this.vy);
-		}
-		const floor = -sand(this.x) - this.r;
-		if (this.y > floor) {
-			this.y = floor;
-			if (this.vy > 45) this.squash.v -= Math.min(7, this.vy / 40);
-			this.vy = this.vy > 45 ? -this.vy * 0.52 : 0;
-		}
-		this.angle += (this.x - before) / this.r;
-	}
-	draw(g: G, dark: boolean, size: number, shadow: string): void {
-		if (size <= 0) return;
-		const high = clamp((-sand(this.x) - this.r - this.y) / 50, 0, 1);
-		contact(g, this.x, -sand(this.x) - 0.9, this.r * (1 - high * 0.4), shadow, 0.55 * (1 - high));
-		const s = clamp(this.squash.x, 0.75, 1.25);
-		g.save();
-		g.translate(this.x, this.y + this.r * (1 - s));
-		g.scale(1 / Math.sqrt(s), s);
-		drawBeachBall(g, this.r, this.angle, dark);
-		g.restore();
-	}
-}
-
-/** Its place at night. */
+/** Stands a little apart at night. */
 export class Lantern {
 	private swing = new Spring(0, 0, 90, 4);
 	private flare = new Spring(1, 1, 46, 5);
@@ -326,10 +250,6 @@ export class Lantern {
 	constructor(readonly x: number) {}
 	get lively(): boolean {
 		return Math.abs(this.flare.v) > 0.4 || Math.abs(this.swing.v) > 0.5;
-	}
-	/** How much brighter than usual it burns. */
-	get excess(): number {
-		return clamp(this.flare.x - 1, 0, 1);
 	}
 	hit(p: Point): boolean {
 		return Math.abs(p.x - this.x) < 9 && p.y > -26;
@@ -400,26 +320,5 @@ export class Lantern {
 		g.closePath();
 		g.fill();
 		g.restore();
-	}
-}
-
-/** They drift about the night vignette on their own slow paths; cheer makes them all light up at once. */
-export function drawFireflies(g: G, t: number, size: number, cheer: number): void {
-	if (size <= 0) return;
-	const paths = [
-		{ x: -70, y: -47, a: 11, b: 9, w: 0.42, s: 0 },
-		{ x: 38, y: -57, a: 17, b: 7, w: 0.31, s: 2 },
-		{ x: -56, y: -27, a: 9, b: 7, w: 0.52, s: 4.4 },
-	];
-	for (const p of paths) {
-		const x = p.x + Math.sin(t * p.w + p.s) * p.a + Math.sin(t * p.w * 2.3) * 2;
-		const y = p.y + Math.cos(t * p.w * 1.4 + p.s) * p.b;
-		const pulse = clamp(0.6 + 0.55 * Math.sin(t * 1.2 + p.s * 3) + cheer * 1.5, 0.12, 1.25) * size;
-		glow(g, x, y, 8 + cheer * 5, "#d8ff6a", 0.6 * pulse);
-		g.globalAlpha = Math.min(1, 0.3 + 0.7 * pulse);
-		g.fillStyle = "#f6ffc4";
-		oval(g, x, y, 1.1);
-		g.fill();
-		g.globalAlpha = 1;
 	}
 }
