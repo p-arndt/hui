@@ -47,12 +47,13 @@
     </div>
     {#if !stacked}
       <div class="flex shrink-0 items-center gap-3">
-        {@render control()}
+        <!-- Before the control, so the controls of a page stay in one line whether changed or not. -->
         {#if modified && onreset}
           <button type="button" class={resetButton} aria-label="Reset {title}" title="Reset to default" onclick={onreset}>
             <RotateCcwIcon class="size-3.5" />
           </button>
         {/if}
+        {@render control()}
       </div>
     {:else if modified && onreset}
       <button type="button" class={resetButton} aria-label="Reset {title}" title="Reset to default" onclick={onreset}>
