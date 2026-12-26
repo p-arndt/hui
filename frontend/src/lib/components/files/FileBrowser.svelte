@@ -15,6 +15,7 @@
   import FilePreview from "./FilePreview.svelte";
   import FileTree from "./FileTree.svelte";
   import FolderSummary from "./FolderSummary.svelte";
+  import SudoDialog from "./SudoDialog.svelte";
   import { Explorer } from "./explorer.svelte";
   import { parentPath, type TreeNode } from "./format";
   import { OpenFile } from "./open-file.svelte";
@@ -75,13 +76,13 @@
   }
 
   // With auto save on, moving to another file saves this one instead of asking
-  // (pre, so the unsaved-changes dialog never flashes).
+  // (pre, so the unsaved-changes dialog never flashes). A file it may not write needs the user.
   $effect.pre(() => {
-    if (file.pending && settings.autoSave) void resolvePending("save");
+    if (file.pending && settings.autoSave && !file.denied) void resolvePending("autosave");
   });
 
-  async function resolvePending(action: "save" | "discard" | "cancel"): Promise<void> {
-    const path = await file.resolvePending(action, () => preview?.save() ?? Promise.resolve());
+  async function resolvePending(action: "save" | "autosave" | "discard" | "cancel"): Promise<void> {
+    const path = await file.resolvePending(action, (quiet) => preview?.save(quiet) ?? Promise.resolve());
     if (path) explorer.select(path);
   }
 
@@ -164,6 +165,8 @@
     </Dialog.Footer>
   </Dialog.Content>
 </Dialog.Root>
+
+<SudoDialog sudo={file.sudo} {alias} onclosed={() => preview?.focus()} />
 
 <ConflictDialog conflict={explorer.conflict} onchoose={(c) => explorer.conflict?.resolve(c)} />
 

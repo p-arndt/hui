@@ -71,9 +71,13 @@
   const editorModule = import("./CodeEditor.svelte");
   let editor = $state<ReturnType<typeof CodeEditor> | null>(null);
 
-  /** Saves the editor's text; rejects when saving failed. */
-  export function save(): Promise<void> {
-    return editor?.save() ?? Promise.resolve();
+  /** Saves the editor's text; rejects when saving failed. quiet: as auto save does. */
+  export function save(quiet = false): Promise<void> {
+    return editor?.save(quiet) ?? Promise.resolve();
+  }
+
+  export function focus(): void {
+    if (!showImage) editor?.focus();
   }
 
   const Icon = $derived(fileIcon(node.name));
@@ -160,7 +164,7 @@
       <SquareTerminal class="size-3.5" />
     </IconButton>
     {#if !following && !truncated && !(image && text === null)}
-      <Button size="sm" class="ml-1" disabled={!dirty || saving} onclick={() => void save()}>
+      <Button size="sm" class="ml-1" disabled={!dirty || saving} onclick={() => void save().catch(() => {})}>
         <SquarePen class="size-3.5" />
         {saving ? "Saving…" : "Save"}
         <Kbd class="ml-1 hidden border-transparent bg-transparent text-[10px] text-current opacity-60 sm:inline-flex">Ctrl+S</Kbd>

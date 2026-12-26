@@ -75,9 +75,9 @@ a tmux pane and hui on the desktop.
 | --- | --- |
 | 🖥️ **Shells in tabs** | Real terminals (xterm.js) on a pure-Go SSH client. Several shells per host share one connection: no second handshake, no second 2FA prompt. |
 | 📁 **VS Code style explorer** | A lazy file tree with indent guides, inline rename, new folder, delete, upload and download, keyboard driven like VS Code. |
-| ✎ **An editor that saves to the server** | Select a file and edit it in place: syntax highlighting for YAML, JSON, shell, Dockerfile, nginx, `.env`, Go, Python, SQL and many more. Optional vim mode (`:w` saves). Writes are atomic and keep the file's permissions, and switching files never drops unsaved edits without asking. |
-| 🖼 **Images, shown in place** | PNG, JPEG, GIF, WebP, AVIF, SVG, BMP and ICO up to 20 MiB, fitted or at 100 %, with their size. An SVG switches between picture and source, so it stays editable. |
+| ✎ **An editor that saves to the server** | Select a file and edit it in place: syntax highlighting for YAML, JSON, shell, Dockerfile, nginx, `.env`, Go, Python, SQL and many more. Optional vim mode (`:w` saves). Writes are atomic and keep the file's permissions, a file only root may write can be saved with sudo, and switching files never drops unsaved edits without asking. |
 | 🧑‍💻 **…or your own editor** | One click runs `vim` (or whatever you set) *on the server* in a tab, for files too large or too binary for the built-in one. |
+| 🖼 **Images, shown in place** | PNG, JPEG, GIF, WebP, AVIF, SVG, BMP and ICO up to 20 MiB, fitted or at 100 %, with their size. An SVG switches between picture and source, so it stays editable. |
 | ⇄ **Tunnels** | Local and remote forwards saved with the host, each named and set to start when it connects. **Tunnels** in the status bar lists them all to add, edit, start and stop; a host row shows the ports that are up. |
 | 🔑 **2FA and passwords** | A dialog appears the moment the server asks. Nothing is stored. |
 | 🔐 **Honest host keys** | An unknown key stops the connection and shows the fingerprint. A mismatch is always an error. |

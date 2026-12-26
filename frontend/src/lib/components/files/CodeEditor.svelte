@@ -138,9 +138,9 @@
     return desc ? await desc.load() : [];
   }
 
-  /** Saves the current text (also bound to Ctrl+S and :w). Rejects if the save failed. */
-  export async function save(): Promise<void> {
-    await write(false);
+  /** Saves the current text (also bound to Ctrl+S and :w; quiet: as auto save does). Rejects if the save failed. */
+  export async function save(quiet = false): Promise<void> {
+    await write(quiet);
     autoFailed = false;
   }
 
@@ -191,7 +191,7 @@
                 key: "Mod-s",
                 preventDefault: true,
                 run: () => {
-                  void save();
+                  void save().catch(() => {});
                   return true;
                 },
               },

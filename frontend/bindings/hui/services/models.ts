@@ -710,6 +710,31 @@ export class ShellExit {
 }
 
 /**
+ * SudoSave says how a save with sudo went. Kind is "ok", "password" when sudo needs one, or "wrong"
+ * when it refused the one it got. Nothing was written unless it is "ok".
+ */
+export class SudoSave {
+    "kind": string;
+
+    /** Creates a new SudoSave instance. */
+    constructor($$source: Partial<SudoSave> = {}) {
+        if (!("kind" in $$source)) {
+            this["kind"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new SudoSave instance from a string or object.
+     */
+    static createFrom($$source: any = {}): SudoSave {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new SudoSave($$parsedSource as Partial<SudoSave>);
+    }
+}
+
+/**
  * TailText is the end of a file. Truncated is false when the file was small enough to read whole.
  */
 export class TailText {

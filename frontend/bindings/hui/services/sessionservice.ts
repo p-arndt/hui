@@ -291,6 +291,17 @@ export function WriteText(alias: string, path: string, content: string): $Cancel
     return $Call.ByID(3166858953, alias, path, content);
 }
 
+/**
+ * WriteTextSudo saves content like WriteText, but as root through sudo on the server. Without a
+ * password it saves only if sudo asks for none. The password goes to sudo's stdin and nowhere
+ * else, and only once sudo asks for it.
+ */
+export function WriteTextSudo(alias: string, target: string, content: string, password: string): $CancellablePromise<$models.SudoSave> {
+    return $Call.ByID(2311339824, alias, target, content, password).then(($result: any) => {
+        return $$createType9($result);
+    });
+}
+
 // Private type creation functions
 const $$createType0 = $models.ConnectResult.createFrom;
 const $$createType1 = $Create.Array($Create.Any);
@@ -301,3 +312,4 @@ const $$createType5 = $models.TailText.createFrom;
 const $$createType6 = $Create.Map($Create.Any, $Create.Any);
 const $$createType7 = $models.TunnelInfo.createFrom;
 const $$createType8 = $Create.Array($$createType7);
+const $$createType9 = $models.SudoSave.createFrom;

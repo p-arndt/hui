@@ -36,6 +36,7 @@ export {
     SettingsFile,
     ShellData,
     ShellExit,
+    SudoSave,
     TailText,
     Transfer,
     TunnelInfo,
