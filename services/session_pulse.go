@@ -43,6 +43,9 @@ const (
 	pulseMaxAge = 30 * time.Second
 	// pulseTries is how many timeouts it takes to give up on a host that never answered.
 	pulseTries = 2
+	// pulseHangUps is how many connections in a row must end over the first reading before the host is
+	// left alone: one can be a coincidence, right after a reconnect on a bad line even a likely one.
+	pulseHangUps = 2
 )
 
 // cpuTicks are the counters of /proc/stat's first line.
@@ -67,7 +70,7 @@ func (s *SessionService) Pulse(alias string) (Pulse, error) {
 		s.mu.Unlock()
 		return Pulse{}, fmt.Errorf("not connected to %q", alias)
 	}
-	if c.pulse.off || s.noPulse[alias] {
+	if c.pulse.off || s.hangUps[alias] >= pulseHangUps {
 		s.mu.Unlock()
 		return Pulse{}, nil
 	}
@@ -103,7 +106,7 @@ func (s *SessionService) Pulse(alias string) (Pulse, error) {
 			s.mu.Lock()
 			defer s.mu.Unlock()
 			if hungUp {
-				s.noPulse[alias] = true
+				s.hangUps[alias]++
 			}
 			if first {
 				c.pulse.off = true
@@ -111,7 +114,7 @@ func (s *SessionService) Pulse(alias string) (Pulse, error) {
 			}
 			return Pulse{}, o.err
 		}
-		return s.takePulse(c, o.out)
+		return s.takePulse(alias, c, o.out)
 	case <-timeout.C:
 		s.mu.Lock()
 		defer s.mu.Unlock()
@@ -125,7 +128,7 @@ func (s *SessionService) Pulse(alias string) (Pulse, error) {
 }
 
 // takePulse turns the command's output into a reading and keeps its CPU counters for the next one.
-func (s *SessionService) takePulse(c *conn, out string) (Pulse, error) {
+func (s *SessionService) takePulse(alias string, c *conn, out string) (Pulse, error) {
 	p, cpu, ok := parsePulse(out)
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -141,6 +144,7 @@ func (s *SessionService) takePulse(c *conn, out string) (Pulse, error) {
 		p.CPU = cpuPercent(c.pulse.cpu, cpu)
 	}
 	c.pulse.worked = true
+	delete(s.hangUps, alias)
 	c.pulse.cpu, c.pulse.at = cpu, now
 	return p, nil
 }
@@ -157,6 +161,14 @@ func hungUpOn(client *sshx.Client, err error) bool {
 		return true
 	case <-time.After(cutGrace):
 		return false
+	}
+}
+
+// forgiveHangUp gives a host that is left alone one more try, for when the user disconnects and so
+// starts over. Caller holds s.mu.
+func (s *SessionService) forgiveHangUp(alias string) {
+	if s.hangUps[alias] >= pulseHangUps {
+		s.hangUps[alias] = pulseHangUps - 1
 	}
 }
 

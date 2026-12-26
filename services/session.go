@@ -104,8 +104,8 @@ type SessionService struct {
 	cancels map[string]context.CancelFunc
 	// hasTar caches per connection whether the remote host has a tar binary (see remoteHasTar).
 	hasTar map[*sshx.Client]bool
-	// noPulse holds the hosts that hung up when asked for their pulse (see hungUpOn).
-	noPulse map[string]bool
+	// hangUps counts how often in a row a host hung up when asked for its pulse (see hungUpOn).
+	hangUps map[string]int
 }
 
 func NewSessionService(st *store.Store) *SessionService {
@@ -127,7 +127,7 @@ func newSessionService(st *store.Store, emit func(string, any)) *SessionService 
 		lastRunning: make(map[string][]int64),
 		cancels:     make(map[string]context.CancelFunc),
 		hasTar:      make(map[*sshx.Client]bool),
-		noPulse:     make(map[string]bool),
+		hangUps:     make(map[string]int),
 	}
 }
 
@@ -371,6 +371,7 @@ func (s *SessionService) Disconnect(alias string) error {
 	}
 	delete(s.conns, alias)
 	c.cancel()
+	s.forgiveHangUp(alias)
 	dead := s.takeShellsLocked(alias)
 	tuns := s.takeTunnelsLocked(alias, c)
 	sftpc := c.sftp

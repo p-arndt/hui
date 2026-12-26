@@ -203,7 +203,17 @@ func TestLivePulseNeverRunsTwoAtOnce(t *testing.T) {
 	}
 }
 
-// Gear that drops the connection over the command must not be asked again after the reconnect.
+// dropOnPulse asks for the pulse of a host whose connection ends over it, and brings the host back.
+func dropOnPulse(t *testing.T, s *SessionService, alias string) {
+	t.Helper()
+	if p, err := s.Pulse(alias); err != nil || p.Supported {
+		t.Fatalf("Pulse = %+v, %v; want unsupported", p, err)
+	}
+	waitFor(t, "lost status", func() bool { return s.Status()[alias] == StatusLost })
+	wantRetry(t, s, alias, RetryOK)
+}
+
+// Gear that drops the connection over the command must not be asked again and again.
 func TestLivePulseLeavesAHostAloneThatHangsUp(t *testing.T) {
 	srv := newTestSSH(t, "pulse-drop")
 	srv.Exec = func(string, io.Reader, io.Writer, io.Writer) uint32 {
@@ -211,16 +221,51 @@ func TestLivePulseLeavesAHostAloneThatHangsUp(t *testing.T) {
 		return 0
 	}
 	s, _, _ := connectTestSession(t, srv)
-	if p, err := s.Pulse("pulse-drop"); err != nil || p.Supported {
-		t.Fatalf("Pulse = %+v, %v; want unsupported", p, err)
+	for range pulseHangUps {
+		dropOnPulse(t, s, "pulse-drop")
 	}
-	waitFor(t, "lost status", func() bool { return s.Status()["pulse-drop"] == StatusLost })
-	wantRetry(t, s, "pulse-drop", RetryOK)
 	if _, err := s.Pulse("pulse-drop"); err != nil {
 		t.Fatal(err)
 	}
 	time.Sleep(50 * time.Millisecond)
-	if n := len(srv.Commands()); n != 1 || s.Status()["pulse-drop"] != StatusConnected {
+	if n := len(srv.Commands()); n != pulseHangUps || s.Status()["pulse-drop"] != StatusConnected {
 		t.Errorf("%d commands, status %q; want the host left alone", n, s.Status()["pulse-drop"])
+	}
+
+	// The user starting over is worth one more try.
+	_ = s.Disconnect("pulse-drop")
+	if _, err := s.Connect("pulse-drop"); err != nil {
+		t.Fatal(err)
+	}
+	dropOnPulse(t, s, "pulse-drop")
+	_, _ = s.Pulse("pulse-drop")
+	if n := len(srv.Commands()); n != pulseHangUps+1 {
+		t.Errorf("%d commands after starting over, want %d", n, pulseHangUps+1)
+	}
+}
+
+// A connection that happens to end over the first reading says nothing about the host.
+func TestLivePulseSurvivesADropByChance(t *testing.T) {
+	srv := newTestSSH(t, "pulse-chance")
+	var n atomic.Int32
+	srv.Exec = func(_ string, _ io.Reader, stdout, _ io.Writer) uint32 {
+		if n.Add(1)%2 == 1 {
+			srv.DropConnections()
+			return 0
+		}
+		_, _ = io.WriteString(stdout, pulseDebian)
+		return 0
+	}
+	s, _, _ := connectTestSession(t, srv)
+	// Twice, but not in a row: the reading in between clears the first.
+	for range 2 {
+		dropOnPulse(t, s, "pulse-chance")
+		if p, err := s.Pulse("pulse-chance"); err != nil || !p.Supported {
+			t.Fatalf("Pulse after the reconnect = %+v, %v; want a reading", p, err)
+		}
+		_ = s.Disconnect("pulse-chance")
+		if _, err := s.Connect("pulse-chance"); err != nil {
+			t.Fatal(err)
+		}
 	}
 }
