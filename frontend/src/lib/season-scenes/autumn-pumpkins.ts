@@ -16,8 +16,6 @@ const REGROW_WAIT = 2.5;
 const LIFT_SECONDS = 0.28;
 const MAX_STROKES = 14;
 const MAX_STROKE_POINTS = 120;
-/** A finished lantern knocked on this often lets the ghost out. */
-const KNOCKS = 3;
 const UPRIGHT_SPEED = 45;
 
 export interface Cut {
@@ -36,7 +34,6 @@ export interface Pumpkin extends Ball {
 	lit: boolean;
 	/** Brightness of the candle, wandering. */
 	flame: number;
-	knocks: number;
 	/** Was hit too hard and bursts in the next step. */
 	broken: boolean;
 	hot: boolean;
@@ -69,7 +66,6 @@ export class Pumpkins implements Actor {
 			strokes: [],
 			lit: false,
 			flame: 1,
-			knocks: 0,
 			broken: false,
 			hot: false,
 		};
@@ -236,7 +232,7 @@ export class Pumpkins implements Actor {
 		this.world.dust.add({ x: q.x, y: q.y, vx: between(-40, 40), vy: between(-70, 0), size: between(0.6, 1.3), color: Math.random() < 0.4 ? "#ffe9b0" : "#ff9a35", life: 0.6 });
 	}
 	private click(k: Pumpkin): void {
-		const { dust, ghost } = this.world;
+		const { dust } = this.world;
 		k.squash.v -= 5;
 		if (!k.lit && k.cuts.length > 0) {
 			k.lit = true;
@@ -247,18 +243,13 @@ export class Pumpkins implements Actor {
 			// It is finished: knocking makes it laugh.
 			k.vy = -120;
 			k.flame = 2;
-			k.knocks++;
 			for (const c of k.cuts) c.open.v += between(3, 6);
-			if (k.knocks < KNOCKS) return;
-			k.knocks = 0;
-			ghost.leave(k);
 			return;
 		}
 		k.lit = true;
 		k.cuts.push({ outline: next, open: new Spring(0, 1, 210, 13) });
 		k.flame = 1.8;
 		dust.burst(k.x, k.y, 9, 110, () => ({ size: between(0.6, 1.5), color: Math.random() < 0.5 ? "#ffe9b0" : "#ff9a35", life: 0.6 }));
-		if (k.cuts.length === k.face.length && isGhostSeason(new Date())) ghost.leave(k);
 	}
 	busy(): boolean {
 		return this.list.some((p) => (p.held || Math.abs(p.vx) + Math.abs(p.vy) > 12 || Math.abs(p.squash.v) > 0.6) && moving(p));

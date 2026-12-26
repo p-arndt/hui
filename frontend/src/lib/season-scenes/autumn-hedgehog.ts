@@ -1,5 +1,5 @@
 /**
- * The hedgehog: strolls and sniffs, looks at the pointer, loves apples and mushrooms, and rolls up
+ * The hedgehog: strolls and sniffs, looks at the pointer, loves apples, and rolls up
  * when touched. As a ball he can be thrown, and whatever lies about sticks to his spikes.
  */
 import { drawLeaf, leafAtlas } from "./autumn-leaf-art";
@@ -189,7 +189,7 @@ export class Hedgehog implements Actor {
 	private smellFood(): boolean {
 		let best = SMELLS;
 		for (const item of this.world.loose.items) {
-			if (item.kind !== "apple" && item.kind !== "mushroom" && item.kind !== "chunk") continue;
+			if (item.kind !== "apple" && item.kind !== "chunk") continue;
 			if (item.y < this.world.ground - 34 || (!item.held && item.still < 0.25)) continue;
 			const d = Math.abs(item.x - this.body.x);
 			if (d >= best || (item.kind === "chunk" && item.left < 2)) continue;

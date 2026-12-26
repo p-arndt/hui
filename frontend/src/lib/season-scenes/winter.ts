@@ -8,7 +8,7 @@ import type { Cursor, Drag, Point, Scene, Stage } from "./stage";
 import { contactShadow, snowball, splat, WOOLS } from "./winter-art";
 import { Balls, type Cast } from "./winter-balls";
 import { Cabin } from "./winter-cabin";
-import { Penguin, Robin, type Perch } from "./winter-critters";
+import { Penguin } from "./winter-critters";
 import type { Item } from "./winter-items";
 import { Pine } from "./winter-pines";
 import { randomLook, Snowman } from "./winter-snowman";
@@ -54,19 +54,12 @@ function arrange(w: number, k: number, december: boolean): Layout {
 	}
 	if (w < 420) {
 		add(w - 22 * k, 80, 1, true);
-		if (w > 330) add(w - 58 * k, 48, 4);
 		return { cabin: 47 * k, pines, man: w * 0.58 };
 	}
 	add(21 * k, 72, 2);
-	add(141 * k, 50, 4);
 	add(w - 34 * k, 85, 1, true);
 	add(w - 76 * k, 46, 5);
 	if (w > 900) add(166 * k, 74, 6);
-	if (w > 760) add(w - 108 * k, 66, 7);
-	if (w > 1150) {
-		add(w * 0.53, 44, 8);
-		add(w * 0.53 + 26, 62, 9);
-	}
 	return { cabin: 82 * k, pines, man: w * (w > 700 ? 0.7 : 0.66) };
 }
 
@@ -74,7 +67,6 @@ export class Winter implements Scene {
 	readonly world: World;
 	readonly men: Snowman[] = [];
 	readonly penguin = new Penguin();
-	readonly robin = new Robin();
 	readonly balls: Balls;
 	pines: Pine[] = [];
 	cabin: Cabin | null = null;
@@ -163,7 +155,6 @@ export class Winter implements Scene {
 		this.penguin.step(dt, world);
 		for (const man of this.men) for (const item of man.items) item.step(dt, world);
 		this.penguinDropsHat();
-		this.robin.step(dt, world, () => this.somewhere(), this.treetop(this.pines[0]));
 		this.stepFlakes(dt);
 		this.plough();
 		this.greet();
@@ -223,26 +214,8 @@ export class Winter implements Scene {
 		for (const m of men) if (m !== man) m.hop(120);
 	}
 
-	// ---- the robin ----
-
 	private rustle(pine: Pine): void {
-		const shaken = pine.shake(this.world, 0);
-		if (shaken) this.robin.leave(pine.at(0.6, this.world), this.somewhere());
-	}
-
-	private treetop(pine: Pine): Perch {
-		return () => (this.pines.includes(pine) ? pine.top(this.world) : null);
-	}
-
-	private somewhere(): Perch {
-		const perches: Perch[] = this.pines.filter((p) => !p.lights).map((p) => this.treetop(p));
-		for (const man of this.men) {
-			perches.push(() => {
-				const { hat } = man.dress;
-				return hat && man.whole && !man.held ? { x: hat.x, y: hat.y - hat.size * 1.22 } : null;
-			});
-		}
-		return pick(perches);
+		pine.shake(this.world, 0);
 	}
 
 	// ---- air ----
@@ -338,12 +311,9 @@ export class Winter implements Scene {
 
 	/** What lies under p, front to back. */
 	private find(p: Point): Target | null {
-		const { world, robin, penguin } = this;
+		const { penguin } = this;
 		for (const man of this.men) {
 			for (const item of man.items) if (item.contains(p) && !(item.worn && item.kind === "scarf")) return this.itemTarget(item);
-		}
-		if (robin.contains(p, world.k)) {
-			return { who: robin, cursor: "pointer", press: () => (robin.flyTo(this.somewhere()), true) };
 		}
 		if (penguin.contains(p)) {
 			return { who: penguin, cursor: "grab", press: (q) => this.dragOrClick(q, () => penguin.click(), () => this.carryPenguin()) };
@@ -539,7 +509,6 @@ export class Winter implements Scene {
 			world.powder.list.length > 0 ||
 			world.clumps.length > 0 ||
 			world.splats.length > 0 ||
-			this.robin.flying ||
 			this.penguin.moving ||
 			!!this.cabin?.moving ||
 			this.men.some((m) => m.moving || m.items.some((i) => i.moving)) ||
@@ -560,7 +529,6 @@ export class Winter implements Scene {
 		for (const man of this.men) for (const item of man.items) if (!item.worn && !item.stuck && !item.held) item.draw(g);
 		penguin.draw(g, dark);
 		penguin.dress.hat?.draw(g);
-		this.robin.draw(g, world.k);
 		const flying = world.balls.filter((b) => b.held || b.glass || b.run);
 		for (const b of world.balls) if (!flying.includes(b)) this.drawBall(g, b);
 		for (const b of flying) if (!b.glass) this.drawBall(g, b);

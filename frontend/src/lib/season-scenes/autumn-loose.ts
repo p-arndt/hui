@@ -50,7 +50,6 @@ export function advance(world: World, b: Ball, dt: number): number {
 		if (Math.abs(b.vx) < 2) b.vx = 0;
 	}
 	b.turn += b.spin * dt;
-	world.mushrooms.bounce(b);
 	world.puddle.meet(b, hit);
 	world.leaves.plough(b);
 	return hit;
@@ -122,7 +121,7 @@ export function collide(balls: readonly Ball[]): void {
 	}
 }
 
-export type LooseKind = "acorn" | "chestnut" | "burr" | "apple" | "mushroom" | "chunk";
+export type LooseKind = "acorn" | "chestnut" | "burr" | "apple" | "chunk";
 
 export interface Item extends Ball {
 	kind: LooseKind;
@@ -137,7 +136,7 @@ export interface Item extends Ball {
 	hot: boolean;
 }
 
-const RADIUS: Record<LooseKind, number> = { acorn: 3.7, chestnut: 3.7, burr: 5.6, apple: 5.6, mushroom: 5, chunk: 5 };
+const RADIUS: Record<LooseKind, number> = { acorn: 3.7, chestnut: 3.7, burr: 5.6, apple: 5.6, chunk: 5 };
 const MAX_ITEMS = 24;
 const CHUNK_LIFE: [number, number] = [6, 9];
 const BURR_BREAKS = 130;
@@ -361,29 +360,6 @@ const PAINT: Record<LooseKind, (g: CanvasRenderingContext2D, look: number) => vo
 		g.stroke();
 		g.fillStyle = "#7fae3f";
 		oval(g, 3, -6.6, 2.4, 1.1, -0.35);
-	},
-	mushroom(g, look) {
-		const stem = g.createLinearGradient(-2, 0, 2.4, 0);
-		stem.addColorStop(0, "#fff6e4");
-		stem.addColorStop(1, "#cdb491");
-		g.fillStyle = stem;
-		g.beginPath();
-		g.moveTo(-1.7, -1);
-		g.quadraticCurveTo(-1.6, 3, -2.6, 5);
-		g.quadraticCurveTo(0, 6.6, 2.6, 5);
-		g.quadraticCurveTo(1.6, 3, 1.7, -1);
-		g.fill();
-		g.fillStyle = radial(g, 6, "#ff8a63", "#d6362a", "#8b1820");
-		g.beginPath();
-		g.moveTo(-6.4, 0);
-		g.bezierCurveTo(-6, -7.6, 6, -7.6, 6.4, 0);
-		g.quadraticCurveTo(0, 2, -6.4, 0);
-		g.fill();
-		g.fillStyle = "#fff4e2";
-		oval(g, -2.8, -2.6, 1.1, 0.9);
-		oval(g, 0.8, -4.2, 1.2, 0.9);
-		oval(g, 3.4, -1.7, 1, 0.8);
-		bites(g, look);
 	},
 	chunk(g, look) {
 		g.rotate(look * 2.1);

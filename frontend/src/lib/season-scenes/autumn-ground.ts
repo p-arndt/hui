@@ -1,9 +1,8 @@
-/** The strip of earth and grass, mushrooms to bounce on, and a puddle to splash in. */
+/** The strip of earth and grass, and a puddle to splash in. */
 import type { Ball } from "./autumn-loose";
-import { carry } from "./autumn-loose";
 import type { Actor, World } from "./autumn-world";
-import { contactShadow, oval, seeded } from "./autumn-world";
-import { between, clamp, easeOutBack, Spring, TAU } from "./kit";
+import { oval, seeded } from "./autumn-world";
+import { between, clamp, TAU } from "./kit";
 import type { Cursor, Drag, Point } from "./stage";
 
 const TUFT_GAP = 13;
@@ -58,133 +57,6 @@ export function drawGrass(g: CanvasRenderingContext2D, world: World): void {
 			}
 		}
 		g.fill();
-	}
-}
-
-interface Mushroom {
-	x: number;
-	size: number;
-	red: boolean;
-	/** Height of the cap, 1 at rest: pressed down below, pulled long above. */
-	stretch: Spring;
-	sway: Spring;
-	/** Below 1 it is still growing; it was picked when negative. */
-	grown: number;
-	hot: boolean;
-}
-const CAP_HALF = 11;
-const CAP_TOP = 21;
-/** Pulled this far, a mushroom comes off. */
-const PLUCK = 15;
-const REGROW_WAIT = 9;
-
-export class Mushrooms implements Actor {
-	list: Mushroom[] = [];
-	constructor(private world: World) {
-		this.resize();
-	}
-	resize(): void {
-		this.list = this.world.layout.mushrooms.map((m, i) => ({
-			...m,
-			stretch: this.list[i]?.stretch ?? new Spring(1, 1, 320, 7),
-			sway: this.list[i]?.sway ?? new Spring(0, 0, 120, 6),
-			grown: this.list[i]?.grown ?? -0.3 - i * 0.15,
-			hot: false,
-		}));
-	}
-	step(dt: number): void {
-		for (const m of this.list) {
-			m.grown = Math.min(1, m.grown + dt * (m.grown < 0 ? 1 : 1.8));
-			m.stretch.step(dt);
-			m.sway.target = this.world.weather.at(m.x) * 0.0006;
-			m.sway.step(dt);
-			const hot = this.world.pointerNear(m.x, this.world.ground - 13 * m.size, 13 * m.size);
-			if (hot && !m.hot) {
-				m.stretch.v -= 2;
-				m.sway.v += clamp(this.world.stage.pointer.vx * 0.01, -2.5, 2.5);
-			}
-			m.hot = hot;
-		}
-	}
-	/** Throws back what lands on a cap, a little off to the side so that it does not go on for ever. */
-	bounce(b: Ball): void {
-		if (b.vy < 70 || b.held) return;
-		for (const m of this.list) {
-			const top = this.world.ground - CAP_TOP * m.size;
-			const feet = b.y + b.r;
-			if (m.grown < 1 || Math.abs(b.x - m.x) > CAP_HALF * m.size + b.r * 0.4 || feet < top || feet > top + b.vy / 60 + 5) continue;
-			m.stretch.v = -Math.min(13, 4 + b.vy * 0.022);
-			b.y = top - b.r;
-			b.vy = -(b.vy * 0.88 + 60);
-			b.vx += (b.x - m.x) * 5 + between(-30, 30);
-			this.spores(m, 5);
-		}
-	}
-	private spores(m: Mushroom, n: number): void {
-		const y = this.world.ground - 13 * m.size;
-		for (let i = 0; i < n; i++) {
-			this.world.dust.add({
-				x: m.x + between(-9, 9) * m.size,
-				y,
-				vx: between(-45, 45),
-				vy: between(-150, -40),
-				size: between(0.7, 1.7),
-				color: m.red ? "#ffd9a0" : "#e8c98a",
-				life: between(0.8, 1.8),
-			});
-		}
-	}
-	private find(p: Point): Mushroom | undefined {
-		return this.list.find((m) => m.grown > 0.5 && Math.abs(p.x - m.x) < (CAP_HALF + 1) * m.size && p.y > this.world.ground - (CAP_TOP + 3) * m.size && p.y < this.world.ground);
-	}
-	hover(p: Point): Cursor | null {
-		return this.find(p) ? "grab" : null;
-	}
-	/** Press for spores; pull and it stretches, snaps back, or comes off and can be thrown or fed. */
-	press(p: Point): Drag | undefined {
-		const m = this.find(p);
-		if (!m) return undefined;
-		const { world } = this;
-		m.stretch.target = 0.62;
-		let picked: Drag | undefined;
-		return {
-			move: (q) => {
-				if (picked) return picked.move?.(q);
-				const up = p.y - q.y;
-				m.stretch.target = clamp(1 + up / (CAP_TOP * m.size), 0.5, 1.8);
-				m.sway.x = clamp((q.x - p.x) / (CAP_TOP * m.size), -0.6, 0.6);
-				if (Math.hypot(q.x - p.x, up) < PLUCK) return;
-				m.grown = -REGROW_WAIT;
-				m.stretch.target = m.stretch.x = 1;
-				world.dust.burst(m.x, world.ground, 8, 90, () => ({ color: "#6b4a2c", size: between(0.8, 1.8) }));
-				picked = carry(world, world.loose.add("mushroom", q.x, q.y), q);
-			},
-			end: (q, v) => {
-				if (picked) return picked.end?.(q, v);
-				m.stretch.target = 1;
-				m.stretch.v += 7;
-				this.spores(m, 16);
-			},
-		};
-	}
-	busy(): boolean {
-		return this.list.some((m) => Math.abs(m.stretch.v) > 0.8);
-	}
-	draw(g: CanvasRenderingContext2D): void {
-		const { ground, sprites } = this.world;
-		for (const m of this.list) {
-			if (m.grown <= 0) continue;
-			const size = m.size * easeOutBack(m.grown);
-			const tall = clamp(m.stretch.x, 0.45, 1.9);
-			contactShadow(g, m.x, ground + 0.8, 8 * size);
-			g.save();
-			g.translate(m.x, ground + 1.5);
-			g.transform(1, 0, -m.sway.x, 1, 0, 0);
-			g.scale(size / Math.sqrt(tall), size * tall);
-			g.translate(0, -12);
-			sprites.draw(g, m.red ? "toadstool" : "bolete", 28, 28, (s) => paintMushroom(s, m.red));
-			g.restore();
-		}
 	}
 }
 

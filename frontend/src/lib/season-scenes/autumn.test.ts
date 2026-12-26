@@ -59,23 +59,6 @@ describe("leaves", () => {
 		expect(world.leaves.total).toBeLessThan(total + 8);
 	});
 
-	it("can be raked into a heap the fox dives into", () => {
-		const { world, scene, run } = play();
-		run(4);
-		const { x } = world.layout.heaps[0];
-		for (const side of [-1, 1, -1, 1]) {
-			const drag = world.leaves.press({ x: x + side * 48, y: world.ground - 1 });
-			for (let d = 48; d >= 3; d -= 1.5) {
-				drag?.move?.({ x: x + side * d, y: world.ground - 1 });
-				run(STEP);
-			}
-			drag?.end?.({ x, y: world.ground - 1 }, { x: 0, y: 0 });
-		}
-		until(run, 12, () => world.fox.mood === "buried");
-		click(scene, { x: world.fox.x, y: world.ground - 22 });
-		expect(world.fox.mood).toBe("out");
-		until(run, 12, () => world.fox.mood === "away");
-	});
 });
 
 describe("pumpkins", () => {
@@ -94,18 +77,6 @@ describe("pumpkins", () => {
 		expect(world.pumpkins.list).not.toContain(first);
 		expect(world.loose.items.some((i) => i.kind === "chunk")).toBe(true);
 		until(run, 12, () => world.pumpkins.list.some((p) => p.slot === 0 && p.grown === 1));
-	});
-
-	it("let the ghost out when somebody keeps knocking", () => {
-		const { world, scene, run } = play();
-		run(3);
-		const lantern = world.pumpkins.list.find((p) => p.slot === 0)!;
-		for (let i = 0; i < 7; i++) {
-			click(scene, lantern);
-			run(0.6);
-		}
-		expect(world.ghost.visible).toBe(true);
-		until(run, 40, () => !world.ghost.visible);
 	});
 
 	it("are haunted around Halloween only", () => {

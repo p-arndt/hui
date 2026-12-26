@@ -58,8 +58,6 @@ export class Leaves implements Actor {
 	private lifted = false;
 	/** The rake in the player's hand; x is where it was in the last step. */
 	private rake: { x: number; tx: number; y: number; lean: Spring; dir: number } | null = null;
-	/** Where the player last raked, for the fox to find. */
-	raked: { x: number; t: number } | null = null;
 
 	constructor(private world: World) {
 		this.resize();
@@ -146,12 +144,6 @@ export class Leaves implements Actor {
 	/** Height of the heap at x. */
 	heightAt(x: number): number {
 		return this.counts[this.column(x)] * LAYER;
-	}
-	/** The highest heap within reach of x. */
-	peakNear(x: number, reach: number): { x: number; height: number } {
-		let best = this.column(x);
-		for (let c = this.column(x - reach); c <= this.column(x + reach); c++) if (this.counts[c] > this.counts[best]) best = c;
-		return { x: (best + 0.5) * COLUMN, height: this.counts[best] * LAYER };
 	}
 
 	private lift(l: Leaf, vx: number, vy: number): void {
@@ -348,7 +340,6 @@ export class Leaves implements Actor {
 		for (const l of this.moved) l.at = clamp(r.x + r.dir * (4 + slope * Math.random() ** 1.7), 3, this.world.stage.w - 3);
 		this.lying.length = kept;
 		this.lying.push(...this.moved);
-		if (pushed > 0) this.raked = { x: r.x, t: this.world.stage.t };
 		// A hasty stroke flings some of them.
 		if (Math.abs(dx) > 9) for (const l of this.moved) if (Math.random() < 0.07) this.lift(l, dx * 14, -between(60, 170));
 	}

@@ -135,8 +135,7 @@ export class Tree implements Actor {
 			f.ripe = Math.min(1, f.ripe + dt / 6);
 			if (f.ripe < 1 || force < 2.6 || Math.random() > force * 0.55 * dt) continue;
 			const p = this.place(f.x, f.y);
-			// Without a basket the apples have to come from somewhere.
-			const kind = this.world.layout.basket === null && Math.random() < 0.35 ? "apple" : f.kind;
+			const kind = Math.random() < 0.35 ? "apple" : f.kind;
 			this.world.loose.add(kind, p.x, p.y, this.lean.v * 16, -20);
 			f.ripe = -between(...FRUIT_REGROW) / 6;
 		}

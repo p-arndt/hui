@@ -1,8 +1,5 @@
 /** What the parts of the autumn scene share: the layout, the ground, cached pictures and drawing helpers. */
-import type { Basket } from "./autumn-basket";
-import type { Fox } from "./autumn-fox";
-import type { Ghost } from "./autumn-ghost";
-import type { Mushrooms, Puddle } from "./autumn-ground";
+import type { Puddle } from "./autumn-ground";
 import type { Hedgehog } from "./autumn-hedgehog";
 import type { Leaves } from "./autumn-leaves";
 import type { Loose } from "./autumn-loose";
@@ -26,14 +23,12 @@ export interface Actor {
 }
 
 export interface Layout {
-	/** Size of animals, pumpkins and mushrooms; 1 on a roomy stage. */
+	/** Size of animals and pumpkins; 1 on a roomy stage. */
 	figure: number;
 	tree: { x: number; size: number };
 	/** Centres of the leaf heaps, with their share of all leaves. */
 	heaps: { x: number; share: number }[];
 	puddle: { x: number; half: number } | null;
-	basket: number | null;
-	mushrooms: { x: number; size: number; red: boolean }[];
 	/** Pumpkins of one patch hang on one vine. */
 	pumpkins: { x: number; r: number; patch: number }[];
 }
@@ -53,16 +48,6 @@ export function plan({ w, calm }: Pick<Stage, "w" | "calm">): Layout {
 	if (w >= 170) pumpkins.push({ x: patch - 33 * figure, r: 12 * figure, patch: 0 });
 	if (roomy) pumpkins.push({ x: patch + 33 * figure, r: 10.5 * figure, patch: 0 });
 	if (vast) pumpkins.push({ x: w * 0.36, r: 15, patch: 1 }, { x: w * 0.36 + 28, r: 10, patch: 1 });
-	const mushrooms = [];
-	if (w >= 150) mushrooms.push({ x: tree.x + 40 * size + 8, size: figure, red: true });
-	if (roomy) {
-		mushrooms.push({ x: tree.x + 40 * size + 25, size: 0.62 * figure, red: true });
-		mushrooms.push({ x: w * 0.735, size: 0.8 * figure, red: false });
-	}
-	if (vast) {
-		mushrooms.push({ x: w * 0.735 + 17, size: 0.55, red: false });
-		mushrooms.push({ x: w * 0.51, size: 0.9, red: true }, { x: w * 0.51 - 16, size: 0.6, red: true });
-	}
 	const heaps = [
 		{ x: w * 0.335, share: 0.46 },
 		{ x: w * 0.68, share: 0.24 },
@@ -78,8 +63,6 @@ export function plan({ w, calm }: Pick<Stage, "w" | "calm">): Layout {
 		tree,
 		heaps: vast ? manyHeaps : roomy ? heaps : [{ x: w * 0.55, share: 0.45 }],
 		puddle: w >= 230 ? { x: roomy ? w * 0.565 : w * 0.5, half: clamp(w * 0.06, 15, 36) } : null,
-		basket: roomy && w >= 430 ? w * 0.455 : null,
-		mushrooms,
 		pumpkins,
 	};
 }
@@ -94,14 +77,10 @@ export class World {
 	leaves!: Leaves;
 	loose!: Loose;
 	tree!: Tree;
-	mushrooms!: Mushrooms;
 	puddle!: Puddle;
-	basket!: Basket;
 	pumpkins!: Pumpkins;
 	hedgehog!: Hedgehog;
 	squirrel!: Squirrel;
-	fox!: Fox;
-	ghost!: Ghost;
 
 	constructor(
 		readonly stage: Stage,

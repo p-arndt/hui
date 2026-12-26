@@ -2,10 +2,7 @@
  * Autumn: leaves to whirl, rake and jump into, a tree to shake, pumpkins to carve, and the animals
  * who live off all of it. This file puts the parts on the stage; each autumn-*.ts is one of them.
  */
-import { Basket } from "./autumn-basket";
-import { Fox } from "./autumn-fox";
-import { Ghost } from "./autumn-ghost";
-import { drawEarth, drawGrass, drawPebbles, Mushrooms, Puddle } from "./autumn-ground";
+import { drawEarth, drawGrass, drawPebbles, Puddle } from "./autumn-ground";
 import { Hedgehog } from "./autumn-hedgehog";
 import { Leaves } from "./autumn-leaves";
 import { type Ball, collide, Loose } from "./autumn-loose";
@@ -24,24 +21,16 @@ export function createAutumnWorld(stage: Stage): { world: World; scene: Scene } 
 	world.leaves = new Leaves(world);
 	world.loose = new Loose(world);
 	world.tree = new Tree(world);
-	world.mushrooms = new Mushrooms(world);
 	world.puddle = new Puddle(world);
-	world.basket = new Basket(world);
 	world.pumpkins = new Pumpkins(world);
 	world.hedgehog = new Hedgehog(world);
 	world.squirrel = new Squirrel(world);
-	world.fox = new Fox(world);
-	world.ghost = new Ghost(world);
 
 	/** From the front of the stage to the back, the order in which they are asked about a press. */
 	const actors: Actor[] = [
-		world.ghost,
-		world.fox,
 		world.hedgehog,
 		world.loose,
 		world.squirrel,
-		world.mushrooms,
-		world.basket,
 		world.pumpkins,
 		world.puddle,
 		world.leaves,
@@ -95,17 +84,12 @@ export function createAutumnWorld(stage: Stage): { world: World; scene: Scene } 
 			drawPebbles(g, world);
 			world.puddle.draw(g);
 			world.pumpkins.draw(g);
-			world.basket.draw(g);
-			world.mushrooms.draw(g);
-			world.fox.drawBuried(g);
 			world.leaves.draw(g, false);
 			world.loose.draw(g);
 			world.squirrel.drawOnGround(g);
 			world.hedgehog.draw(g);
-			world.fox.draw(g);
 			world.leaves.draw(g, true);
 			drawGrass(g, world);
-			world.ghost.draw(g);
 			world.dust.draw(g);
 			world.weather.draw(g);
 			world.leaves.drawRake(g);

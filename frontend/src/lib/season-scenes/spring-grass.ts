@@ -63,8 +63,8 @@ const TONES = {
 } as const;
 
 export class Meadow {
-	private back: Layer = { blades: [], gap: 3.4, long: [13, 27], sunk: 4, tones: 2 };
-	private front: Layer = { blades: [], gap: 2.5, long: [6, 14], sunk: 10, tones: 3 };
+	private back: Layer = { blades: [], gap: 5, long: [13, 27], sunk: 4, tones: 2 };
+	private front: Layer = { blades: [], gap: 3.8, long: [6, 14], sunk: 10, tones: 3 };
 	private age = 0;
 	private fills: { key: string; back: CanvasGradient[]; front: CanvasGradient[]; turf: CanvasGradient } | null = null;
 
@@ -86,7 +86,7 @@ export class Meadow {
 		const { blades } = layer;
 		blades.length = Math.min(blades.length, n);
 		while (blades.length < n)
-			blades.push({ at: 0, x: 0, y: 0, depth: Math.random(), grade: between(0, 1) ** 1.6, long: 0, wide: between(1.5, 2.7), lean: between(-0.4, 0.4), bend: 0, v: 0, stiff: between(70, 130) });
+			blades.push({ at: 0, x: 0, y: 0, depth: Math.random(), grade: between(0, 1) ** 1.6, long: 0, wide: between(1.9, 3.3), lean: between(-0.4, 0.4), bend: 0, v: 0, stiff: between(70, 130) });
 		const k = this.stage.calm ? 0.72 : 1;
 		blades.forEach((b, i) => {
 			b.at = (i + ((i * 7919) % 13) / 13) / n;
