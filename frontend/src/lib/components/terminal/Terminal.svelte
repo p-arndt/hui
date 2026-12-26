@@ -15,6 +15,10 @@
   import { Button } from "$lib/components/ui/button";
   import ConfirmDialog from "$lib/components/common/ConfirmDialog.svelte";
   import { terminalTheme, terminalFrame, terminalThemeFor } from "./theme";
+  import { offerSearch } from "$lib/state/terminal-search.svelte";
+  import { PaneSearch } from "./pane-search.svelte";
+  import { searchColors } from "./search";
+  import TerminalSearch from "./TerminalSearch.svelte";
 
   let {
     tab,
@@ -37,6 +41,7 @@
   const fontStack = (name: string) => (name ? `"${name}", ${FONT}` : FONT);
 
   let container: HTMLDivElement | undefined = $state();
+  let bar: HTMLElement | undefined = $state();
   // The wrapper paints the terminal's background (--term-bg), so padding, an image and the
   // see-through window all sit on one surface. dark keeps graphite in both app themes; match
   // takes the surface; glass shows the backdrop. Set properly by the colour effect below.
@@ -53,6 +58,7 @@
     { cover: "cover", contain: "contain", stretch: "100% 100%", tile: "auto" }[settings.imageFit],
   );
   let term = $state.raw<Terminal | undefined>();
+  let search = $state.raw<PaneSearch | undefined>();
   // Plain (non-reactive) helpers, set once the terminal exists.
   let refit: (() => void) | undefined;
   let lastCols = 0;
@@ -78,6 +84,10 @@
     t.loadAddon(new WebLinksAddon((_e, uri) => Browser.OpenURL(uri)));
     t.open(container);
     term = t;
+    const finder = new PaneSearch(t);
+    search = finder;
+    const offOffer = offerSearch(container, () => finder.show());
+    container.addEventListener("pointerdown", finder.release);
 
     // Fit only when the container has a size (hidden tabs are display:none) and tell the
     // backend only when the grid actually changed. tab.id is read at call time: a reconnect
@@ -118,7 +128,7 @@
     // Copy on select: once the selection settles, so a drag does not copy every step of it.
     let selTimer: ReturnType<typeof setTimeout> | undefined;
     const selSub = t.onSelectionChange(() => {
-      if (!settings.copyOnSelect) return;
+      if (!settings.copyOnSelect || finder.selecting) return;
       clearTimeout(selTimer);
       selTimer = setTimeout(() => {
         const text = t.getSelection();
@@ -232,6 +242,8 @@
       clearTimeout(selTimer);
       selSub.dispose();
       keySub.dispose();
+      offOffer();
+      host.removeEventListener("pointerdown", finder.release);
       host.removeEventListener("contextmenu", onContext);
       host.removeEventListener("paste", onPaste, true);
       ro.disconnect();
@@ -243,6 +255,7 @@
       t.dispose();
       refit = undefined;
       term = undefined;
+      search = undefined;
     };
   });
 
@@ -278,10 +291,19 @@
     const appTheme = settings.theme;
     const scheme = settings.colorScheme;
     const isClear = clear;
+    const finder = search;
+    // The current match is the terminal's selection, and xterm paints that over any highlight.
+    const onMatch = !!finder?.open && finder.holding;
     void appearance.background;
     if (!t || !host) return;
     const frame = requestAnimationFrame(() => {
       const { theme, background } = terminalThemeFor(style, appTheme, host, scheme, isClear);
+      const colors = searchColors(theme);
+      finder?.setColors(colors);
+      if (onMatch) {
+        theme.selectionBackground = theme.selectionInactiveBackground = colors.current;
+        theme.selectionForeground = colors.currentText;
+      }
       t.options.theme = theme;
       termBg = background;
     });
@@ -306,7 +328,8 @@
       // and focusing a hidden textarea does nothing.
       requestAnimationFrame(() => {
         refit?.();
-        t.focus();
+        // A reconnect runs this too, and must not pull what is being typed in the bar into the shell.
+        if (!bar?.contains(document.activeElement)) t.focus();
       });
     }
   });
@@ -336,6 +359,8 @@
     ></div>
   {/if}
   <div bind:this={container} class="relative h-full w-full"></div>
+
+  {#if search?.open}<TerminalSearch {search} bind:ref={bar} />{/if}
 
   {#if tab.exited}
     <div

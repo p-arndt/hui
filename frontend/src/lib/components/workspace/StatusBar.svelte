@@ -25,6 +25,7 @@
 		files: "j k move · h l fold · Enter edit · F2 rename",
 		editor: "Ctrl+S save",
 		terminal: "Esc Esc hosts",
+		search: "Enter next · Shift+Enter previous · Esc close",
 		palette: "",
 	};
 

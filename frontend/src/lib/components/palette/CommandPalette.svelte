@@ -13,6 +13,7 @@
 	import XIcon from "@lucide/svelte/icons/x";
 	import UnplugIcon from "@lucide/svelte/icons/unplug";
 	import RotateCwIcon from "@lucide/svelte/icons/rotate-cw";
+	import TextSearchIcon from "@lucide/svelte/icons/text-search";
 	import SunMoonIcon from "@lucide/svelte/icons/sun-moon";
 	import FileTextIcon from "@lucide/svelte/icons/file-text";
 	import ArrowDownToLineIcon from "@lucide/svelte/icons/arrow-down-to-line";
@@ -28,6 +29,7 @@
 	import { ws, type TabKind } from "$lib/state/workspace.svelte";
 	import { tunnels } from "$lib/state/tunnels.svelte";
 	import { settings } from "$lib/state/settings.svelte";
+	import { activeSearch } from "$lib/state/terminal-search.svelte";
 	import { fuzzyFilter } from "$lib/fuzzy";
 	import { groupByKind } from "$lib/palette";
 
@@ -62,6 +64,7 @@ const ACTION_KEY_IDS: Partial<Record<string, string>> = {
 	sidebar: "layout.sidebar",
 	"shell-here": "tab.new-shell",
 	"files-here": "tab.files",
+	search: "tab.search",
 	"close-tab": "tab.close",
 	disconnect: "host.disconnect",
 	reconnect: "host.reconnect",
@@ -83,6 +86,8 @@ const TAB_ICONS: Record<TabKind, typeof SearchIcon> = {
 	let previousFocus: HTMLElement | null = null;
 	/** An action was chosen: it owns focus from here on. */
 	let chosen = false;
+	/** For an action that moves the focus itself: until the palette is gone, it would pull it back. */
+	let onClosed: (() => void) | null = null;
 
 	// Runs before the palette mounts, so the element that had focus is still the active one.
 	$effect.pre(() => {
@@ -197,6 +202,9 @@ const TAB_ICONS: Record<TabKind, typeof SearchIcon> = {
 				action("reconnect", `Reconnect ${alias}`, RotateCwIcon, () => void ws.reconnect(alias));
 			}
 		}
+		// Which pane is in front is read off the page, so ask again each time the palette opens.
+		const search = ws.paletteOpen ? activeSearch() : null;
+		if (search) action("search", "Find in terminal", TextSearchIcon, () => (onClosed = search));
 		if (active) {
 			action("close-tab", "Close tab", XIcon, () => ws.closeTab(active.id), active.title);
 		}
@@ -258,6 +266,8 @@ const TAB_ICONS: Record<TabKind, typeof SearchIcon> = {
 	function restoreFocus(e: Event) {
 		e.preventDefault();
 		if (!chosen && previousFocus?.isConnected) previousFocus.focus();
+		onClosed?.();
+		onClosed = null;
 	}
 </script>
 
