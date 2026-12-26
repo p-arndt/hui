@@ -9,8 +9,8 @@ vi.stubGlobal("localStorage", {
 const { whatsNew } = await import("./whats-new.svelte");
 
 beforeEach(() => {
-  store.clear();
   whatsNew.open = false;
+  store.clear();
 });
 
 it("opens once after an update", () => {
@@ -40,4 +40,12 @@ it("stays closed when turned off, and does not catch up once it is turned on aga
   expect(whatsNew.open).toBe(false);
   whatsNew.greet("0.12.1", true, true);
   expect(whatsNew.open).toBe(false);
+});
+
+it("opens again when the page is loaded again before it was closed", () => {
+  store.set("hui.seenVersion", "0.12.0");
+  whatsNew.greet("0.12.1", true, true);
+  expect(store.get("hui.seenVersion")).toBe("0.12.0");
+  whatsNew.open = false;
+  expect(store.get("hui.seenVersion")).toBe("0.12.1");
 });

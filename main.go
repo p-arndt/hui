@@ -24,7 +24,7 @@ var icon []byte
 func main() {
 	launch := services.ParseLaunch(os.Args[1:])
 	if launch.AfterRestart {
-		services.WaitForPredecessor()
+		services.WaitForPredecessor(launch.Predecessor)
 	}
 
 	st, err := store.Open()

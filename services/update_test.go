@@ -84,3 +84,15 @@ func TestMiscUpdateStatusCarriesInstalled(t *testing.T) {
 		t.Fatalf("status() after install = %+v, want Installed", st)
 	}
 }
+
+func TestAppBundle(t *testing.T) {
+	for exe, want := range map[string]string{
+		"/Applications/hui.app/Contents/MacOS/hui": "/Applications/hui.app",
+		"/usr/local/bin/hui":                       "",
+		"C:\\Programs\\hui\\hui.exe":               "",
+	} {
+		if got := appBundle(exe); got != want {
+			t.Errorf("appBundle(%q) = %q, want %q", exe, got, want)
+		}
+	}
+}

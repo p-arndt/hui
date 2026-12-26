@@ -19,6 +19,7 @@ func TestParseLaunch(t *testing.T) {
 		{"only the first host", []string{"a", "b"}, Launch{Open: &OpenRequest{Alias: "a"}}},
 		{"flags of the system", []string{"-psn_0_1", "--gapplication-service", ""}, Launch{}},
 		{"hui's own flags", []string{"--hidden", "--after-restart"}, Launch{Hidden: true, AfterRestart: true}},
+		{"a restart naming its predecessor", []string{"--after-restart=42"}, Launch{AfterRestart: true, Predecessor: 42}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

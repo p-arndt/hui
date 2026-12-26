@@ -7,9 +7,12 @@ import (
 	"os"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
+	"syscall"
+	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
@@ -38,6 +41,8 @@ type Launch struct {
 	Hidden bool
 	// AfterRestart waits for the instance that started this one to end.
 	AfterRestart bool
+	// Predecessor is that instance's process id, 0 when it holds this one's stdin instead.
+	Predecessor int
 	// Open is the host named on the command line, nil for none.
 	Open *OpenRequest
 }
@@ -60,6 +65,9 @@ func ParseLaunch(args []string) Launch {
 			l.Hidden = true
 		case a == flagAfterRestart:
 			l.AfterRestart = true
+		case strings.HasPrefix(a, flagAfterRestart+"="):
+			l.AfterRestart = true
+			l.Predecessor, _ = strconv.Atoi(strings.TrimPrefix(a, flagAfterRestart+"="))
 		case a == flagFiles:
 			mode = "files"
 		case a != "" && !strings.HasPrefix(a, "-") && l.Open == nil:
@@ -72,9 +80,22 @@ func ParseLaunch(args []string) Launch {
 	return l
 }
 
-// WaitForPredecessor blocks until the instance that restarted into this one has ended: it holds
-// the other end of stdin. Before that, the single instance lock would still be taken.
-func WaitForPredecessor() { _, _ = io.Copy(io.Discard, os.Stdin) }
+// WaitForPredecessor blocks until the instance that restarted into this one has ended. Before that,
+// the single instance lock would still be taken. pid is its process id, or 0 when it holds the
+// other end of stdin.
+func WaitForPredecessor(pid int) {
+	if pid <= 0 {
+		_, _ = io.Copy(io.Discard, os.Stdin)
+		return
+	}
+	for {
+		p, err := os.FindProcess(pid)
+		if err != nil || p.Signal(syscall.Signal(0)) != nil {
+			return
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+}
 
 // DesktopService is hui outside its window: the system-wide shortcut and its picker, the tray
 // icon, start at login, and hosts named on the command line.

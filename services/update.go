@@ -3,9 +3,12 @@ package services
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"os/exec"
+	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
@@ -113,6 +116,17 @@ func (s *UpdateService) Restart() error {
 	if err != nil {
 		return err
 	}
+	// macOS counts a child process as part of the app that started it. When that app quits, loginwindow
+	// kills what is left of it, WebKit's processes of the new instance included, so the page would load
+	// a second time. Started by the system, the new instance is an app of its own.
+	if bundle := appBundle(exe); bundle != "" {
+		arg := fmt.Sprintf("%s=%d", flagAfterRestart, os.Getpid())
+		if out, err := exec.Command("/usr/bin/open", "-n", bundle, "--args", arg).CombinedOutput(); err != nil {
+			return fmt.Errorf("could not start %s: %w %s", bundle, err, strings.TrimSpace(string(out)))
+		}
+		application.Get().Quit()
+		return nil
+	}
 	cmd := exec.Command(exe, flagAfterRestart)
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
@@ -126,6 +140,17 @@ func (s *UpdateService) Restart() error {
 	s.mu.Unlock()
 	application.Get().Quit()
 	return nil
+}
+
+// appBundle returns the macOS app bundle exe runs from, "" when it is a plain binary.
+func appBundle(exe string) string {
+	if real, err := filepath.EvalSymlinks(exe); err == nil {
+		exe = real
+	}
+	if i := strings.LastIndex(exe, ".app/Contents/MacOS/"); i >= 0 {
+		return exe[:i+len(".app")]
+	}
+	return ""
 }
 
 func (s *UpdateService) status() UpdateStatus {
