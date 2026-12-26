@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.12.1 - 2026-12-26
+
+### Changed
+
+- A host under Open in the sidebar shows that it has a menu: it lights up under the pointer, and a click opens the same menu as a right-click.
+- What's new opens by itself once after an update, instead of a small message that was easy to miss. Turn that off in the dialog or under Settings → About → Show what's new after an update.
+
+### Fixed
+
+- In Settings, the switch or field of a changed setting stays in line with the others instead of moving to the left.
+
 ## 0.12.0 - 2026-12-26
 
 ### Added
