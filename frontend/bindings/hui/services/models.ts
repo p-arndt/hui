@@ -606,6 +606,94 @@ export class PromptQuestion {
 }
 
 /**
+ * Pulse is how a server is doing right now. Sizes are in bytes.
+ */
+export class Pulse {
+    /**
+     * Supported is false on a host that cannot tell (no /proc, no exec); it is not worth asking again
+     * on this connection.
+     */
+    "supported": boolean;
+
+    /**
+     * CPU is the busy share since the last reading in percent, or -1 when there is none to compare with.
+     */
+    "cpu": number;
+    "cores": number;
+    "load1": number;
+    "load5": number;
+    "load15": number;
+    "memUsed": number;
+    "memTotal": number;
+    "diskUsed": number;
+
+    /**
+     * 0 when df did not say
+     */
+    "diskTotal": number;
+
+    /**
+     * DiskPercent is df's own figure, which counts the blocks reserved for root as used.
+     */
+    "diskPercent": number;
+
+    /**
+     * seconds
+     */
+    "uptime": number;
+
+    /** Creates a new Pulse instance. */
+    constructor($$source: Partial<Pulse> = {}) {
+        if (!("supported" in $$source)) {
+            this["supported"] = false;
+        }
+        if (!("cpu" in $$source)) {
+            this["cpu"] = 0;
+        }
+        if (!("cores" in $$source)) {
+            this["cores"] = 0;
+        }
+        if (!("load1" in $$source)) {
+            this["load1"] = 0;
+        }
+        if (!("load5" in $$source)) {
+            this["load5"] = 0;
+        }
+        if (!("load15" in $$source)) {
+            this["load15"] = 0;
+        }
+        if (!("memUsed" in $$source)) {
+            this["memUsed"] = 0;
+        }
+        if (!("memTotal" in $$source)) {
+            this["memTotal"] = 0;
+        }
+        if (!("diskUsed" in $$source)) {
+            this["diskUsed"] = 0;
+        }
+        if (!("diskTotal" in $$source)) {
+            this["diskTotal"] = 0;
+        }
+        if (!("diskPercent" in $$source)) {
+            this["diskPercent"] = 0;
+        }
+        if (!("uptime" in $$source)) {
+            this["uptime"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Pulse instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Pulse {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new Pulse($$parsedSource as Partial<Pulse>);
+    }
+}
+
+/**
  * RetryKind says how an automatic reconnect attempt ended. After "unreachable" and "dropped" another
  * attempt makes sense; every other failure needs the user.
  */

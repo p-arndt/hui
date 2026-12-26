@@ -107,6 +107,7 @@ class SettingsState implements Settings {
   autoSave = $state(settingsDefaults.autoSave);
   restoreTabs = $state(settingsDefaults.restoreTabs);
   autoReconnect = $state(settingsDefaults.autoReconnect);
+  serverPulse = $state(settingsDefaults.serverPulse);
   showWhatsNew = $state(settingsDefaults.showWhatsNew);
   keepRunning = $state(settingsDefaults.keepRunning);
   glassTransparency = $state(settingsDefaults.glassTransparency);

@@ -7,6 +7,7 @@
 	import { Button } from "$lib/components/ui/button";
 	import { Progress } from "$lib/components/ui/progress";
 	import * as Popover from "$lib/components/ui/popover";
+	import ServerPulse from "./ServerPulse.svelte";
 	import TunnelsPopover from "$lib/components/tunnels/TunnelsPopover.svelte";
 	import { keys, type Zone } from "$lib/keys.svelte";
 	import { settings } from "$lib/state/settings.svelte";
@@ -95,6 +96,11 @@
 	{:else}
 		{#if host}
 			<span class="measured min-w-0 truncate">{addressOf(host)}</span>
+		{/if}
+
+		<!-- Before the latency, whose width changes with its figure. -->
+		{#if alias && connected && settings.serverPulse}
+			<ServerPulse {alias} />
 		{/if}
 
 		{#if showLatency}

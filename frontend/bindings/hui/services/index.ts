@@ -32,6 +32,7 @@ export {
     OpenRequest,
     OrderUpdate,
     PromptQuestion,
+    Pulse,
     RetryKind,
     RetryResult,
     SettingsFile,

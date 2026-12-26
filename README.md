@@ -85,6 +85,7 @@ a tmux pane and hui on the desktop.
 | 🔁 **Reconnects by itself** | A dropped connection (sleep, another Wi-Fi, a server reboot) comes back on its own, with its shells and tunnels. hui never logs in with a password or accepts a host key unasked: then it stops, tells you, and one click (or `Ctrl+Shift+R`) takes it from there. |
 | 🛰️ **ProxyJump & ProxyCommand** | Bastions and brokers work exactly as in your SSH config, through hop's engine. |
 | 📍 **Always know where you are** | The status bar shows the host, the directory the shell is in (tracked over OSC 7), the tunnels, the latency, and **where your keys are going**. |
+| 📈 **The server's pulse** | CPU and memory of the Linux server in front of you, in the status bar; hover for load, disk and uptime. Read from `/proc` over the open connection, with nothing installed on the server. |
 | ⌨️ **Keyboard first** | A leader key, optional vim motions in every list, a command palette for everything else. See [Keys](#%EF%B8%8F-keys). |
 | 📋 **Copy and paste like Windows Terminal** | `Ctrl+C` copies a selection (and is `^C` otherwise), `Ctrl+V` pastes, right-click copies or pastes. |
 | 🎨 **Looks the part** | The *Console* design shared with [guckpg](https://github.com/p-arndt/guckpg): graphite or paper, backdrop art, frosted panels, an accent colour that follows the backdrop. |

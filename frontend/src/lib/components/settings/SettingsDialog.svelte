@@ -193,6 +193,8 @@
 		/>
 	{:else if id === "autoReconnect"}
 		<Switch id="setting-autoReconnect" checked={settings.autoReconnect} onCheckedChange={(autoReconnect) => settings.set({ autoReconnect })} />
+	{:else if id === "serverPulse"}
+		<Switch id="setting-serverPulse" checked={settings.serverPulse} onCheckedChange={(serverPulse) => settings.set({ serverPulse })} />
 	{:else if id === "pickerShortcut"}
 		<Button id="setting-pickerShortcut" variant="secondary" size="sm" onclick={recordPicker}>
 			{keys.keysOf(PICKER_ID).map(formatCombo).join(", ") || "Set shortcut…"}

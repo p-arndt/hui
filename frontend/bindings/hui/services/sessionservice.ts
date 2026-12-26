@@ -182,6 +182,16 @@ export function PickUploadFolder(remoteDir: string): $CancellablePromise<string>
 }
 
 /**
+ * Pulse reads alias's CPU, load, memory, disk and uptime with one command on its connection. An error
+ * means "not now"; Supported false means "not on this connection".
+ */
+export function Pulse(alias: string): $CancellablePromise<$models.Pulse> {
+    return $Call.ByID(3918831560, alias).then(($result: any) => {
+        return $$createType4($result);
+    });
+}
+
+/**
  * ReadTail returns the last 512 KiB of a remote file as text, for previewing a file too large
  * for ReadText (typically a log). The cut lands after the first line break, so the text starts
  * on a whole line; a tail that is one single line (its only break at the very end) is kept
@@ -189,7 +199,7 @@ export function PickUploadFolder(remoteDir: string): $CancellablePromise<string>
  */
 export function ReadTail(alias: string, path: string): $CancellablePromise<$models.TailText> {
     return $Call.ByID(424816601, alias, path).then(($result: any) => {
-        return $$createType4($result);
+        return $$createType5($result);
     });
 }
 
@@ -239,7 +249,7 @@ export function Resize(id: string, cols: number, rows: number): $CancellableProm
  */
 export function Retry(alias: string): $CancellablePromise<$models.RetryResult> {
     return $Call.ByID(3001282207, alias).then(($result: any) => {
-        return $$createType5($result);
+        return $$createType6($result);
     });
 }
 
@@ -255,7 +265,7 @@ export function StartTunnel(alias: string, id: number): $CancellablePromise<void
  */
 export function Status(): $CancellablePromise<{ [_ in string]?: $models.ConnStatus }> {
     return $Call.ByID(3329755657).then(($result: any) => {
-        return $$createType6($result);
+        return $$createType7($result);
     });
 }
 
@@ -271,7 +281,7 @@ export function StopTunnel(alias: string, id: number): $CancellablePromise<void>
  */
 export function Tunnels(alias: string): $CancellablePromise<$models.TunnelInfo[]> {
     return $Call.ByID(2840400646, alias).then(($result: any) => {
-        return $$createType8($result);
+        return $$createType9($result);
     });
 }
 
@@ -304,8 +314,9 @@ const $$createType0 = $models.ConnectResult.createFrom;
 const $$createType1 = $Create.Array($Create.Any);
 const $$createType2 = $models.FileEntry.createFrom;
 const $$createType3 = $Create.Array($$createType2);
-const $$createType4 = $models.TailText.createFrom;
-const $$createType5 = $models.RetryResult.createFrom;
-const $$createType6 = $Create.Map($Create.Any, $Create.Any);
-const $$createType7 = $models.TunnelInfo.createFrom;
-const $$createType8 = $Create.Array($$createType7);
+const $$createType4 = $models.Pulse.createFrom;
+const $$createType5 = $models.TailText.createFrom;
+const $$createType6 = $models.RetryResult.createFrom;
+const $$createType7 = $Create.Map($Create.Any, $Create.Any);
+const $$createType8 = $models.TunnelInfo.createFrom;
+const $$createType9 = $Create.Array($$createType8);

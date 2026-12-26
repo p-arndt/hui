@@ -15,7 +15,7 @@ export const SECTIONS: { value: SectionId; label: string; hint: string; }[] = [
 	{ value: "appearance", label: "Appearance", hint: "The window background and how much of the desktop shows through." },
 	{ value: "sidebar", label: "Sidebar", hint: "The host list: its style, its order and what each row shows." },
 	{ value: "terminal", label: "Terminal", hint: "Font, colours, background image and how the terminal behaves." },
-	{ value: "server", label: "Server", hint: "What runs on the server when you open or follow a file there." },
+	{ value: "server", label: "Server", hint: "What hui runs on the server." },
 	{ value: "keyboard", label: "Keyboard", hint: "Shortcuts and the leader chord." },
 	{ value: "about", label: "About", hint: "Version, updates and the files behind these settings." },
 ];
@@ -452,6 +452,15 @@ export const SETTINGS: SettingDef[] = [
 		hint: "Runs on the server when you follow a file, e.g. a log. The path is added at the end.",
 		forId: "terminal-follow",
 		...fromSettings("followCommand"),
+	},
+	{
+		id: "serverPulse",
+		section: "server",
+		group: "Status bar",
+		title: "Server load",
+		hint: "Shows the CPU and memory of the Linux server you are looking at. Read every 5 seconds over the open connection; nothing is installed there.",
+		forId: "setting-serverPulse",
+		...fromSettings("serverPulse"),
 	},
 	// About
 	{

@@ -40,6 +40,7 @@ type conn struct {
 	abortOnce sync.Once
 	// retrying: Retry is dialing for this lost connection.
 	retrying bool
+	pulse    pulseState
 }
 
 func newConn(status ConnStatus) *conn {
@@ -91,6 +92,8 @@ type SessionService struct {
 	cancels map[string]context.CancelFunc
 	// hasTar caches per connection whether the remote host has a tar binary (see remoteHasTar).
 	hasTar map[*sshx.Client]bool
+	// noPulse holds the hosts that hung up when asked for their pulse (see hungUpOn).
+	noPulse map[string]bool
 }
 
 func NewSessionService(st *store.Store) *SessionService {
@@ -112,6 +115,7 @@ func newSessionService(st *store.Store, emit func(string, any)) *SessionService 
 		lastRunning: make(map[string][]int64),
 		cancels:     make(map[string]context.CancelFunc),
 		hasTar:      make(map[*sshx.Client]bool),
+		noPulse:     make(map[string]bool),
 	}
 }
 
