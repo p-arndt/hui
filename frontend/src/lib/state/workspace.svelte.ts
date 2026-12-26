@@ -553,8 +553,12 @@ class Workspace {
   private title(alias: string, kind: TabKind, path?: string): string {
     if (kind === "editor" && path) return basename(path);
     if (kind === "files") return `${alias} · files`;
-    const n = this.tabs.filter((t) => t.alias === alias && t.kind === "shell").length;
-    return n === 0 ? alias : `${alias} (${n + 1})`;
+    // The lowest free number, not a count: after closing a middle tab a count is already taken.
+    const taken = new Set(this.tabs.filter((t) => t.alias === alias && t.kind === "shell").map((t) => t.title));
+    if (!taken.has(alias)) return alias;
+    let n = 2;
+    while (taken.has(`${alias} (${n})`)) n++;
+    return `${alias} (${n})`;
   }
 
   /** Adds a tab to the focused group, next to its active tab, like a browser. */

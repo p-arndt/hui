@@ -99,3 +99,11 @@ it("going to a host tries its restored tab again when that is already on screen"
   await vi.waitFor(() => expect(sleeping()).toEqual([]));
   expect(ws.tabs).toHaveLength(1);
 });
+
+it("gives a new shell the lowest free number after a middle tab was closed", async () => {
+  restore({ ...asleep("a", "web"), title: "web" }, { ...asleep("b", "web"), title: "web (2)" }, { ...asleep("c", "web"), title: "web (3)" });
+  ws.statuses = { web: "connected" };
+  ws.closeTab("b");
+  await ws.openShell("web");
+  expect(ws.tabs.map((t) => t.title).sort()).toEqual(["web", "web (2)", "web (3)"]);
+});
