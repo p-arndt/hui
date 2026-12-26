@@ -1,0 +1,1 @@
+A lost connection comes back by itself, with its shells and tunnels, after sleep, a Wi-Fi change or a server reboot. If the server wants a password or its host key changed, hui stops and tells you. Settings → General → Reconnect automatically turns it off.
