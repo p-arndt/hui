@@ -564,7 +564,7 @@
 						class="mb-2"
 						tabindex={s.folder ? 0 : -1}
 						triggerClass={cn(
-							"h-6 gap-1 rounded-md px-2 tracking-[0.08em] text-muted-foreground/80",
+							"h-6 gap-1 rounded-md px-2",
 							// A collapsed folder that would take the dragged host lights up.
 							drag.host && drag.current?.target?.key === s.key && isCollapsed(s.key) && "bg-signal/10 text-foreground",
 						)}
@@ -587,11 +587,11 @@
 							{#if s.folder && folderJump(ws.folderJumps, s.folder)}
 								{@const jump = folderJump(ws.folderJumps, s.folder)}
 								<span
-									class="measured min-w-0 truncate text-[10px] font-normal tracking-normal normal-case text-muted-foreground/60"
+									class="measured min-w-0 truncate text-[10px] font-normal text-muted-foreground/60"
 									title="Hosts in this folder connect through {jump} unless they set their own ProxyJump"
 								>via {jump}</span>
 							{/if}
-							<span class="measured ml-auto text-[10px] font-normal tabular-nums normal-case text-muted-foreground/60">{s.items.length}</span>
+							<span class="measured ml-auto text-[10px] font-normal tabular-nums text-muted-foreground/60">{s.items.length}</span>
 						{/snippet}
 						<div class="flex flex-col gap-0.5">
 							<!-- Hidden while a host is dragged: it would come and go as the gap moves and

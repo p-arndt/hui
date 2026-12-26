@@ -18,6 +18,7 @@
 	import { Switch } from "$lib/components/ui/switch";
 	import BackgroundPicker from "./BackgroundPicker.svelte";
 	import VersionBadge from "./VersionBadge.svelte";
+	import Glide from "$lib/components/common/Glide.svelte";
 	import SettingRow from "./SettingRow.svelte";
 	import TerminalPreview from "./TerminalPreview.svelte";
 	import SettingsJsonEditor from "./SettingsJsonEditor.svelte";
@@ -402,8 +403,8 @@
 {#snippet pageRows(s: SectionId)}
 	{#each groupsOf(s) as g (g.title)}
 		<section class="flex flex-col gap-2">
-			<h3 class="section-label px-1">{g.title}</h3>
-			<div class="rounded-xl bg-foreground/3.5 ring-1 ring-foreground/4">
+			<h3 class="text-[15px] leading-none font-semibold tracking-[-0.01em] text-foreground">{g.title}</h3>
+			<div>
 				{#each g.rows as r (r.id)}{@render rowView(r)}{/each}
 			</div>
 		</section>
@@ -425,9 +426,9 @@
 		<input bind:this={termImageInput} class="hidden" type="file" accept="image/png,image/jpeg,image/webp" onchange={chooseTerminalImage} />
 		<Tabs.Root value={section} onValueChange={(v) => pick(v as SectionId)} orientation="vertical" class="min-h-0 flex-1 gap-0">
 			<!-- Navigation -->
-			<nav class="flex w-48 shrink-0 flex-col gap-4 bg-foreground/2 p-3">
-				<div class="flex items-center gap-2 pl-2.5">
-					<Dialog.Title class="flex-1 text-[13px] font-semibold text-foreground">Settings</Dialog.Title>
+			<nav class="flex w-52 shrink-0 flex-col gap-4 p-4">
+				<div class="flex items-center gap-2 pl-3">
+					<Dialog.Title class="flex-1 text-[15px] font-semibold text-foreground">Settings</Dialog.Title>
 					<button
 						type="button"
 						class={[
@@ -458,7 +459,8 @@
 						onkeydown={onSearchKey}
 					/>
 				</div>
-				<Tabs.List variant="line" class="w-full items-stretch gap-0.5 p-0">
+				<Tabs.List variant="line" class="relative w-full items-stretch gap-0.5 p-0">
+					<Glide index={SECTIONS.indexOf(current)} />
 					{#each SECTIONS as s (s.value)}
 						{@const Icon = ICONS[s.value]}
 						<Tabs.Trigger
@@ -467,7 +469,7 @@
 								query = "";
 								json = false;
 							}}
-							class="h-8 justify-start gap-2.5 rounded-md px-2.5 text-[13px] font-normal text-muted-foreground transition-colors duration-(--dur-micro) after:hidden hover:bg-foreground/5 hover:text-foreground data-active:border-transparent data-active:bg-foreground/8! data-active:font-medium data-active:text-foreground"
+							class="h-9 flex-none justify-start gap-2.5 rounded-[10px] px-3 text-[13.5px] font-medium text-foreground/70 transition-colors duration-(--dur-micro) after:hidden hover:text-foreground data-active:border-transparent data-active:bg-transparent! data-active:text-foreground"
 						>
 							<Icon class="size-4 opacity-80" />
 							{s.label}
@@ -478,9 +480,9 @@
 
 			<!-- Content: fixed height, so switching sections does not resize the dialog. -->
 			<div class="flex min-h-0 min-w-0 flex-1 flex-col">
-				<header class="flex shrink-0 items-start gap-3 pt-7 pr-16 pb-5 pl-8">
+				<header class="flex shrink-0 items-start gap-3 pt-7 pr-24 pb-7 pl-8">
 					<div class="min-w-0 flex-1">
-						<h2 class="text-[17px] font-semibold tracking-[-0.01em] text-foreground">{searching ? "Search" : json ? "settings.json" : current.label}</h2>
+						<h2 class="text-[22px] leading-tight font-semibold tracking-[-0.02em] text-foreground">{searching ? "Search" : json ? "settings.json" : current.label}</h2>
 						<Dialog.Description class="mt-1 text-[13px] text-muted-foreground">
 							{#if searching}
 								{resultCount} {resultCount === 1 ? "setting matches" : "settings match"} “{query.trim()}”. Changes apply right away.
@@ -505,11 +507,11 @@
 
 				<div class="min-h-0 flex-1 overflow-y-auto px-8 pb-8">
 					{#if searching}
-						<div class="flex max-w-2xl flex-col gap-7">
+						<div class="flex max-w-2xl flex-col gap-9">
 							{#each results as hit (hit.section.value)}
 								<section class="flex flex-col gap-2">
-									<h3 class="section-label px-1">{hit.section.label}</h3>
-									<div class="rounded-xl bg-foreground/3.5 ring-1 ring-foreground/4">
+									<h3 class="text-[15px] leading-none font-semibold tracking-[-0.01em] text-foreground">{hit.section.label}</h3>
+									<div>
 										{#each hit.rows as r (r.id)}{@render rowView(r)}{/each}
 									</div>
 								</section>
@@ -527,13 +529,13 @@
 						     search tears down on its first letter and builds again when it is cleared. -->
 						<Tabs.Content value="general" class="outline-none">
 							{#if section === "general"}
-								<div class="flex max-w-2xl flex-col gap-7">{@render pageRows("general")}</div>
+								<div class="flex max-w-2xl flex-col gap-9">{@render pageRows("general")}</div>
 							{/if}
 						</Tabs.Content>
 
 						<Tabs.Content value="appearance" class="outline-none">
 							{#if section === "appearance"}
-								<div class="flex max-w-2xl flex-col gap-7">
+								<div class="flex max-w-2xl flex-col gap-9">
 									{@render pageRows("appearance")}
 								</div>
 							{/if}
@@ -541,15 +543,15 @@
 
 						<Tabs.Content value="sidebar" class="outline-none">
 							{#if section === "sidebar"}
-								<div class="flex max-w-2xl flex-col gap-7">{@render pageRows("sidebar")}</div>
+								<div class="flex max-w-2xl flex-col gap-9">{@render pageRows("sidebar")}</div>
 							{/if}
 						</Tabs.Content>
 
 						<Tabs.Content value="terminal" class="outline-none">
 							{#if section === "terminal"}
-								<div class="flex max-w-2xl flex-col gap-7">
-									<section class="flex flex-col gap-2">
-										<h3 class="section-label px-1">Preview</h3>
+								<div class="flex max-w-2xl flex-col gap-9">
+									<section class="flex flex-col gap-4">
+										<h3 class="text-[15px] leading-none font-semibold tracking-[-0.01em] text-foreground">Preview</h3>
 										<TerminalPreview />
 									</section>
 									{@render pageRows("terminal")}
@@ -559,13 +561,13 @@
 
 						<Tabs.Content value="server" class="outline-none">
 							{#if section === "server"}
-								<div class="flex max-w-2xl flex-col gap-7">{@render pageRows("server")}</div>
+								<div class="flex max-w-2xl flex-col gap-9">{@render pageRows("server")}</div>
 							{/if}
 						</Tabs.Content>
 
 						<Tabs.Content value="keyboard" class="min-w-0 outline-none">
 							{#if section === "keyboard"}
-								<div class="flex min-w-0 flex-col gap-7">
+								<div class="flex min-w-0 flex-col gap-9">
 									<ShortcutsEditor bind:recordId />
 								</div>
 							{/if}
@@ -573,10 +575,9 @@
 
 						<Tabs.Content value="about" class="outline-none">
 							{#if section === "about"}
-								<div class="flex min-w-0 max-w-2xl flex-col gap-7">
+								<div class="flex min-w-0 max-w-2xl flex-col gap-9">
 									<section class="flex flex-col gap-2">
-										<h3 class="section-label px-1">hui</h3>
-										<div class="rounded-xl bg-foreground/3.5 ring-1 ring-foreground/4">
+										<div>
 											<SettingRow title="hui" hint="The desktop sibling of hop.">
 												{#snippet control()}
 													<Button variant="secondary" size="sm" disabled={updater.busy} onclick={() => void updater.checkForUpdates()}>

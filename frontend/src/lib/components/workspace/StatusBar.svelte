@@ -16,9 +16,8 @@
 	import { humanSize } from "$lib/components/files/format";
 	import { addressOf } from "$lib/status";
 
-	/** Tonal chip: the mode is the one thing to read first, so it gets a fill rather than a border. */
-	const modeChip =
-		"measured inline-flex h-4 shrink-0 items-center gap-1 rounded-(--radius-chip) bg-foreground/6 px-1.5 text-[10.5px] font-semibold tracking-[0.08em] text-signal-text uppercase";
+	/** Stands out from the rest of the bar: where the keys go is the one thing to read first. */
+	const mode = "inline-flex shrink-0 items-center gap-1.5 font-medium";
 
 	/** What the keys do in each zone. List hints only apply with vim keys on. */
 	const HINT: Record<NonNullable<Zone>, string> = {
@@ -74,10 +73,10 @@
 >
 	<!-- Where the keystrokes go, always first: the one thing a keyboard-driven UI must not hide. -->
 	{#if keys.leader}
-		<span class={modeChip}>LEADER</span>
+		<span class="{mode} text-signal-text">Leader</span>
 	{:else if keys.zone}
-		<span class={modeChip} title="Your keys go here">
-			<KeyboardIcon class="size-3" aria-hidden="true" />{keys.zone}
+		<span class="{mode} text-foreground" title="Your keys go here">
+			<KeyboardIcon class="size-3.5 text-muted-foreground" aria-hidden="true" />{keys.zone[0].toUpperCase() + keys.zone.slice(1)}
 		</span>
 		{#if hint}
 			<span class="hidden shrink-0 text-muted-foreground lg:inline">{hint}</span>

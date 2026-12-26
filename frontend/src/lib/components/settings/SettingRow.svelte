@@ -29,8 +29,8 @@
   const resetButton = "grid size-6 shrink-0 place-items-center rounded-md text-muted-foreground opacity-0 transition-opacity duration-(--dur-micro) hover:bg-foreground/7 hover:text-foreground group-hover/row:opacity-100 group-focus-within/row:opacity-100 focus-visible:opacity-100";
 </script>
 
-<!-- Dividers are drawn per row, not as a group border, so they stay inset from the edges. -->
-<div class="group/row relative flex flex-col px-4 py-3 before:absolute before:inset-x-4 before:top-0 before:h-px before:bg-foreground/6 first:before:hidden">
+<!-- The rows of a group are told apart by a line between them; the group itself has no box. -->
+<div class="group/row relative flex flex-col py-3 before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-foreground/6 first:before:hidden">
   <div class={["flex items-center gap-6", stacked ? "" : "min-h-11"]}>
     <div class="min-w-0 flex-1">
       <div class="flex items-center gap-2">

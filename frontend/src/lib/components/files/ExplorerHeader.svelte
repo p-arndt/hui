@@ -77,7 +77,7 @@
   {:else}
     <button
       type="button"
-      class="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-1 text-left text-xs font-medium tracking-wide uppercase hover:bg-hover"
+      class="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-1 text-left text-xs font-medium hover:bg-hover"
       title="{explorer.root} — click to go to another folder"
       onclick={() => {
         rootInput = explorer.root;
@@ -85,7 +85,7 @@
       }}
     >
       <span class="truncate">{explorer.rootName || "…"}</span>
-      <span class="measured truncate text-[11px] font-normal tracking-normal text-muted-foreground normal-case [direction:rtl]">
+      <span class="measured truncate text-[11px] font-normal text-muted-foreground [direction:rtl]">
         <bdo dir="ltr">{explorer.root}</bdo>
       </span>
     </button>

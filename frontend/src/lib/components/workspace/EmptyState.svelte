@@ -46,7 +46,7 @@
 
 		{#if recent.length}
 			<div class="mt-8">
-				<p class="mb-2 px-1 text-[11px] font-medium tracking-[0.08em] text-muted-foreground/80 uppercase">Recent</p>
+				<p class="section-label mb-2 px-1">Recent</p>
 				<div class="flex flex-col rounded-xl bg-foreground/3.5 p-1">
 					{#each recent as h (h.alias)}
 						{@const selected = ws.selected === h.alias}

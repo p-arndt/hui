@@ -5,6 +5,7 @@
 	import BackdropArt from "$lib/components/BackdropArt.svelte";
 	import { ARTS } from "$lib/components/settings/catalog";
 	import { fade } from "svelte/transition";
+	import Glide from "$lib/components/common/Glide.svelte";
 	import * as Dialog from "$lib/components/ui/dialog";
 	import * as Tabs from "$lib/components/ui/tabs";
 	import { headline, newerThan, parseChangelog, type Piece, type Release } from "$lib/changelog";
@@ -50,12 +51,7 @@
 					<Dialog.Title class="px-3 pt-1.5 pb-5 text-[15px]">What's new</Dialog.Title>
 					<Dialog.Description class="sr-only">Pick a version to read what changed in it.</Dialog.Description>
 					<Tabs.List variant="line" class="relative min-h-0 w-full flex-1 items-stretch justify-start gap-0.5 overflow-x-hidden overflow-y-auto p-0">
-						<!-- One highlight that glides to the picked row: h-9 and the gap of 2px make 38px a row. -->
-						<span
-							class="absolute inset-x-0 top-0 h-9 rounded-[10px] bg-white/60 shadow-(--shadow-raise) transition-transform duration-300 dark:bg-white/10 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
-							style:transform="translateY({shown * 38}px)"
-							aria-hidden="true"
-						></span>
+						<Glide index={shown} />
 						{#each releases as r (r.version)}
 							<Tabs.Trigger
 								value={r.version}

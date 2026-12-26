@@ -280,8 +280,8 @@ The arrow keys always work. `j` `k` `l` `h`, `gg` `G` and `Ctrl+D` `Ctrl+U` need
 | `/` · `Esc` | filter · back to the tab | · back to the hosts |
 | `F2` · `Del` | | rename · delete |
 
-The status bar always shows where your keys go: `HOSTS`, `FILES`, `EDITOR`, `TERMINAL`,
-`PALETTE`, or `LEADER` while it waits.
+The status bar always shows where your keys go: `Hosts`, `Files`, `Editor`, `Terminal`,
+`Palette`, or `Leader` while it waits.
 
 ## ⚙️ Settings
 

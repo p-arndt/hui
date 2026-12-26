@@ -325,7 +325,7 @@ export const SETTINGS: SettingDef[] = [
 		section: "sidebar",
 		group: "Host rows",
 		title: "Host row: right side",
-		hint: "Shown dim next to the host's name.",
+		hint: "Shown dim next to the host's name. An address only on the host you point at or have selected.",
 		forId: "setting-hostRowSide",
 		...fromSettings("hostRowSide"),
 	},

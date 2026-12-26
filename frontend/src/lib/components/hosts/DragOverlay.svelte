@@ -43,13 +43,13 @@
 			<!-- Same lines as the row, so it fits the gap it lands in. -->
 			<div class="flex min-w-0 flex-1 flex-col">
 				<div class="flex h-6 min-w-0 items-center gap-2.5">
-					<span class="min-w-0 flex-1 truncate text-[13px] font-medium text-foreground">{h.alias}</span>
-					{#if side}<span class="measured max-w-[45%] shrink truncate text-right text-[11.5px] text-muted-foreground/70">{side}</span>{/if}
+					<span class={["min-w-0 truncate text-[13px] font-medium text-foreground", !side && "flex-1"]}>{h.alias}</span>
+					{#if side}<span class="min-w-0 flex-1 truncate text-right text-[11.5px] text-muted-foreground/80">{side}</span>{/if}
 				</div>
 				{#if second}<span class="-mt-0.5 truncate pb-0.5 text-[11.5px] leading-tight text-muted-foreground/70">{second}</span>{/if}
 			</div>
 		{:else}
-			<span class="section-label min-w-0 truncate tracking-[0.08em] text-foreground">{id}</span>
+			<span class="section-label min-w-0 truncate text-foreground">{id}</span>
 		{/if}
 	</div>
 </div>

@@ -214,8 +214,8 @@
 <!-- min-w-0 all the way down: a flex item is at least as wide as its content, so one long line in
      the JSON editor would otherwise push the whole section past the dialog's edge. -->
 <section class="flex min-w-0 flex-col gap-3">
-	<div class="flex items-center gap-3 px-1">
-		<h3 class="section-label flex-1">Shortcuts</h3>
+	<div class="flex items-center gap-3">
+		<h3 class="flex-1 text-[15px] leading-none font-semibold tracking-[-0.01em] text-foreground">Shortcuts</h3>
 		{#if view === "table"}
 			<Button variant="ghost" size="sm" class="h-7 shrink-0 px-2 text-xs" disabled={!Object.keys(settings.shortcuts).length} onclick={resetAll}>
 				Reset all

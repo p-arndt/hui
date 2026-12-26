@@ -35,6 +35,9 @@
 	const up = $derived(saved.filter((t) => t.running));
 	const failed = $derived(tunnels.failed(h.alias));
 	const side = $derived(slotText(h, settings.hostRowSide));
+	/** An address is long and mostly cut off, so it waits until the row is pointed at or selected. The
+	 *  side text only gets the room the name leaves. */
+	const quiet = $derived(!selected && (settings.hostRowSide === "hostname" || settings.hostRowSide === "target"));
 	const second = $derived(slotText(h, settings.hostRowSecond));
 	const color = $derived(settings.colorFor(h.alias, h.group));
 
@@ -103,9 +106,9 @@
 			{/if}
 			{#if failed.length}<TriangleAlertIcon class="size-3 text-bad" aria-hidden="true" />{/if}
 		</button>
-		<span class="min-w-0 flex-1" aria-hidden="true"></span>
+		<span class={["min-w-0 flex-1", side && (quiet ? "group-hover:hidden" : "hidden")]} aria-hidden="true"></span>
 		{#if side}
-			<span class="measured max-w-[45%] shrink truncate text-right text-[11.5px] text-muted-foreground/70 group-hover:hidden">{side}</span>
+			<span class={["min-w-0 flex-1 truncate text-right text-[11.5px] text-muted-foreground/80", quiet && "hidden group-hover:inline"]}>{side}</span>
 		{/if}
 		<Button
 			variant="ghost"
