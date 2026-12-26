@@ -284,6 +284,10 @@ html[data-os2][data-see-through] body {
 	--foreground: #ffffff;
 	--accent-foreground: #ffffff;
 }
+/* In the palette the bar is an element of its own, gliding behind the clear rows. */
+[data-os2] .palette [role='listbox'] > [aria-hidden='true'] {
+	background: var(--os2-title);
+}
 [data-os2] [data-slot='tooltip-content'] {
 	background: #ffffe1;
 	color: #000000;
