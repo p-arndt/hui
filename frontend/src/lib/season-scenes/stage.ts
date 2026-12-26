@@ -54,6 +54,11 @@ export type SceneFactory = (stage: Stage) => Scene;
 
 export const STEP = 1 / 60;
 const IDLE_FRAME_MS = 1000 / 31;
+/**
+ * How much of a step may be taken ahead of time. WebKit rounds frame times to whole milliseconds, so
+ * without it a frame now and then gets no step and the next one two, which shows as a stutter.
+ */
+const EARLY = 0.4;
 /** The pointer keeps the stage at full rate for this long after it last moved over it. */
 const ACTIVE_MS = 1500;
 /** After these a scene has made its entrance; with reduced motion it is shown as it is then. */
@@ -206,7 +211,10 @@ export function runStage(
 		owed = Math.min(owed + (now - last) / 1000, 0.1);
 		last = now;
 		if (now - lastMove > 90) stage.pointer.vx = stage.pointer.vy = 0;
-		for (; owed >= STEP; owed -= STEP) advance();
+		const steps = Math.floor(owed / STEP + EARLY);
+		if (steps <= 0) return;
+		owed -= steps * STEP;
+		for (let i = 0; i < steps; i++) advance();
 		paint();
 	}
 	function schedule(): void {
