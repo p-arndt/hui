@@ -29,8 +29,38 @@ type testSSH struct {
 
 	ln    net.Listener
 	mu    sync.Mutex
+	cfg   *ssh.ServerConfig
 	conns []*ssh.ServerConn
 	cmds  []string
+}
+
+// testHostKey returns a fresh host key.
+func testHostKey(t *testing.T) ssh.Signer {
+	t.Helper()
+	_, private, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatalf("host key: %v", err)
+	}
+	signer, err := ssh.NewSignerFromKey(private)
+	if err != nil {
+		t.Fatalf("signer: %v", err)
+	}
+	return signer
+}
+
+// SetConfig changes how the server treats connections from now on.
+func (s *testSSH) SetConfig(change func(*ssh.ServerConfig)) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	next := *s.cfg
+	change(&next)
+	s.cfg = &next
+}
+
+func (s *testSSH) config() *ssh.ServerConfig {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.cfg
 }
 
 // newTestSSH starts a server, points HOME/USERPROFILE at a temp dir (so known_hosts is a fresh
@@ -43,16 +73,8 @@ func newTestSSH(t *testing.T, alias string) *testSSH {
 	// No agent: authentication is "none", and a real agent would only slow the dial.
 	t.Setenv("SSH_AUTH_SOCK", "")
 
-	_, private, err := ed25519.GenerateKey(rand.Reader)
-	if err != nil {
-		t.Fatalf("host key: %v", err)
-	}
-	signer, err := ssh.NewSignerFromKey(private)
-	if err != nil {
-		t.Fatalf("signer: %v", err)
-	}
 	cfg := &ssh.ServerConfig{NoClientAuth: true}
-	cfg.AddHostKey(signer)
+	cfg.AddHostKey(testHostKey(t))
 
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -64,6 +86,7 @@ func newTestSSH(t *testing.T, alias string) *testSSH {
 	srv := &testSSH{
 		Host: store.Host{Alias: alias, HostName: "127.0.0.1", Port: port, User: "tester"},
 		ln:   ln,
+		cfg:  cfg,
 	}
 	fs := sftp.InMemHandler()
 	go func() {
@@ -72,7 +95,7 @@ func newTestSSH(t *testing.T, alias string) *testSSH {
 			if err != nil {
 				return
 			}
-			go srv.serve(nc, cfg, fs)
+			go srv.serve(nc, srv.config(), fs)
 		}
 	}()
 	t.Cleanup(srv.Close)

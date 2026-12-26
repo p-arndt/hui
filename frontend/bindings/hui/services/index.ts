@@ -32,6 +32,8 @@ export {
     OpenRequest,
     OrderUpdate,
     PromptQuestion,
+    RetryKind,
+    RetryResult,
     SettingsFile,
     ShellData,
     ShellExit,

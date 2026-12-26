@@ -28,6 +28,7 @@ export const EV = {
   desktopOpen: "desktop:open",
   desktopShown: "desktop:shown",
   pickerShown: "picker:shown",
+  wake: "system:wake",
   pickerAsk: "picker:ask",
   pickerData: "picker:data",
 } as const;
@@ -47,6 +48,10 @@ export function onAuthPrompt(fn: (e: AuthPrompt) => void): Unsub {
   return Events.On(EV.authPrompt, (ev: { data: AuthPrompt }) => fn(ev.data));
 }
 
+/** The machine woke up from sleep. */
+export function onWake(fn: () => void): Unsub {
+  return Events.On(EV.wake, () => fn());
+}
 export function onTunnel(fn: (e: TunnelInfo) => void): Unsub {
   return Events.On(EV.tunnel, (ev: { data: TunnelInfo }) => fn(ev.data));
 }

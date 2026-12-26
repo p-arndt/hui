@@ -342,8 +342,13 @@
       class="absolute right-3 bottom-3 z-10 flex items-center gap-2 rounded-lg bg-(--solid-paper-2) py-1 pr-1 pl-2.5 shadow-(--shadow-float)"
       role="status"
     >
-      <span class="text-xs text-muted-foreground">Session ended</span>
-      {#if onrestart}
+      <span class="text-xs text-muted-foreground">
+        {tab.lost ? (ws.statuses[tab.alias] === "reconnecting" ? "Reconnecting…" : "Connection lost") : "Session ended"}
+      </span>
+      {#if tab.lost && ws.statuses[tab.alias] === "reconnecting"}
+        <Button variant="ghost" size="xs" onclick={() => ws.stopReconnecting(tab.alias)}>Cancel</Button>
+        <Button variant="outline" size="xs" onclick={() => void ws.reconnect(tab.alias)}>Reconnect now</Button>
+      {:else if onrestart}
         <Button variant="outline" size="xs" onclick={onrestart}>Restart</Button>
       {:else}
         <Button variant="outline" size="xs" onclick={() => void ws.reconnect(tab.alias)}>Reconnect</Button>

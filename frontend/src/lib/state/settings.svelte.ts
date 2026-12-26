@@ -106,6 +106,7 @@ class SettingsState implements Settings {
   tunnelMeta = $state<TunnelMetaMap>({});
   autoSave = $state(settingsDefaults.autoSave);
   restoreTabs = $state(settingsDefaults.restoreTabs);
+  autoReconnect = $state(settingsDefaults.autoReconnect);
   showWhatsNew = $state(settingsDefaults.showWhatsNew);
   keepRunning = $state(settingsDefaults.keepRunning);
   glassTransparency = $state(settingsDefaults.glassTransparency);

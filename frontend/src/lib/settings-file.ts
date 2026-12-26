@@ -133,6 +133,8 @@ export interface Settings {
   autoSave: boolean;
   /** Bring back the tabs and splits of the last run when hui starts. */
   restoreTabs: boolean;
+  /** A lost connection is brought back without asking (state/reconnect.ts). */
+  autoReconnect: boolean;
   /** The changelog opens by itself once after an update. */
   showWhatsNew: boolean;
   /** Closing the window leaves hui running behind a tray icon. */
@@ -191,6 +193,7 @@ export const settingsDefaults: Settings = {
   tunnelMeta: {},
   autoSave: false,
   restoreTabs: false,
+  autoReconnect: true,
   showWhatsNew: true,
   keepRunning: false,
   glassTransparency: 70,
@@ -368,6 +371,7 @@ const rules: { [K in keyof FileSettings]-?: Rule<K> } = {
   tunnelMeta: tunnelMetaRule,
   autoSave: bool,
   restoreTabs: bool,
+  autoReconnect: bool,
   showWhatsNew: bool,
   keepRunning: bool,
   glassTransparency: num(0, GLASS_MAX, true),

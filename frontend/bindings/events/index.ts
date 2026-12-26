@@ -69,6 +69,11 @@ export const ShellData = "shell:data";
 export const ShellExit = "shell:exit";
 
 /**
+ * Name of the custom event "system:wake".
+ */
+export const SystemWake = "system:wake";
+
+/**
  * Name of the custom event "transfer:progress".
  */
 export const TransferProgress = "transfer:progress";

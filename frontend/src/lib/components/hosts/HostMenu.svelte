@@ -99,10 +99,16 @@
 					Disconnect
 				</DropdownMenu.Item>
 			{/if}
-			{#if asStatus(ws.statuses[h.alias]) === "lost"}
+			{#if ["lost", "reconnecting"].includes(asStatus(ws.statuses[h.alias]))}
 				<DropdownMenu.Item onSelect={() => void ws.reconnect(h.alias)}>
 					<RotateCwIcon />
-					Reconnect
+					{asStatus(ws.statuses[h.alias]) === "lost" ? "Reconnect" : "Reconnect now"}
+				</DropdownMenu.Item>
+			{/if}
+			{#if asStatus(ws.statuses[h.alias]) === "reconnecting"}
+				<DropdownMenu.Item onSelect={() => ws.stopReconnecting(h.alias)}>
+					<UnplugIcon />
+					Stop reconnecting
 				</DropdownMenu.Item>
 			{/if}
 			<DropdownMenu.Separator />

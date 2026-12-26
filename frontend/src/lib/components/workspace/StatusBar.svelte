@@ -53,6 +53,10 @@
 		return HINT[z] + leader;
 	});
 
+	/** A host being brought back: the current one first, but one with only tunnels is never current. */
+	const lostHosts = $derived(Object.keys(ws.statuses).filter((a) => ws.statuses[a] === "reconnecting"));
+	const comingBack = $derived(alias && lostHosts.includes(alias) ? alias : lostHosts[0]);
+
 	const latencyClass = $derived(
 		latency === undefined ? "text-muted-foreground" : latency < 80 ? "text-ok" : latency < 250 ? "text-warn" : "text-bad",
 	);
@@ -97,6 +101,25 @@
 			{#if host}{@render divider()}{/if}
 			<span class="measured shrink-0 {latencyClass}" title="Round trip">{latency} ms</span>
 		{/if}
+	{/if}
+
+	{#if comingBack}
+		{@render divider()}
+		<span class="flex min-w-0 items-center gap-1" role="status">
+			<span class="truncate text-warn">
+				Reconnecting{comingBack === alias ? "" : ` to ${comingBack}`}…{lostHosts.length > 1 ? ` +${lostHosts.length - 1}` : ""}
+			</span>
+			<Button
+				variant="ghost"
+				size="icon-xs"
+				class="shrink-0 [--wails-draggable:no-drag]"
+				aria-label="Stop reconnecting to {comingBack}"
+				title="Stop reconnecting"
+				onclick={() => ws.stopReconnecting(comingBack)}
+			>
+				<XIcon />
+			</Button>
+		</span>
 	{/if}
 
 	<div class="ml-auto flex min-w-0 items-center gap-3">

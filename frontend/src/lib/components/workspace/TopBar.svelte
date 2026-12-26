@@ -33,7 +33,7 @@
 	/** Where the open tab is. Without one you are nowhere yet, whatever the list has selected. */
 	const alias = $derived(ws.active?.alias);
 	const status = $derived(asStatus(alias ? ws.statuses[alias] : undefined));
-	const trouble = $derived({ connected: "", connecting: "Connecting…", lost: "Connection lost", idle: "Not connected" }[status]);
+	const trouble = $derived({ connected: "", connecting: "Connecting…", lost: "Connection lost", reconnecting: "Reconnecting…", idle: "Not connected" }[status]);
 </script>
 
 <!-- On macOS as high as the system's own toolbar: the traffic lights sit 26px from the top, and so does

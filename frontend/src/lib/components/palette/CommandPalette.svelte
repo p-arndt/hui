@@ -196,6 +196,9 @@ const TAB_ICONS: Record<TabKind, typeof SearchIcon> = {
 			} else if (ws.tabs.some((t) => t.alias === alias && t.exited && t.kind !== "files")) {
 				action("reconnect", `Reconnect ${alias}`, RotateCwIcon, () => void ws.reconnect(alias));
 			}
+			if (status === "reconnecting") {
+				action("stop-reconnecting", `Stop reconnecting to ${alias}`, UnplugIcon, () => ws.stopReconnecting(alias));
+			}
 		}
 		if (active) {
 			action("close-tab", "Close tab", XIcon, () => ws.closeTab(active.id), active.title);

@@ -213,6 +213,15 @@ export const SETTINGS: SettingDef[] = [
 		...fromSettings("openWith"),
 	},
 	{
+		id: "autoReconnect",
+		section: "general",
+		group: "Hosts",
+		title: "Reconnect automatically",
+		hint: "Brings a lost connection back with its shells and tunnels. Stops, and tells you, when the server asks for a password or code.",
+		forId: "setting-autoReconnect",
+		...fromSettings("autoReconnect"),
+	},
+	{
 		id: "pickerShortcut",
 		section: "general",
 		group: "From any app",

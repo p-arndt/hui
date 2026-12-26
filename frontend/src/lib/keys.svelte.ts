@@ -38,6 +38,7 @@ export function focusContent(): void {
 
 const current = () => ws.active?.alias ?? ws.selected;
 const isConnected = (a: string | null) => !!a && ws.statuses[a] === ConnStatus.StatusConnected;
+const isReconnecting = (a: string | null) => !!a && ws.statuses[a] === "reconnecting";
 
 /**
  * One thing the keyboard can do. keys are direct combos (comboFromEvent's names), chord the keys
@@ -169,7 +170,7 @@ class Keys {
       keys: ["ctrl+shift+r"],
       chord: ["r"],
       run: needHost((a) => void ws.reconnect(a)),
-      when: () => !!current() && ws.statuses[current()!] === ConnStatus.StatusLost,
+      when: () => !!current() && (ws.statuses[current()!] === ConnStatus.StatusLost || isReconnecting(current())),
     },
     {
       id: "host.disconnect",
@@ -178,7 +179,7 @@ class Keys {
       keys: [],
       chord: ["d"],
       run: needHost((a) => void ws.disconnect(a)),
-      when: () => isConnected(current()),
+      when: () => isConnected(current()) || isReconnecting(current()),
     },
     { id: "layout.sidebar", label: "Toggle sidebar", group: "Layout", keys: ["ctrl+shift+b"], chord: ["b"], run: () => (ws.sidebarOpen = !ws.sidebarOpen) },
     { id: "layout.split-right", label: "Split right", group: "Layout", keys: ["ctrl+backslash"], chord: [], run: () => ws.splitFocused("right") },

@@ -22,6 +22,13 @@ export function AnswerPrompt(id: string, answers: string[], cancel: boolean): $C
 }
 
 /**
+ * CancelRetry drops a running Retry; the host stays lost.
+ */
+export function CancelRetry(alias: string): $CancellablePromise<void> {
+    return $Call.ByID(1595240197, alias);
+}
+
+/**
  * CancelTransfer stops a running upload or download by its Transfer.ID. Unknown IDs are ignored.
  */
 export function CancelTransfer(id: string): $CancellablePromise<void> {
@@ -226,6 +233,17 @@ export function Resize(id: string, cols: number, rows: number): $CancellableProm
 }
 
 /**
+ * Retry makes one attempt to bring back alias's lost connection and its tunnels without ever asking
+ * the user anything. The host counts as lost until it succeeds, so Connect, Reconnect and Disconnect
+ * work as usual meanwhile and win over the attempt.
+ */
+export function Retry(alias: string): $CancellablePromise<$models.RetryResult> {
+    return $Call.ByID(3001282207, alias).then(($result: any) => {
+        return $$createType5($result);
+    });
+}
+
+/**
  * StartTunnel starts forward id on alias's connection (must be connected). Emits tunnel:status.
  */
 export function StartTunnel(alias: string, id: number): $CancellablePromise<void> {
@@ -237,7 +255,7 @@ export function StartTunnel(alias: string, id: number): $CancellablePromise<void
  */
 export function Status(): $CancellablePromise<{ [_ in string]?: $models.ConnStatus }> {
     return $Call.ByID(3329755657).then(($result: any) => {
-        return $$createType5($result);
+        return $$createType6($result);
     });
 }
 
@@ -253,7 +271,7 @@ export function StopTunnel(alias: string, id: number): $CancellablePromise<void>
  */
 export function Tunnels(alias: string): $CancellablePromise<$models.TunnelInfo[]> {
     return $Call.ByID(2840400646, alias).then(($result: any) => {
-        return $$createType7($result);
+        return $$createType8($result);
     });
 }
 
@@ -287,6 +305,7 @@ const $$createType1 = $Create.Array($Create.Any);
 const $$createType2 = $models.FileEntry.createFrom;
 const $$createType3 = $Create.Array($$createType2);
 const $$createType4 = $models.TailText.createFrom;
-const $$createType5 = $Create.Map($Create.Any, $Create.Any);
-const $$createType6 = $models.TunnelInfo.createFrom;
-const $$createType7 = $Create.Array($$createType6);
+const $$createType5 = $models.RetryResult.createFrom;
+const $$createType6 = $Create.Map($Create.Any, $Create.Any);
+const $$createType7 = $models.TunnelInfo.createFrom;
+const $$createType8 = $Create.Array($$createType7);
