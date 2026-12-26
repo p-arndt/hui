@@ -267,6 +267,11 @@
   export function focus(): void {
     view?.focus();
   }
+
+  /** The current text, saved or not. */
+  export function text(): string {
+    return view?.state.doc.toString() ?? value;
+  }
 </script>
 
 <div bind:this={host} class="h-full min-h-0 w-full"></div>

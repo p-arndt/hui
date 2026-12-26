@@ -1,7 +1,7 @@
 <script lang="ts">
   // A VS Code style explorer for one host: the tree on the left, the selected file in an
   // editor on the right. State and file operations live in Explorer and OpenFile.
-  import { untrack } from "svelte";
+  import { onDestroy, untrack } from "svelte";
   import * as Dialog from "$lib/components/ui/dialog";
   import * as Resizable from "$lib/components/ui/resizable";
   import { Button } from "$lib/components/ui/button";
@@ -31,6 +31,9 @@
     onroot: (path) => ws.setPath(tab.id, path),
     onselect: (node) => file.follow(node),
   });
+
+  // Releases the picture on show.
+  onDestroy(() => file.close());
 
   let hostEl = $state<HTMLDivElement | null>(null);
   let tree = $state<ReturnType<typeof FileTree> | null>(null);
@@ -114,11 +117,14 @@
           {node}
           text={file.text}
           error={file.error}
+          image={file.image}
+          source={file.source}
           loading={file.loading}
           saving={file.saving}
           truncated={file.truncated}
           following={file.following}
           onsave={file.save}
+          onsource={(on, text) => file.showSource(on, text)}
           oncopy={() => explorer.copyPath(node.path)}
           ondownload={() => void explorer.download(node)}
           onopenremote={() => void ws.openEditor(alias, node.path)}

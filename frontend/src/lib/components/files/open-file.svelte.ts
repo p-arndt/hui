@@ -3,7 +3,8 @@
 import { toast } from "svelte-sonner";
 import { SessionService } from "$bindings/hui/services";
 import { errMsg } from "$lib/utils";
-import type { TreeNode } from "./format";
+import { fileKind, type TreeNode } from "./format";
+import { fromBase64, SVG, svgSource, type ShownImage } from "./image";
 
 /** Small debounce so arrowing through a folder doesn't fetch every file. */
 const LOAD_DELAY_MS = 120;
@@ -12,6 +13,10 @@ export class OpenFile {
   node = $state<TreeNode | null>(null);
   text = $state<string | null>(null);
   error = $state<string | null>(null);
+  /** The file as a picture. An SVG has its text as well, for the source view. */
+  image = $state<ShownImage | null>(null);
+  /** Shows an SVG's text instead of the picture. */
+  source = $state(false);
   loading = $state(false);
   dirty = $state(false);
   saving = $state(false);
@@ -61,6 +66,19 @@ export class OpenFile {
   close(): void {
     this.seq++;
     this.node = null;
+    this.showImage(null);
+  }
+
+  /** Swaps the shown picture and releases the one before. */
+  private showImage(blob: Blob | null): void {
+    if (this.image) URL.revokeObjectURL(this.image.url);
+    this.image = blob && { url: URL.createObjectURL(blob), mime: blob.type, size: blob.size };
+  }
+
+  /** Switches an SVG between picture and source. text is the editor's current text, saved or not. */
+  showSource(on: boolean, text: string): void {
+    if (!on) this.showImage(new Blob([text], { type: SVG }));
+    this.source = on;
   }
 
   load(node: TreeNode): void {
@@ -69,12 +87,17 @@ export class OpenFile {
     this.node = node;
     this.text = null;
     this.error = null;
+    this.showImage(null);
+    this.source = false;
     this.truncated = false;
     this.following = false;
     this.loading = true;
     setTimeout(async () => {
       if (seq !== this.seq) return;
+      // The name only decides what is tried first; the content decides what is shown.
+      const named = fileKind(node.name, false) === "image";
       try {
+        if (named && (await this.loadImage(seq, node))) return;
         const text = await SessionService.ReadText(this.alias, node.path);
         if (seq === this.seq) this.text = text;
       } catch (e) {
@@ -88,14 +111,32 @@ export class OpenFile {
           if (tail.truncated) {
             this.text = tail.text;
             this.truncated = true;
-          } else this.error = errMsg(e);
+            return;
+          }
         } catch {
-          if (seq === this.seq) this.error = errMsg(e);
+          if (seq !== this.seq) return;
+        }
+        try {
+          if (!named && (await this.loadImage(seq, node))) return;
+          this.error = errMsg(e);
+        } catch (imageError) {
+          if (seq === this.seq) this.error = errMsg(imageError);
         }
       } finally {
         if (seq === this.seq) this.loading = false;
       }
     }, LOAD_DELAY_MS);
+  }
+
+  /** Shows node as a picture. False when it is none; true also when another file has taken over. */
+  private async loadImage(seq: number, node: TreeNode): Promise<boolean> {
+    const { mime, data } = await SessionService.ReadImage(this.alias, node.path);
+    if (seq !== this.seq) return true;
+    if (!mime) return false;
+    const bytes = fromBase64(data);
+    this.showImage(new Blob([bytes], { type: mime }));
+    if (mime === SVG) this.text = svgSource(bytes);
+    return true;
   }
 
   /** Writes text to the server; rejects (after a toast) when that failed. quiet skips the success toast (auto save). */

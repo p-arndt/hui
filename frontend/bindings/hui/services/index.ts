@@ -27,6 +27,7 @@ export {
     FilesDropped,
     Forward,
     Host,
+    ImageFile,
     KeybindingsFile,
     LaunchState,
     OpenRequest,

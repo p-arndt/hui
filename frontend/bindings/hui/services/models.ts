@@ -398,6 +398,39 @@ export class Host {
 }
 
 /**
+ * ImageFile is an image read for preview. Mime is empty, and Data with it, when the file is not
+ * an image a webview knows.
+ */
+export class ImageFile {
+    "mime": string;
+    "data": string;
+
+    /** Creates a new ImageFile instance. */
+    constructor($$source: Partial<ImageFile> = {}) {
+        if (!("mime" in $$source)) {
+            this["mime"] = "";
+        }
+        if (!("data" in $$source)) {
+            this["data"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ImageFile instance from a string or object.
+     */
+    static createFrom($$source: any = {}): ImageFile {
+        const $$createField1_0 = $Create.ByteSlice;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("data" in $$parsedSource) {
+            $$parsedSource["data"] = $$createField1_0($$parsedSource["data"]);
+        }
+        return new ImageFile($$parsedSource as Partial<ImageFile>);
+    }
+}
+
+/**
  * KeybindingsFile is the file as it stands; Exists is false before anything was written.
  */
 export class KeybindingsFile {
