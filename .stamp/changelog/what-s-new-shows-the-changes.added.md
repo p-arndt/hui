@@ -1,1 +1,0 @@
-What's new shows the changes of every version inside hui, with the ones your last update brought marked. A message offers it once after an update; later it is in the command palette and under Settings → About.

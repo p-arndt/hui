@@ -4,6 +4,33 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.12.0 - 2026-12-26
+
+### Added
+
+- A shortcut that opens hui from any app: a small overlay over whatever you are doing where you pick a host or an open tab. Enter goes to the tab you last used there, Shift+Enter opens a new shell, Ctrl+Enter the files. Off until you set it under Settings → General → Overlay shortcut.
+- Name a host on the command line: `hui prod-web-1` opens it in the hui that is already running, `hui --files prod-web-1` opens its files.
+- Settings → General → Keep running in the background: closing the window leaves hui in the tray or menu bar with its connections, and Start at login starts it there.
+- Settings → General → Reopen tabs on start brings back the tabs and splits you quit with; each connects when you first look at it.
+- What's new shows the changes of every version inside hui, with the ones your last update brought marked. A message offers it once after an update; later it is in the command palette and under Settings → About.
+
+### Changed
+
+- A calmer look: headings in normal case, host addresses only on the host you point at or have selected, a quieter status bar, and settings without boxes whose highlight glides from page to page.
+- A photo of any size works as the window background or terminal image: hui scales a large one down itself instead of refusing it.
+- The window needs about a third less memory: settings, terminal and editor load when they are first used, and the light behind the window is a small picture instead of a huge blurred layer.
+- Playful winter: a big snowball stays where you leave it instead of rolling off and flattening the snowman. Throwing one at him still works.
+- Starting hui a second time brings the open window to the front instead of opening another one.
+- The command palette ranks letters in a row first, so db finds prod-db before build-box.
+- The title bar shows the current host, its connection and its folder in one calm chip, and a click on hui opens What's new.
+
+### Fixed
+
+- Changing the background no longer stutters: the window, the previews in Settings and the accent colour switch at once, with a soft cross-fade.
+- Dragging on the start screen or in the sidebar no longer selects its text.
+- Searching the settings no longer hangs on the first letter.
+- The seasonal scenes no longer stutter when the pointer sweeps over their figures or in a large window.
+
 ## 0.11.1 - 2026-12-26
 
 ### Changed

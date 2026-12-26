@@ -1,1 +1,0 @@
-A shortcut that opens hui from any app: a small overlay over whatever you are doing where you pick a host or an open tab. Enter goes to the tab you last used there, Shift+Enter opens a new shell, Ctrl+Enter the files. Off until you set it under Settings → General → Overlay shortcut.
