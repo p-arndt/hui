@@ -1,0 +1,1 @@
+The terminal follows the light or dark theme by default, and in the light theme the terminal, files, settings and search take on the colour of the background. Settings → Terminal still has the always dark one.

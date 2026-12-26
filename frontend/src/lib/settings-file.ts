@@ -177,7 +177,7 @@ export const settingsDefaults: Settings = {
   theme: "dark",
   seasonal: "subtle",
   season: "auto",
-  terminalStyle: "dark",
+  terminalStyle: "match",
   vimMode: false,
   shortcuts: {},
   sidebarStyle: "activity",

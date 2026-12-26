@@ -23,7 +23,7 @@ const darkAnsi: ITheme = {
   brightWhite: "#e6e9ef",
 };
 
-/** GitHub-light-like palette, readable on the near-white light surface. */
+/** GitHub-light-like palette, its bright half darker: bold prompts use it, on tinted glass. */
 const lightAnsi: ITheme = {
   foreground: "#24292f",
   black: "#24292f",
@@ -37,11 +37,11 @@ const lightAnsi: ITheme = {
   brightBlack: "#57606a",
   brightRed: "#a40e26",
   brightGreen: "#1a7f37",
-  brightYellow: "#bf8700",
-  brightBlue: "#218bff",
-  brightMagenta: "#a475f9",
-  brightCyan: "#3192aa",
-  brightWhite: "#8c959f",
+  brightYellow: "#a87400",
+  brightBlue: "#1a74e0",
+  brightMagenta: "#9256ee",
+  brightCyan: "#23808f",
+  brightWhite: "#7c858f",
 };
 
 /**
