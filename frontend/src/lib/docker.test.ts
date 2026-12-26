@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DockerContainer, DockerPort } from "$bindings/hui/services/index";
-import { canOpen, cpuText, groupContainers, groupTone, localPorts, portLabel, portUrl, sections, shownPorts, statusText, targetHost, toneOf } from "./docker";
+import { canOpen, cpuText, groupContainers, groupTone, isUp, localPorts, portLabel, portUrl, sections, shownPorts, statusText, targetHost, toneOf } from "./docker";
 
 const box = (p: Partial<DockerContainer> = {}) =>
   ({
@@ -100,6 +100,15 @@ describe("statusText", () => {
     expect(statusText(box({ state: "exited", exitCode }), now)).toBe(text);
   });
 
+  it("tells a container that ran out of memory from a stopped one", () => {
+    const killed = box({ state: "exited", exitCode: 137, oomKilled: true, finishedAt: now - 120 });
+    expect(statusText(killed, now)).toBe("Out of memory 2 min ago");
+    expect(toneOf(killed)).toBe("bad");
+    expect(sections(groupContainers([killed], ""))[0].title).toBe("Needs attention");
+    // A child was killed once, and the container was stopped later.
+    expect(toneOf(box({ state: "exited", exitCode: 143, oomKilled: true }))).toBe("off");
+  });
+
   it("omits the time of an exit that never happened", () => {
     expect(statusText(box({ state: "exited", exitCode: 0, finishedAt: 0 }), now)).toBe("Finished");
   });
@@ -112,6 +121,17 @@ describe("statusText", () => {
     ["dead", "Dead"],
   ])("names a %s container", (state, text) => {
     expect(statusText(box({ state }), now)).toBe(text);
+  });
+});
+
+describe("isUp", () => {
+  it.each([["running", true], ["restarting", true], ["paused", true], ["exited", false], ["created", false], ["dead", false]])("reads %s", (state, up) => {
+    expect(isUp(box({ state }))).toBe(up);
+  });
+
+  it("lets a project be stopped whose only container keeps crashing", () => {
+    expect(groupContainers([box({ project: "p", state: "restarting" })], "")[0]).toMatchObject({ running: 0, up: true });
+    expect(groupContainers([box({ project: "p", state: "exited" })], "")[0].up).toBe(false);
   });
 });
 

@@ -10,6 +10,7 @@
   import SquareTerminal from "@lucide/svelte/icons/square-terminal";
   import Download from "@lucide/svelte/icons/download";
   import * as DropdownMenu from "$lib/components/ui/dropdown-menu";
+  import { isUp } from "$lib/docker";
   import type { Command, Target } from "./commands";
 
   let {
@@ -52,11 +53,10 @@
   <DropdownMenu.Content class="w-48" align="start" collisionPadding={8} onCloseAutoFocus={(e) => { e.preventDefault(); onclose(); }}>
     {#if target?.kind === "container"}
       {@const c = target.c}
-      {@const running = c.state === "running"}
       {@render item("Logs in a tab", ScrollText, () => onrun({ op: "logs" }))}
-      {@render item("Open shell", SquareTerminal, () => onrun({ op: "shell" }), !running || busy)}
+      {@render item("Open shell", SquareTerminal, () => onrun({ op: "shell" }), c.state !== "running" || busy)}
       <DropdownMenu.Separator />
-      {#if running}
+      {#if isUp(c)}
         {@render item("Stop", Square, () => onrun({ op: "verb", verb: "stop" }), busy)}
       {:else}
         {@render item("Start", Play, () => onrun({ op: "verb", verb: "start" }), busy)}

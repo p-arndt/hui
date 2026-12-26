@@ -12,6 +12,8 @@ export interface DockerGroup {
   /** How many run and how many there are, also of those the filter hides. */
   running: number;
   total: number;
+  /** Something of it is up (see isUp), so there is something to stop. */
+  up: boolean;
 }
 
 /** Projects by name, then the containers without one; containers by service or name. query filters. */
@@ -47,6 +49,7 @@ export function groupContainers(list: DockerContainer[], query: string): DockerG
       containers,
       running: list.filter((c) => c.project === name && c.state === "running").length,
       total: list.filter((c) => c.project === name).length,
+      up: list.some((c) => c.project === name && isUp(c)),
     };
   });
 }
@@ -67,8 +70,19 @@ function span(secs: number): string {
   return `${Math.floor(s / 86400)} d`;
 }
 
+/**
+ * Whether there is something to stop. One that keeps crashing is mostly caught between two starts, and
+ * docker does not start a paused one.
+ */
+export function isUp(c: DockerContainer): boolean {
+  return c.state === "running" || c.state === "restarting" || c.state === "paused";
+}
+
 /** What a program leaves behind that was told to stop (SIGINT, SIGKILL, SIGTERM), not one that failed. */
 const STOPPED = new Set([130, 137, 143]);
+
+/** The kernel's kill for lack of memory looks like a stop by its exit code. */
+const ranOutOfMemory = (c: DockerContainer) => c.oomKilled && c.exitCode === 137;
 
 /** "Up 3 d", "Failed (1) 4 min ago", "Stopped 2 h ago", "Restarting", "Paused", "Created"; now is the server's clock. */
 export function statusText(c: DockerContainer, now: number): string {
@@ -76,7 +90,7 @@ export function statusText(c: DockerContainer, now: number): string {
     case "running":
       return `Up ${span(now - c.startedAt)}`;
     case "exited": {
-      const what = STOPPED.has(c.exitCode) ? "Stopped" : c.exitCode === 0 ? "Finished" : `Failed (${c.exitCode})`;
+      const what = ranOutOfMemory(c) ? "Out of memory" : STOPPED.has(c.exitCode) ? "Stopped" : c.exitCode === 0 ? "Finished" : `Failed (${c.exitCode})`;
       return c.finishedAt > 0 ? `${what} ${span(now - c.finishedAt)} ago` : what;
     }
     case "paused":
@@ -108,7 +122,7 @@ export function toneOf(c: DockerContainer): Tone {
     case "dead":
       return "bad";
     case "exited":
-      return c.exitCode === 0 || STOPPED.has(c.exitCode) ? "off" : "bad";
+      return !ranOutOfMemory(c) && (c.exitCode === 0 || STOPPED.has(c.exitCode)) ? "off" : "bad";
     default:
       return "off";
   }

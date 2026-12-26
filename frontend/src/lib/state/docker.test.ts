@@ -254,7 +254,7 @@ describe("act", () => {
 });
 
 describe("opening tabs", () => {
-  const group: DockerGroup = { name: "shop", dir: "/srv/shop", configFiles: ["/srv/shop/compose.yml"], envFiles: ["/srv/shop/prod.env"], containers: [], running: 1, total: 1 };
+  const group: DockerGroup = { name: "shop", dir: "/srv/shop", configFiles: ["/srv/shop/compose.yml"], envFiles: ["/srv/shop/prod.env"], containers: [], running: 1, total: 1, up: false };
 
   it("follows logs and opens a shell in a tab", async () => {
     session.DockerCommand.mockResolvedValueOnce("docker logs -f web").mockResolvedValueOnce("docker exec -it web sh");

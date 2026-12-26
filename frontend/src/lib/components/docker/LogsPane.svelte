@@ -10,7 +10,7 @@
   import { SessionService, type DockerContainer, type DockerUsage } from "$bindings/hui/services/index";
   import { Button } from "$lib/components/ui/button";
   import { Input } from "$lib/components/ui/input";
-  import { canOpen, cpuText, portLabel, shownPorts, statusText, toneOf, type DockerGroup } from "$lib/docker";
+  import { canOpen, cpuText, isUp, portLabel, shownPorts, statusText, toneOf, type DockerGroup } from "$lib/docker";
   import type { DockerVerb } from "$lib/state/docker.svelte";
   import { settings } from "$lib/state/settings.svelte";
   import { errMsg } from "$lib/utils";
@@ -52,10 +52,10 @@
     const again = session && ended ? [{ label: "Read again", run: () => round++ }] : [];
     if (!c) return again;
     const verb = (label: string, v: DockerVerb) => ({ label, run: () => onrun({ op: "verb", verb: v }) });
-    if (!running) return [verb("Start", "start")];
+    if (!isUp(c)) return [verb("Start", "start")];
     return [
       ...again,
-      { label: "Shell", run: () => onrun({ op: "shell" }) },
+      ...(running ? [{ label: "Shell", run: () => onrun({ op: "shell" }) }] : []),
       verb("Restart", "restart"),
       verb("Stop", "stop"),
     ];

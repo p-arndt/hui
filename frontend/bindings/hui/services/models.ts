@@ -199,6 +199,11 @@ export class DockerContainer {
     "exitCode": number;
 
     /**
+     * OOMKilled says that the kernel killed a process of it for lack of memory.
+     */
+    "oomKilled": boolean;
+
+    /**
      * StartedAt and FinishedAt are Unix seconds, 0 when it never did.
      */
     "startedAt": number;
@@ -238,6 +243,9 @@ export class DockerContainer {
         if (!("exitCode" in $$source)) {
             this["exitCode"] = 0;
         }
+        if (!("oomKilled" in $$source)) {
+            this["oomKilled"] = false;
+        }
         if (!("startedAt" in $$source)) {
             this["startedAt"] = 0;
         }
@@ -270,18 +278,18 @@ export class DockerContainer {
      * Creates a new DockerContainer instance from a string or object.
      */
     static createFrom($$source: any = {}): DockerContainer {
-        const $$createField8_0 = $$createType4;
-        const $$createField12_0 = $$createType2;
+        const $$createField9_0 = $$createType4;
         const $$createField13_0 = $$createType2;
+        const $$createField14_0 = $$createType2;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("ports" in $$parsedSource) {
-            $$parsedSource["ports"] = $$createField8_0($$parsedSource["ports"]);
+            $$parsedSource["ports"] = $$createField9_0($$parsedSource["ports"]);
         }
         if ("configFiles" in $$parsedSource) {
-            $$parsedSource["configFiles"] = $$createField12_0($$parsedSource["configFiles"]);
+            $$parsedSource["configFiles"] = $$createField13_0($$parsedSource["configFiles"]);
         }
         if ("envFiles" in $$parsedSource) {
-            $$parsedSource["envFiles"] = $$createField13_0($$parsedSource["envFiles"]);
+            $$parsedSource["envFiles"] = $$createField14_0($$parsedSource["envFiles"]);
         }
         return new DockerContainer($$parsedSource as Partial<DockerContainer>);
     }

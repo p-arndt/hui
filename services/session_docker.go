@@ -50,6 +50,8 @@ type DockerContainer struct {
 	// Health is "healthy", "unhealthy", "starting" or "" without a health check.
 	Health   string `json:"health"`
 	ExitCode int    `json:"exitCode"`
+	// OOMKilled says that the kernel killed a process of it for lack of memory.
+	OOMKilled bool `json:"oomKilled"`
 	// StartedAt and FinishedAt are Unix seconds, 0 when it never did.
 	StartedAt  int64        `json:"startedAt"`
 	FinishedAt int64        `json:"finishedAt"`
@@ -141,7 +143,7 @@ printf 'state ok %s\n' "$hui_s"
 const dockerInspectTemplate = `{"id":{{json .Id}},"name":{{json .Name}},"image":{{json .Config.Image}},` +
 	`"state":{{json .State.Status}},` +
 	`"health":{{with index .State "Health"}}{{json .Status}}{{else}}""{{end}},` +
-	`"exitCode":{{json .State.ExitCode}},"startedAt":{{json .State.StartedAt}},` +
+	`"exitCode":{{json .State.ExitCode}},"oomKilled":{{json .State.OOMKilled}},"startedAt":{{json .State.StartedAt}},` +
 	`"finishedAt":{{json .State.FinishedAt}},"ports":{{json (index .NetworkSettings "Ports")}}` +
 	`{{with index .Config "Labels"}},` +
 	`"project":{{json (index . "com.docker.compose.project")}},` +
@@ -371,6 +373,7 @@ type dockerInspect struct {
 	State       string                     `json:"state"`
 	Health      string                     `json:"health"`
 	ExitCode    int                        `json:"exitCode"`
+	OOMKilled   bool                       `json:"oomKilled"`
 	StartedAt   string                     `json:"startedAt"`
 	FinishedAt  string                     `json:"finishedAt"`
 	Ports       map[string][]dockerBinding `json:"ports"`
@@ -408,6 +411,7 @@ func dockerContainerOf(in dockerInspect) DockerContainer {
 		State:       in.State,
 		Health:      in.Health,
 		ExitCode:    in.ExitCode,
+		OOMKilled:   in.OOMKilled,
 		StartedAt:   dockerUnixTime(in.StartedAt),
 		FinishedAt:  dockerUnixTime(in.FinishedAt),
 		Ports:       dockerPorts(in.Ports),

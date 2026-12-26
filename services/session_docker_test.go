@@ -162,9 +162,9 @@ func TestDockerParseContainers(t *testing.T) {
 		},
 		{
 			name: "exited with a code, no labels, no ports",
-			line: `{"id":"abc","name":"/job","image":"alpine","state":"exited","health":"","exitCode":137,"startedAt":"2026-12-01T10:00:00Z","finishedAt":"2026-12-01T10:05:00Z","ports":{},"project":"","service":"","workingDir":"","configFiles":""}`,
+			line: `{"id":"abc","name":"/job","image":"alpine","state":"exited","health":"","exitCode":137,"oomKilled":true,"startedAt":"2026-12-01T10:00:00Z","finishedAt":"2026-12-01T10:05:00Z","ports":{},"project":"","service":"","workingDir":"","configFiles":""}`,
 			want: DockerContainer{
-				ID: "abc", Name: "job", Image: "alpine", State: "exited", ExitCode: 137,
+				ID: "abc", Name: "job", Image: "alpine", State: "exited", ExitCode: 137, OOMKilled: true,
 				StartedAt: at("2026-12-01T10:00:00Z"), FinishedAt: at("2026-12-01T10:05:00Z"),
 				Ports: []DockerPort{}, ConfigFiles: []string{}, EnvFiles: []string{},
 			},

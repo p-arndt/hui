@@ -64,7 +64,7 @@
     const compose = (label: string, kind: "update" | "restart" | "stop" | "up") => ({ label, run: () => onproject({ op: "compose", kind }) });
     return [
       ...(hasFile ? [{ label: "Compose file", title: g.configFiles[0], run: () => onproject({ op: "edit" }) }, compose("Update", "update")] : []),
-      ...(g.running > 0 ? [compose("Restart all", "restart"), compose("Stop all", "stop")] : hasFile ? [compose("Start all", "up")] : []),
+      ...(g.up ? [compose("Restart all", "restart"), compose("Stop all", "stop")] : hasFile ? [compose("Start all", "up")] : []),
     ];
   });
 
