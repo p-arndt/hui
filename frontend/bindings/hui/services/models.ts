@@ -398,6 +398,39 @@ export class Host {
 }
 
 /**
+ * ImageFile is an image read for preview. Mime is empty, and Data with it, when the file is not
+ * an image a webview knows.
+ */
+export class ImageFile {
+    "mime": string;
+    "data": string;
+
+    /** Creates a new ImageFile instance. */
+    constructor($$source: Partial<ImageFile> = {}) {
+        if (!("mime" in $$source)) {
+            this["mime"] = "";
+        }
+        if (!("data" in $$source)) {
+            this["data"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ImageFile instance from a string or object.
+     */
+    static createFrom($$source: any = {}): ImageFile {
+        const $$createField1_0 = $Create.ByteSlice;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("data" in $$parsedSource) {
+            $$parsedSource["data"] = $$createField1_0($$parsedSource["data"]);
+        }
+        return new ImageFile($$parsedSource as Partial<ImageFile>);
+    }
+}
+
+/**
  * KeybindingsFile is the file as it stands; Exists is false before anything was written.
  */
 export class KeybindingsFile {
@@ -673,6 +706,31 @@ export class ShellExit {
     static createFrom($$source: any = {}): ShellExit {
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         return new ShellExit($$parsedSource as Partial<ShellExit>);
+    }
+}
+
+/**
+ * SudoSave says how a save with sudo went. Kind is "ok", "password" when sudo needs one, or "wrong"
+ * when it refused the one it got. Nothing was written unless it is "ok".
+ */
+export class SudoSave {
+    "kind": string;
+
+    /** Creates a new SudoSave instance. */
+    constructor($$source: Partial<SudoSave> = {}) {
+        if (!("kind" in $$source)) {
+            this["kind"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new SudoSave instance from a string or object.
+     */
+    static createFrom($$source: any = {}): SudoSave {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new SudoSave($$parsedSource as Partial<SudoSave>);
     }
 }
 

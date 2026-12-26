@@ -8,6 +8,7 @@ import (
 	"net"
 	"strconv"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -26,6 +27,8 @@ type testSSH struct {
 	// which also makes remoteHasTar report false, so transfers take the SFTP path.
 	// Set it before connecting.
 	Exec func(cmd string, stdin io.Reader, stdout, stderr io.Writer) uint32
+	// DenyWrites makes SFTP refuse to open files for writing, as for a file of another user.
+	DenyWrites atomic.Bool
 
 	ln    net.Listener
 	mu    sync.Mutex
@@ -66,6 +69,7 @@ func newTestSSH(t *testing.T, alias string) *testSSH {
 		ln:   ln,
 	}
 	fs := sftp.InMemHandler()
+	fs.FilePut = denyWriter{fs.FilePut, &srv.DenyWrites}
 	go func() {
 		for {
 			nc, err := ln.Accept()
@@ -77,6 +81,18 @@ func newTestSSH(t *testing.T, alias string) *testSSH {
 	}()
 	t.Cleanup(srv.Close)
 	return srv
+}
+
+type denyWriter struct {
+	sftp.FileWriter
+	deny *atomic.Bool
+}
+
+func (w denyWriter) Filewrite(r *sftp.Request) (io.WriterAt, error) {
+	if w.deny.Load() {
+		return nil, sftp.ErrSSHFxPermissionDenied
+	}
+	return w.FileWriter.Filewrite(r)
 }
 
 // Close stops accepting and drops every live connection.

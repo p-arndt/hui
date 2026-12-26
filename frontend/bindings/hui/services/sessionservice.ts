@@ -175,6 +175,16 @@ export function PickUploadFolder(remoteDir: string): $CancellablePromise<string>
 }
 
 /**
+ * ReadImage returns a remote image of at most 20 MiB for preview. What counts is the content, not
+ * the file name. An SVG is a document that can carry scripts: show it through an <img> only.
+ */
+export function ReadImage(alias: string, path: string): $CancellablePromise<$models.ImageFile> {
+    return $Call.ByID(3820937624, alias, path).then(($result: any) => {
+        return $$createType4($result);
+    });
+}
+
+/**
  * ReadTail returns the last 512 KiB of a remote file as text, for previewing a file too large
  * for ReadText (typically a log). The cut lands after the first line break, so the text starts
  * on a whole line; a tail that is one single line (its only break at the very end) is kept
@@ -182,7 +192,7 @@ export function PickUploadFolder(remoteDir: string): $CancellablePromise<string>
  */
 export function ReadTail(alias: string, path: string): $CancellablePromise<$models.TailText> {
     return $Call.ByID(424816601, alias, path).then(($result: any) => {
-        return $$createType4($result);
+        return $$createType5($result);
     });
 }
 
@@ -237,7 +247,7 @@ export function StartTunnel(alias: string, id: number): $CancellablePromise<void
  */
 export function Status(): $CancellablePromise<{ [_ in string]?: $models.ConnStatus }> {
     return $Call.ByID(3329755657).then(($result: any) => {
-        return $$createType5($result);
+        return $$createType6($result);
     });
 }
 
@@ -253,7 +263,7 @@ export function StopTunnel(alias: string, id: number): $CancellablePromise<void>
  */
 export function Tunnels(alias: string): $CancellablePromise<$models.TunnelInfo[]> {
     return $Call.ByID(2840400646, alias).then(($result: any) => {
-        return $$createType7($result);
+        return $$createType8($result);
     });
 }
 
@@ -281,12 +291,25 @@ export function WriteText(alias: string, path: string, content: string): $Cancel
     return $Call.ByID(3166858953, alias, path, content);
 }
 
+/**
+ * WriteTextSudo saves content like WriteText, but as root through sudo on the server. Without a
+ * password it saves only if sudo asks for none. The password goes to sudo's stdin and nowhere
+ * else, and only once sudo asks for it.
+ */
+export function WriteTextSudo(alias: string, target: string, content: string, password: string): $CancellablePromise<$models.SudoSave> {
+    return $Call.ByID(2311339824, alias, target, content, password).then(($result: any) => {
+        return $$createType9($result);
+    });
+}
+
 // Private type creation functions
 const $$createType0 = $models.ConnectResult.createFrom;
 const $$createType1 = $Create.Array($Create.Any);
 const $$createType2 = $models.FileEntry.createFrom;
 const $$createType3 = $Create.Array($$createType2);
-const $$createType4 = $models.TailText.createFrom;
-const $$createType5 = $Create.Map($Create.Any, $Create.Any);
-const $$createType6 = $models.TunnelInfo.createFrom;
-const $$createType7 = $Create.Array($$createType6);
+const $$createType4 = $models.ImageFile.createFrom;
+const $$createType5 = $models.TailText.createFrom;
+const $$createType6 = $Create.Map($Create.Any, $Create.Any);
+const $$createType7 = $models.TunnelInfo.createFrom;
+const $$createType8 = $Create.Array($$createType7);
+const $$createType9 = $models.SudoSave.createFrom;

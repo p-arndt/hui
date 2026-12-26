@@ -1,7 +1,7 @@
 <script lang="ts">
   // A VS Code style explorer for one host: the tree on the left, the selected file in an
   // editor on the right. State and file operations live in Explorer and OpenFile.
-  import { untrack } from "svelte";
+  import { onDestroy, untrack } from "svelte";
   import * as Dialog from "$lib/components/ui/dialog";
   import * as Resizable from "$lib/components/ui/resizable";
   import { Button } from "$lib/components/ui/button";
@@ -15,6 +15,7 @@
   import FilePreview from "./FilePreview.svelte";
   import FileTree from "./FileTree.svelte";
   import FolderSummary from "./FolderSummary.svelte";
+  import SudoDialog from "./SudoDialog.svelte";
   import { Explorer } from "./explorer.svelte";
   import { parentPath, type TreeNode } from "./format";
   import { OpenFile } from "./open-file.svelte";
@@ -31,6 +32,9 @@
     onroot: (path) => ws.setPath(tab.id, path),
     onselect: (node) => file.follow(node),
   });
+
+  // Releases the picture on show.
+  onDestroy(() => file.close());
 
   let hostEl = $state<HTMLDivElement | null>(null);
   let tree = $state<ReturnType<typeof FileTree> | null>(null);
@@ -72,13 +76,13 @@
   }
 
   // With auto save on, moving to another file saves this one instead of asking
-  // (pre, so the unsaved-changes dialog never flashes).
+  // (pre, so the unsaved-changes dialog never flashes). A file it may not write needs the user.
   $effect.pre(() => {
-    if (file.pending && settings.autoSave) void resolvePending("save");
+    if (file.pending && settings.autoSave && !file.denied) void resolvePending("autosave");
   });
 
-  async function resolvePending(action: "save" | "discard" | "cancel"): Promise<void> {
-    const path = await file.resolvePending(action, () => preview?.save() ?? Promise.resolve());
+  async function resolvePending(action: "save" | "autosave" | "discard" | "cancel"): Promise<void> {
+    const path = await file.resolvePending(action, (quiet) => preview?.save(quiet) ?? Promise.resolve());
     if (path) explorer.select(path);
   }
 
@@ -114,11 +118,14 @@
           {node}
           text={file.text}
           error={file.error}
+          image={file.image}
+          source={file.source}
           loading={file.loading}
           saving={file.saving}
           truncated={file.truncated}
           following={file.following}
           onsave={file.save}
+          onsource={(on, text) => file.showSource(on, text)}
           oncopy={() => explorer.copyPath(node.path)}
           ondownload={() => void explorer.download(node)}
           onopenremote={() => void ws.openEditor(alias, node.path)}
@@ -158,6 +165,8 @@
     </Dialog.Footer>
   </Dialog.Content>
 </Dialog.Root>
+
+<SudoDialog sudo={file.sudo} {alias} onclosed={() => preview?.focus()} />
 
 <ConflictDialog conflict={explorer.conflict} onchoose={(c) => explorer.conflict?.resolve(c)} />
 

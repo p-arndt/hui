@@ -3,7 +3,9 @@
 import { toast } from "svelte-sonner";
 import { SessionService } from "$bindings/hui/services";
 import { errMsg } from "$lib/utils";
-import type { TreeNode } from "./format";
+import { fileKind, type TreeNode } from "./format";
+import { fromBase64, SVG, svgSource, type ShownImage } from "./image";
+import { isDenied, SudoCancelled, SudoSave } from "./sudo-save.svelte";
 
 /** Small debounce so arrowing through a folder doesn't fetch every file. */
 const LOAD_DELAY_MS = 120;
@@ -12,6 +14,10 @@ export class OpenFile {
   node = $state<TreeNode | null>(null);
   text = $state<string | null>(null);
   error = $state<string | null>(null);
+  /** The file as a picture. An SVG has its text as well, for the source view. */
+  image = $state<ShownImage | null>(null);
+  /** Shows an SVG's text instead of the picture. */
+  source = $state(false);
   loading = $state(false);
   dirty = $state(false);
   saving = $state(false);
@@ -21,6 +27,10 @@ export class OpenFile {
   following = $state(false);
   /** A file the user moved to while this one had unsaved edits. */
   pending = $state<TreeNode | null>(null);
+  /** The login may not write this file, as the last save has shown. Auto save then leaves it alone. */
+  denied = $state(false);
+  /** The question whether to save with sudo. */
+  readonly sudo: SudoSave;
   /** Follow `pending` once the unsaved-changes question is answered (Follow from the menu). */
   private followPending = false;
 
@@ -29,7 +39,9 @@ export class OpenFile {
   constructor(
     private readonly alias: string,
     private readonly hooks: { onsaved: (node: TreeNode) => void },
-  ) {}
+  ) {
+    this.sudo = new SudoSave(alias);
+  }
 
   /** Called whenever the tree's selection moves. */
   follow(node: TreeNode | null): void {
@@ -61,6 +73,19 @@ export class OpenFile {
   close(): void {
     this.seq++;
     this.node = null;
+    this.showImage(null);
+  }
+
+  /** Swaps the shown picture and releases the one before. */
+  private showImage(blob: Blob | null): void {
+    if (this.image) URL.revokeObjectURL(this.image.url);
+    this.image = blob && { url: URL.createObjectURL(blob), mime: blob.type, size: blob.size };
+  }
+
+  /** Switches an SVG between picture and source. text is the editor's current text, saved or not. */
+  showSource(on: boolean, text: string): void {
+    if (!on) this.showImage(new Blob([text], { type: SVG }));
+    this.source = on;
   }
 
   load(node: TreeNode): void {
@@ -69,12 +94,18 @@ export class OpenFile {
     this.node = node;
     this.text = null;
     this.error = null;
+    this.showImage(null);
+    this.source = false;
     this.truncated = false;
+    this.denied = false;
     this.following = false;
     this.loading = true;
     setTimeout(async () => {
       if (seq !== this.seq) return;
+      // The name only decides what is tried first; the content decides what is shown.
+      const named = fileKind(node.name, false) === "image";
       try {
+        if (named && (await this.loadImage(seq, node))) return;
         const text = await SessionService.ReadText(this.alias, node.path);
         if (seq === this.seq) this.text = text;
       } catch (e) {
@@ -88,9 +119,16 @@ export class OpenFile {
           if (tail.truncated) {
             this.text = tail.text;
             this.truncated = true;
-          } else this.error = errMsg(e);
+            return;
+          }
         } catch {
-          if (seq === this.seq) this.error = errMsg(e);
+          if (seq !== this.seq) return;
+        }
+        try {
+          if (!named && (await this.loadImage(seq, node))) return;
+          this.error = errMsg(e);
+        } catch (imageError) {
+          if (seq === this.seq) this.error = errMsg(imageError);
         }
       } finally {
         if (seq === this.seq) this.loading = false;
@@ -98,17 +136,47 @@ export class OpenFile {
     }, LOAD_DELAY_MS);
   }
 
-  /** Writes text to the server; rejects (after a toast) when that failed. quiet skips the success toast (auto save). */
+  /** Shows node as a picture. False when it is none; true also when another file has taken over. */
+  private async loadImage(seq: number, node: TreeNode): Promise<boolean> {
+    const { mime, data } = await SessionService.ReadImage(this.alias, node.path);
+    if (seq !== this.seq) return true;
+    if (!mime) return false;
+    const bytes = fromBase64(data);
+    this.showImage(new Blob([bytes], { type: mime }));
+    if (mime === SVG) this.text = svgSource(bytes);
+    return true;
+  }
+
+  /**
+   * Writes text to the server; rejects when that failed, after a toast. If the login may not write
+   * the file, it offers sudo and settles with the answer. quiet is for auto save: no success toast,
+   * and no question the user did not cause.
+   */
   save = async (text: string, quiet = false): Promise<void> => {
     const node = this.node;
     if (!node) return;
+    if (quiet && this.denied) throw new Error("permission denied");
     this.saving = true;
     try {
-      await SessionService.WriteText(this.alias, node.path, text);
-      if (!quiet) toast.success(`Saved ${node.name}`);
+      let how = "";
+      try {
+        await SessionService.WriteText(this.alias, node.path, text);
+        this.denied = false;
+      } catch (e) {
+        if (!isDenied(e)) throw e;
+        this.denied = true;
+        if (quiet) throw e;
+        await this.sudo.ask(node.path, text);
+        how = " with sudo";
+      }
+      if (!quiet) toast.success(`Saved ${node.name}${how}`);
       this.hooks.onsaved(node);
     } catch (e) {
-      toast.error(`Could not save ${node.name}`, { description: errMsg(e) });
+      if (!(e instanceof SudoCancelled)) {
+        toast.error(`Could not save ${node.name}`, {
+          description: quiet && isDenied(e) ? "You may not write this file. Save it yourself to use sudo." : errMsg(e),
+        });
+      }
       throw e;
     } finally {
       this.saving = false;
@@ -117,9 +185,13 @@ export class OpenFile {
 
   /**
    * Answers the unsaved-changes question. `saveEditor` saves through the editor (which holds
-   * the current text). Returns the path the tree should select afterwards.
+   * the current text). "autosave" is auto save answering for the user; where it may not write, the
+   * question goes to the user after all. Returns the path the tree should select afterwards.
    */
-  async resolvePending(action: "save" | "discard" | "cancel", saveEditor: () => Promise<void>): Promise<string | null> {
+  async resolvePending(
+    action: "save" | "autosave" | "discard" | "cancel",
+    saveEditor: (quiet: boolean) => Promise<void>,
+  ): Promise<string | null> {
     const next = this.pending;
     const follow = this.followPending;
     this.pending = null;
@@ -127,10 +199,14 @@ export class OpenFile {
     if (!next) return null;
     const stay = this.node?.path ?? null;
     if (action === "cancel") return stay;
-    if (action === "save") {
+    if (action === "save" || action === "autosave") {
       try {
-        await saveEditor();
+        await saveEditor(action === "autosave");
       } catch {
+        if (action === "autosave" && this.denied) {
+          this.pending = next;
+          this.followPending = follow;
+        }
         return stay;
       }
     }
