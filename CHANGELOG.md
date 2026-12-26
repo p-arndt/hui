@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.12.2 - 2026-12-26
+
+### Added
+
+- Install hui on Windows with one PowerShell command: `irm https://raw.githubusercontent.com/p-arndt/hui/main/install.ps1 | iex` puts it into your user folder, the Start menu and your PATH, without admin rights.
+
 ## 0.12.1 - 2026-12-26
 
 ### Changed
