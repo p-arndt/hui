@@ -127,6 +127,7 @@ html[data-os2][data-see-through] body {
 	--muted-foreground: #c8c8f0;
 	--color-muted: #c8c8f0;
 	--color-hover: rgb(255 255 255 / 0.18);
+	--color-bad: #ffa0a0;
 }
 [data-os2] .app-root > header .font-semibold {
 	font-weight: 700;
