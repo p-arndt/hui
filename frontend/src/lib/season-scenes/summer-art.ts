@@ -116,28 +116,32 @@ export function linear(g: G, x0: number, y0: number, x1: number, y1: number, ...
 export const rounded = (g: G, half: number, color: string, dark: boolean): CanvasGradient =>
 	linear(g, -half, 0, half, 0, mix(tone(color, dark), "#2a1838", 0.32), tone(color, dark), mix(tone(color, dark), "#fff4d6", 0.38));
 
-const glows = new WeakMap<G, Map<string, CanvasGradient>>();
+const GLOW_SIZE = 128;
+const glows = new Map<string, HTMLCanvasElement>();
 
-/** A soft round light. Its gradient lives in unit space, so one per colour serves every size. */
+function glowOf(color: string): HTMLCanvasElement {
+	const canvas = document.createElement("canvas");
+	canvas.width = canvas.height = GLOW_SIZE;
+	const g = canvas.getContext("2d");
+	if (!g) return canvas;
+	const [cr, cg, cb] = channels(color);
+	const half = GLOW_SIZE / 2;
+	const fill = g.createRadialGradient(half, half, 0, half, half, half);
+	for (const [at, a] of [[0, 1], [0.25, 0.55], [0.55, 0.18], [1, 0]]) fill.addColorStop(at, `rgba(${cr},${cg},${cb},${a})`);
+	g.fillStyle = fill;
+	g.fillRect(0, 0, GLOW_SIZE, GLOW_SIZE);
+	return canvas;
+}
+
+/** A soft round light, one picture per colour: a gradient over a large area is dear to fill every frame. */
 export function glow(g: G, x: number, y: number, r: number, color: string, alpha: number): void {
 	if (alpha <= 0.004 || r <= 0) return;
-	let known = glows.get(g);
-	if (!known) glows.set(g, (known = new Map()));
-	let fill = known.get(color);
-	if (!fill) {
-		const [cr, cg, cb] = channels(color);
-		fill = g.createRadialGradient(0, 0, 0, 0, 0, 1);
-		for (const [at, a] of [[0, 1], [0.25, 0.55], [0.55, 0.18], [1, 0]]) fill.addColorStop(at, `rgba(${cr},${cg},${cb},${a})`);
-		known.set(color, fill);
-	}
+	let picture = glows.get(color);
+	if (!picture) glows.set(color, (picture = glowOf(color)));
 	const before = g.globalAlpha;
-	g.save();
-	g.translate(x, y);
-	g.scale(r, r);
 	g.globalAlpha = before * Math.min(1, alpha);
-	g.fillStyle = fill;
-	g.fillRect(-1, -1, 2, 2);
-	g.restore();
+	g.drawImage(picture, x - r, y - r, r * 2, r * 2);
+	g.globalAlpha = before;
 }
 
 export function oval(g: G, x: number, y: number, rx: number, ry = rx, turn = 0): void {

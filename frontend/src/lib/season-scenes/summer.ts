@@ -9,8 +9,10 @@ import { Campfire } from "./summer-camp";
 import { Castle, buildable } from "./summer-castle";
 import { Crab } from "./summer-crab";
 import { Palm } from "./summer-plants";
+import { Plate } from "./summer-plate";
 import { Parasol } from "./summer-props";
 import { Fireworks, Rocket } from "./summer-rocket";
+import { SAND_CEILING } from "./summer-shore";
 import { drawBits, drawDune, drawFarSea, drawSand, drawWater, groundShadow } from "./summer-shore-art";
 import { Orb } from "./summer-sky";
 import { Ball, Boat, Coconut, Driftwood } from "./summer-things";
@@ -41,6 +43,9 @@ const GRAIN = 2.6;
 const HAND = 11;
 const MOST_CASTLES = 4;
 const MOST_COCONUTS = 4;
+const PALM_FRAMES = 3;
+/** The palm's top on the highest heap of sand there can be. */
+const PALM_REACH = SAND_CEILING + 84;
 
 /** A press on bare sand: rest to build, move to dig, lift to carry a handful away. */
 interface Digging {
@@ -68,6 +73,11 @@ export class Summer implements Scene {
 	private coconuts: Coconut[] = [];
 	private wood: Driftwood[] = [];
 	private digging: Digging | null = null;
+	private behind = new Plate();
+	private beach = new Plate();
+	private swayed = 0;
+	/** The shore as it is in the beach's picture. */
+	private painted = { sand: new Float32Array(0), wet: new Float32Array(0) };
 	/** Grains on their way down that will lie where they land. */
 	private pour = new Bits({ gravity: 640, drag: 0.4, max: 150 });
 	private hovered: Toy | null = null;
@@ -374,12 +384,11 @@ export class Summer implements Scene {
 		this.orb.draw(g);
 		for (const layer of [0, 1, 2] as const) drawFarSea(g, world, layer);
 		this.orb.drawLight(g, "far");
-		drawDune(g, world);
-		if (this.palm) this.palm.draw(g);
+		this.drawBehind(g);
 		this.rocket?.state === "ready" && this.rocket.draw(g);
 		for (const c of this.castles) c.draw(g);
 		this.parasol.draw(g);
-		drawSand(g, world);
+		this.drawBeach(g);
 		groundShadow(g, world, this.parasol.x, 10, 0.4);
 		for (const c of this.castles) groundShadow(g, world, c.x, c.half + 3, 0.16);
 
@@ -397,6 +406,24 @@ export class Summer implements Scene {
 		drawBits(g, world);
 		this.fireworks.draw(g);
 		g.restore();
+	}
+	/** The dune and the palm, whose leaves sway so slowly that every third frame is enough. */
+	private drawBehind(g: G): void {
+		const { world, palm } = this;
+		const stale = !!palm && (palm.lively || ++this.swayed % PALM_FRAMES === 0);
+		const box = { x: -2, y: -PALM_REACH, w: world.shore.edge + 10, h: PALM_REACH };
+		this.behind.draw(g, box, `${world.dark} ${!!palm}`, stale, (own) => {
+			drawDune(own, world);
+			palm?.draw(own);
+		});
+	}
+	private drawBeach(g: G): void {
+		const { world, painted } = this;
+		const { sand, wet } = world.shore;
+		const stale = painted.sand.length !== sand.length || sand.some((v, i) => Math.abs(v - painted.sand[i]) > 0.06) || wet.some((v, i) => Math.abs(v - painted.wet[i]) > 0.06);
+		if (stale) this.painted = { sand: sand.slice(), wet: wet.slice() };
+		const top = SAND_CEILING + 4;
+		this.beach.draw(g, { x: -2, y: -top, w: world.w + 4, h: top }, `${world.dark}`, stale, (own) => drawSand(own, world));
 	}
 	/** Loose things in the water are seen through it, the others stand in front. */
 	private *afloat(wet: boolean): Generator<Thing & Toy> {

@@ -35,6 +35,10 @@ export class Palm implements Toy {
 		private drop: (nut: Coconut) => void,
 	) {}
 
+	/** Swings fast enough to need every frame. */
+	get lively(): boolean {
+		return !!this.pulled || Math.abs(this.bend.v) > 8 || this.entrance.size !== 1;
+	}
 	private get crown(): Point {
 		const b = this.bend.x;
 		return { x: this.x + 11 + b, y: this.world.groundY(this.x) + 3 - TRUNK + Math.abs(b) * 0.16 };
