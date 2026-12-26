@@ -92,13 +92,26 @@ a tmux pane and hui on the desktop.
 
 ## 📦 Install
 
-**Windows:** download `hui_<version>_windows_amd64.zip` from the
-[latest release](https://github.com/p-arndt/hui/releases/latest), unpack `hui.exe` somewhere
-in your user folder (for example `%LOCALAPPDATA%\Programs\hui`) and start it. hui updates
-itself: it checks for a new release at start and every few hours, and **Check for updates**
-in the command palette or in Settings asks right away. An update replaces `hui.exe` in place
-and restarts hui, so keep it somewhere you can write without admin rights. **What's new**, in the
-palette and under Settings → About, lists the changes of every version.
+**Windows** (64-bit), in PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/p-arndt/hui/main/install.ps1 | iex
+```
+
+The script downloads `hui_<version>_windows_amd64.zip` from the latest release, checks it
+against the release checksums, puts `hui.exe` into `%LOCALAPPDATA%\Programs\hui`, adds hui to
+the Start menu and your `PATH`, and starts it. No admin rights needed. To remove hui, delete that
+folder and the Start menu entry.
+
+By hand: unpack the zip from the
+[latest release](https://github.com/p-arndt/hui/releases/latest) somewhere in your user folder and
+start `hui.exe`. Keep it somewhere you can write without admin rights, because updates replace it
+in place.
+
+hui updates itself: it checks for a new release at start and every few hours, and **Check for
+updates** in the command palette or in Settings asks right away. An update replaces `hui.exe` and
+restarts hui. **What's new**, in the palette and under Settings → About, lists the changes of
+every version.
 
 **macOS** (Apple silicon, macOS 13 or newer):
 
@@ -147,8 +160,8 @@ line tools.
 
 > [!TIP]
 > **Antivirus.** hui opens no local shell or pseudo-terminal: the terminal lives on the server,
-> requested over SSH like PuTTY does. An unsigned binary may still get a SmartScreen
-> warning the first time. That's about reputation, not a detection.
+> requested over SSH like PuTTY does. An unsigned binary downloaded in a
+> browser may still get a SmartScreen warning the first time. That's about reputation, not a detection.
 
 ## 🚀 Quick start
 

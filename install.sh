@@ -26,7 +26,7 @@ Linux)
 	platform=linux_amd64
 	;;
 *)
-	echo "install.sh is for macOS and Linux. On Windows, download the zip from https://github.com/$repo/releases/latest" >&2
+	echo "install.sh is for macOS and Linux. On Windows, run in PowerShell: irm https://raw.githubusercontent.com/$repo/main/install.ps1 | iex" >&2
 	exit 1
 	;;
 esac
