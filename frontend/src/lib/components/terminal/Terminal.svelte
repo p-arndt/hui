@@ -16,6 +16,7 @@
   import ConfirmDialog from "$lib/components/common/ConfirmDialog.svelte";
   import { terminalTheme, terminalFrame, terminalThemeFor } from "./theme";
   import { offerSearch } from "$lib/state/terminal-search.svelte";
+  import { openTerminal } from "./open-terminal";
   import { PaneSearch } from "./pane-search.svelte";
   import { searchColors } from "./search";
   import TerminalSearch from "./TerminalSearch.svelte";
@@ -83,7 +84,7 @@
     const f = new FitAddon();
     t.loadAddon(f);
     t.loadAddon(new WebLinksAddon((_e, uri) => Browser.OpenURL(uri)));
-    t.open(container);
+    openTerminal(t, container);
     term = t;
     const finder = new PaneSearch(t);
     search = finder;

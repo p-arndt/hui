@@ -8,6 +8,7 @@
   import { settings } from "$lib/state/settings.svelte";
   import { appearance } from "$lib/state/appearance.svelte";
   import { terminalImage } from "$lib/state/terminal-image.svelte";
+  import { openTerminal } from "$lib/components/terminal/open-terminal";
   import { terminalThemeFor } from "$lib/components/terminal/theme";
 
   // Same stack and image sizing as Terminal.svelte (not exported there): keep the two in step.
@@ -51,7 +52,7 @@
     });
     const fit = new FitAddon();
     t.loadAddon(fit);
-    t.open(container);
+    openTerminal(t, container);
     // Keep it out of the tab order: nothing here should take the keyboard.
     t.textarea?.setAttribute("tabindex", "-1");
     term = t;
