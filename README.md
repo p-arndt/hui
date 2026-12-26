@@ -92,76 +92,42 @@ a tmux pane and hui on the desktop.
 
 ## 📦 Install
 
-**Windows** (64-bit), in PowerShell:
+**Windows** (64-bit, PowerShell)
 
 ```powershell
 irm https://raw.githubusercontent.com/p-arndt/hui/main/install.ps1 | iex
 ```
 
-The script downloads `hui_<version>_windows_amd64.zip` from the latest release, checks it
-against the release checksums, puts `hui.exe` into `%LOCALAPPDATA%\Programs\hui`, adds hui to
-the Start menu and your `PATH`, and starts it. No admin rights needed. To remove hui, delete that
-folder and the Start menu entry.
-
-By hand: unpack the zip from the
-[latest release](https://github.com/p-arndt/hui/releases/latest) somewhere in your user folder and
-start `hui.exe`. Keep it somewhere you can write without admin rights, because updates replace it
-in place.
-
-hui updates itself: it checks for a new release at start and every few hours, and **Check for
-updates** in the command palette or in Settings asks right away. An update replaces `hui.exe` and
-restarts hui. **What's new**, in the palette and under Settings → About, lists the changes of
-every version.
-
-**macOS** (Apple silicon, macOS 13 or newer):
+**macOS** (Apple silicon, macOS 13 or newer)
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/p-arndt/hui/main/install.sh | sh
 ```
 
-The script downloads `hui_<version>_darwin_arm64.tar.gz` from the latest release, checks it
-against the release checksums, puts `hui.app` into `/Applications` (`~/Applications` without
-admin rights) and starts it. Updates work as on Windows: the updater replaces the binary
-inside `hui.app`.
-
-> [!NOTE]
-> hui is not notarized by Apple. Installed through the script it starts normally. Unpacked
-> from a browser download, macOS refuses it the first time; allow it under **System Settings
-> → Privacy & Security → Open Anyway**, or run `xattr -dr com.apple.quarantine hui.app`.
-
-**Linux** (x86-64, Ubuntu 24.04, Debian 13 or newer, or another distribution with
-WebKitGTK 6.0):
+**Linux** (x86-64, Ubuntu 24.04, Debian 13 or newer)
 
 ```bash
 sudo apt install libgtk-4-1 libwebkitgtk-6.0-4   # Fedora: gtk4 webkitgtk6.0, Arch: gtk4 webkitgtk-6.0
 curl -fsSL https://raw.githubusercontent.com/p-arndt/hui/main/install.sh | sh
 ```
 
-The same script puts the binary into `~/.local/bin` and hui into the application menu.
-Updates replace that binary in place.
+After that, hui keeps itself up to date. Anything else: [build it from source](#build-from-source).
 
-Other platforms, or the latest source, build it yourself. You need **Go**, **pnpm**,
-[**just**](https://github.com/casey/just) and the **Wails 3 CLI**:
+<details>
+<summary>Install by hand, or uninstall</summary>
 
-```bash
-go install github.com/wailsapp/wails/v3/cmd/wails3@latest
-winget install Casey.Just      # or: brew install just
-```
+Download the archive for your system from the
+[latest release](https://github.com/p-arndt/hui/releases/latest) and unpack it somewhere you can
+write without admin rights, because updates replace the binary in place.
 
-```bash
-git clone https://github.com/p-arndt/hui && cd hui
-just build                     # -> bin/hui.exe (Windows), bin/hui elsewhere
-just install                   # macOS: build hui.app and copy it to /Applications
-```
+- **Windows** may show a SmartScreen warning the first time, because `hui.exe` is unsigned.
+- **macOS** blocks the first start, because hui is not notarized. Allow it under **System Settings →
+  Privacy & Security → Open Anyway**, or run `xattr -dr com.apple.quarantine hui.app`.
 
-On Windows the WebView2 runtime is already part of the system. On Linux, building
-needs `libgtk-4-dev` and `libwebkitgtk-6.0-dev`; macOS needs the Xcode command
-line tools.
+To uninstall on Windows, delete `%LOCALAPPDATA%\Programs\hui` and the Start menu entry; on macOS,
+delete `hui.app` from `/Applications` or `~/Applications`.
 
-> [!TIP]
-> **Antivirus.** hui opens no local shell or pseudo-terminal: the terminal lives on the server,
-> requested over SSH like PuTTY does. An unsigned binary downloaded in a
-> browser may still get a SmartScreen warning the first time. That's about reputation, not a detection.
+</details>
 
 ## 🚀 Quick start
 
@@ -323,6 +289,18 @@ just          # every recipe
 | `frontend/` | Svelte 5 + Tailwind v4 + shadcn-svelte. `src/lib/state/` holds the workspace store, `src/lib/keys.svelte.ts` the keyboard grammar |
 | `internal/`, `tools/` | build info and release config; the release helpers `checksums`, `sign`, `wininfo` |
 | `build/` | Wails packaging: icons, manifests, `config.yml` (whose dev commands call back into `just`) |
+
+### Build from source
+
+You need Go, pnpm, [just](https://github.com/casey/just) and the Wails 3 CLI
+(`go install github.com/wailsapp/wails/v3/cmd/wails3@latest`). Linux also needs `libgtk-4-dev` and
+`libwebkitgtk-6.0-dev`, macOS the Xcode command line tools.
+
+```bash
+git clone https://github.com/p-arndt/hui && cd hui
+just build      # -> bin/hui.exe (Windows), bin/hui elsewhere
+just install    # macOS: build hui.app and copy it to /Applications
+```
 
 ### Releases
 
