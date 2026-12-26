@@ -186,6 +186,7 @@ rewrites the file without them when you change a binding there.
 | *not set* | pick a host from any app, see [below](#from-outside-the-window) |
 | `Ctrl+Shift+T` · `Ctrl+Shift+W` | new shell on this host · close the tab |
 | `Ctrl+Shift+F` | the files tab, at the shell's directory |
+| `Ctrl+Shift+S` | find in the terminal and its scrollback, see [below](#in-a-terminal) |
 | `Ctrl+Shift+R` | reconnect a dropped host |
 | `Ctrl+Shift+B` | hide / show the sidebar |
 | `Ctrl+Tab` · `Alt+1…9` | next tab · tab *n* |
@@ -233,6 +234,7 @@ stays vim's jump back.
 | `Tab` | the tab you were on before (press again to come back) |
 | `t` | this host's tunnels |
 | `r` · `d` | reconnect · disconnect |
+| `/` | find in the terminal |
 | `b` · `p` · `,` | sidebar · palette · settings |
 | `?` | every key |
 
@@ -243,6 +245,7 @@ stays vim's jump back.
 | `Esc` `Esc` | the host list. The first `Esc` still reaches the shell, so vim loses nothing |
 | `Ctrl+C` | copy the selection (`^C` when nothing is selected) |
 | `Ctrl+V` · right-click | paste (right-click copies when something is selected) |
+| `Ctrl+Shift+S` | find: `Enter` next match · `Shift+Enter` previous · `Esc` close. Starts with the selected text, if any |
 
 ### In lists: hosts, the file tree
 
@@ -261,7 +264,7 @@ The arrow keys always work. `j` `k` `l` `h`, `gg` `G` and `Ctrl+D` `Ctrl+U` need
 | `F2` · `Del` | | rename · delete |
 
 The status bar always shows where your keys go: `Hosts`, `Files`, `Editor`, `Terminal`,
-`Palette`, or `Leader` while it waits.
+`Search`, `Palette`, or `Leader` while it waits.
 
 ## ⚙️ Settings
 

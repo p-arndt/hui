@@ -7,6 +7,7 @@ import { ConnStatus, DesktopService } from "$bindings/hui/services/index";
 import { ws } from "$lib/state/workspace.svelte";
 import { tunnels } from "$lib/state/tunnels.svelte";
 import { settings } from "$lib/state/settings.svelte";
+import { activeSearch } from "$lib/state/terminal-search.svelte";
 import { chordKeyFromEvent, comboFromEvent, formatCombo } from "$lib/combo";
 import { PICKER_ID } from "$lib/keybindings-file";
 
@@ -69,7 +70,7 @@ export const LEADER_ID = "leader";
 export const LEADER_DEFAULT = ["ctrl+o"];
 
 /** Where keystrokes go right now, for the status bar. */
-export type Zone = "hosts" | "files" | "editor" | "terminal" | "palette" | null;
+export type Zone = "hosts" | "files" | "editor" | "terminal" | "search" | "palette" | null;
 
 function zoneOf(el: Element | null): Zone {
   if (!el || el === document.body) return null;
@@ -78,6 +79,7 @@ function zoneOf(el: Element | null): Zone {
   if (el.closest(".cm-editor")) return "editor";
   if (el.closest("[role='tree']")) return "files";
   if (el.closest(".xterm")) return "terminal";
+  if (el.closest("[data-terminal-search]")) return "search";
   return null;
 }
 
@@ -136,6 +138,15 @@ class Keys {
       // From a shell, the browser opens at the directory the shell is standing in.
       run: needHost((a) => void ws.openFiles(a, ws.active?.kind === "shell" ? ws.active.cwd : undefined)),
       when: () => !!current(),
+    },
+    {
+      id: "tab.search",
+      label: "Find in terminal",
+      group: "Tabs",
+      keys: ["ctrl+shift+s"],
+      chord: ["/"],
+      run: () => activeSearch()?.(),
+      when: () => !!activeSearch(),
     },
     {
       id: "tab.close",
