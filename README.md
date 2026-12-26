@@ -137,7 +137,7 @@ delete `hui.app` from `/Applications` or `~/Applications`.
    If not, **Import ~/.ssh/config** or **New host**.
 2. `j` / `k` to a host, `Enter`. A shell opens in a tab (or the files, if you set it to:
    Settings → *Open hosts with*, or per host under Edit → Advanced). Type.
-3. `Esc` `Esc` takes you back to the hosts; `Ctrl+Shift+F` opens the server's files, at the
+3. `Esc` `Esc` takes you back to the hosts; `Ctrl+Shift+E` opens the server's files, at the
    directory the shell is standing in.
 4. Click a file to edit it, `Ctrl+S` to save it on the server.
 5. `Ctrl+Shift+P` finds every host and action by name.
@@ -186,8 +186,8 @@ rewrites the file without them when you change a binding there.
 | `Ctrl+Shift+P` | command palette: hosts, tabs and actions by name |
 | *not set* | pick a host from any app, see [below](#from-outside-the-window) |
 | `Ctrl+Shift+T` · `Ctrl+Shift+W` | new shell on this host · close the tab |
-| `Ctrl+Shift+F` | the files tab, at the shell's directory |
-| `Ctrl+Shift+S` | find in the terminal and its scrollback, see [below](#in-a-terminal) |
+| `Ctrl+Shift+E` | the files tab, at the shell's directory |
+| `Ctrl+Shift+F` | find in the terminal and its scrollback, see [below](#in-a-terminal) |
 | `Ctrl+Shift+R` | reconnect a dropped host |
 | `Ctrl+Shift+B` | hide / show the sidebar |
 | `Ctrl+Tab` · `Alt+1…9` | next tab · tab *n* |
@@ -246,7 +246,7 @@ stays vim's jump back.
 | `Esc` `Esc` | the host list. The first `Esc` still reaches the shell, so vim loses nothing |
 | `Ctrl+C` | copy the selection (`^C` when nothing is selected) |
 | `Ctrl+V` · right-click | paste (right-click copies when something is selected) |
-| `Ctrl+Shift+S` | find: `Enter` next match · `Shift+Enter` previous · `Esc` close. Starts with the selected text, if any |
+| `Ctrl+Shift+F` | find: `Enter` next match · `Shift+Enter` previous · `Esc` close. Starts with the selected text, if any |
 
 ### In lists: hosts, the file tree
 

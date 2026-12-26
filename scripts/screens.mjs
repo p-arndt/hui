@@ -136,7 +136,7 @@ try {
   await sleep(600);
   await shot("shell");
 
-  await page.keyboard.press("Control+Shift+f");
+  await page.keyboard.press("Control+Shift+e");
   await page.waitForSelector("[data-tab-active] [role='tree'] [data-path]", { timeout: 15_000 });
   await sleep(800);
   await page.click("[data-tab-active] [data-path$='/app']");

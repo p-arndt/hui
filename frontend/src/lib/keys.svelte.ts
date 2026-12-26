@@ -134,7 +134,7 @@ class Keys {
       id: "tab.files",
       label: "Files here",
       group: "Tabs",
-      keys: ["ctrl+shift+f"],
+      keys: ["ctrl+shift+e"],
       chord: ["f"],
       // From a shell, the browser opens at the directory the shell is standing in.
       run: needHost((a) => void ws.openFiles(a, ws.active?.kind === "shell" ? ws.active.cwd : undefined)),
@@ -144,7 +144,7 @@ class Keys {
       id: "tab.search",
       label: "Find in terminal",
       group: "Tabs",
-      keys: ["ctrl+shift+s"],
+      keys: ["ctrl+shift+f"],
       chord: ["/"],
       run: () => activeSearch()?.(),
       when: () => !!activeSearch(),
