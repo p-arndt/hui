@@ -283,6 +283,8 @@ html[data-os2][data-see-through] body {
 	--muted-foreground: #c8c8f0;
 	--foreground: #ffffff;
 	--accent-foreground: #ffffff;
+	--color-ok: #7fd87f;
+	--color-bad: #ffa0a0;
 }
 /* In the palette the bar is an element of its own, gliding behind the clear rows. */
 [data-os2] .palette [role='listbox'] > [aria-hidden='true'] {
