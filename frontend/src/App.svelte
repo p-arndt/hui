@@ -3,6 +3,7 @@
 	import * as Resizable from "$lib/components/ui/resizable";
 	import * as Tooltip from "$lib/components/ui/tooltip";
 	import { Toaster } from "$lib/components/ui/sonner";
+	import { fade } from "svelte/transition";
 	import BackdropArt from "$lib/components/BackdropArt.svelte";
 	import ConfirmDialog from "$lib/components/common/ConfirmDialog.svelte";
 	import HostList from "$lib/components/hosts/HostList.svelte";
@@ -116,7 +117,8 @@
 			     whole window, so its light runs on under the panels instead of stopping at an edge.
 			     Its own cursor: the seasonal scene sets one on the root, and inheriting that makes WebKit
 			     blur the art again each time the pointer comes over a figure. -->
-			<div class="backdrop pointer-events-none absolute inset-0 -z-10 cursor-default" aria-hidden="true">
+			{#key appearance.shownBackground}
+			<div class="backdrop pointer-events-none absolute inset-0 -z-10 cursor-default" aria-hidden="true" transition:fade={{ duration: 250 }}>
 				<BackdropArt
 					variant={appearance.shownBackground}
 					class="ambient-art absolute top-0 left-0"
@@ -126,6 +128,7 @@
 					class="header-art absolute top-0 left-0 h-[440px] max-h-[65%] w-[560px]"
 				/>
 			</div>
+			{/key}
 		{/if}
 
 		<TopBar />
