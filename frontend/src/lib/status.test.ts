@@ -4,7 +4,7 @@ import { addressOf, asStatus, STATUS_BADGE, STATUS_TEXT, type Status } from "./s
 type Addr = Parameters<typeof addressOf>[0];
 
 describe("asStatus", () => {
-  it.each(["idle", "connecting", "connected", "lost"] as const)("keeps the known status %s", (s) => {
+  it.each(["idle", "connecting", "connected", "lost", "reconnecting"] as const)("keeps the known status %s", (s) => {
     expect(asStatus(s)).toBe(s);
   });
 
@@ -26,7 +26,7 @@ describe("asStatus", () => {
 });
 
 describe("status maps", () => {
-  const all: Status[] = ["idle", "connecting", "connected", "lost"];
+  const all: Status[] = ["idle", "connecting", "connected", "lost", "reconnecting"];
 
   it("has a text colour for every status", () => {
     expect(Object.keys(STATUS_TEXT).sort()).toEqual([...all].sort());
@@ -42,6 +42,7 @@ describe("status maps", () => {
       connecting: "text-warn animate-pulse",
       connected: "text-ok",
       lost: "text-bad",
+      reconnecting: "text-warn animate-pulse",
     });
   });
 
@@ -51,6 +52,7 @@ describe("status maps", () => {
       connecting: "signal",
       connected: "ok",
       lost: "bad",
+      reconnecting: "signal",
     });
   });
 });

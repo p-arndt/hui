@@ -24,6 +24,7 @@ declare module "@wailsio/runtime" {
             "settings:changed": services$0.SettingsFile;
             "shell:data": services$0.ShellData;
             "shell:exit": services$0.ShellExit;
+            "system:wake": boolean;
             "transfer:progress": services$0.Transfer;
             "tunnel:status": services$0.TunnelInfo;
         }

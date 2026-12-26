@@ -83,6 +83,13 @@ export class ConnEvent {
     "status": ConnStatus;
     "error": string;
 
+    /**
+     * Shells and Tunnels are what a lost connection took down: the ids of the shells still running on
+     * it, and the number of tunnels.
+     */
+    "shells": string[];
+    "tunnels": number;
+
     /** Creates a new ConnEvent instance. */
     constructor($$source: Partial<ConnEvent> = {}) {
         if (!("alias" in $$source)) {
@@ -94,6 +101,12 @@ export class ConnEvent {
         if (!("error" in $$source)) {
             this["error"] = "";
         }
+        if (!("shells" in $$source)) {
+            this["shells"] = [];
+        }
+        if (!("tunnels" in $$source)) {
+            this["tunnels"] = 0;
+        }
 
         Object.assign(this, $$source);
     }
@@ -102,7 +115,11 @@ export class ConnEvent {
      * Creates a new ConnEvent instance from a string or object.
      */
     static createFrom($$source: any = {}): ConnEvent {
+        const $$createField3_0 = $$createType2;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("shells" in $$parsedSource) {
+            $$parsedSource["shells"] = $$createField3_0($$parsedSource["shells"]);
+        }
         return new ConnEvent($$parsedSource as Partial<ConnEvent>);
     }
 }
@@ -618,6 +635,167 @@ export class PromptQuestion {
     static createFrom($$source: any = {}): PromptQuestion {
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         return new PromptQuestion($$parsedSource as Partial<PromptQuestion>);
+    }
+}
+
+/**
+ * Pulse is how a server is doing right now. Sizes are in bytes.
+ */
+export class Pulse {
+    /**
+     * Supported is false on a host that cannot tell (no /proc, no exec); it is not worth asking again
+     * on this connection.
+     */
+    "supported": boolean;
+
+    /**
+     * CPU is the busy share since the last reading in percent, or -1 when there is none to compare with.
+     */
+    "cpu": number;
+    "cores": number;
+    "load1": number;
+    "load5": number;
+    "load15": number;
+    "memUsed": number;
+    "memTotal": number;
+    "diskUsed": number;
+
+    /**
+     * 0 when df did not say
+     */
+    "diskTotal": number;
+
+    /**
+     * DiskPercent is df's own figure, which counts the blocks reserved for root as used.
+     */
+    "diskPercent": number;
+
+    /**
+     * seconds
+     */
+    "uptime": number;
+
+    /** Creates a new Pulse instance. */
+    constructor($$source: Partial<Pulse> = {}) {
+        if (!("supported" in $$source)) {
+            this["supported"] = false;
+        }
+        if (!("cpu" in $$source)) {
+            this["cpu"] = 0;
+        }
+        if (!("cores" in $$source)) {
+            this["cores"] = 0;
+        }
+        if (!("load1" in $$source)) {
+            this["load1"] = 0;
+        }
+        if (!("load5" in $$source)) {
+            this["load5"] = 0;
+        }
+        if (!("load15" in $$source)) {
+            this["load15"] = 0;
+        }
+        if (!("memUsed" in $$source)) {
+            this["memUsed"] = 0;
+        }
+        if (!("memTotal" in $$source)) {
+            this["memTotal"] = 0;
+        }
+        if (!("diskUsed" in $$source)) {
+            this["diskUsed"] = 0;
+        }
+        if (!("diskTotal" in $$source)) {
+            this["diskTotal"] = 0;
+        }
+        if (!("diskPercent" in $$source)) {
+            this["diskPercent"] = 0;
+        }
+        if (!("uptime" in $$source)) {
+            this["uptime"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Pulse instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Pulse {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new Pulse($$parsedSource as Partial<Pulse>);
+    }
+}
+
+/**
+ * RetryKind says how an automatic reconnect attempt ended. After "unreachable" and "dropped" another
+ * attempt makes sense; every other failure needs the user.
+ */
+export enum RetryKind {
+    /**
+     * The Go zero value for the underlying type of the enum.
+     */
+    $zero = "",
+
+    RetryOK = "ok",
+
+    /**
+     * RetryGone: there was no lost connection to bring back, or someone else took over meanwhile.
+     */
+    RetryGone = "gone",
+
+    /**
+     * RetryUnreachable: the attempt never got as far as the SSH server.
+     */
+    RetryUnreachable = "unreachable",
+
+    /**
+     * RetryDropped: something answered and hung up during the login. A booting server does that, and so
+     * does one that has had enough of this client, so these attempts must be spaced out.
+     */
+    RetryDropped = "dropped",
+
+    /**
+     * RetryNeedsAnswer: a password, code or passphrase would have been asked for.
+     */
+    RetryNeedsAnswer = "answer",
+
+    /**
+     * RetryHostKey: the host key is unknown or has changed.
+     */
+    RetryHostKey = "hostkey",
+
+    /**
+     * RetryDenied: the server refused the login.
+     */
+    RetryDenied = "denied",
+    RetryFailed = "failed",
+};
+
+/**
+ * RetryResult is what Retry returns.
+ */
+export class RetryResult {
+    "kind": RetryKind;
+    "error": string;
+
+    /** Creates a new RetryResult instance. */
+    constructor($$source: Partial<RetryResult> = {}) {
+        if (!("kind" in $$source)) {
+            this["kind"] = RetryKind.$zero;
+        }
+        if (!("error" in $$source)) {
+            this["error"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new RetryResult instance from a string or object.
+     */
+    static createFrom($$source: any = {}): RetryResult {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new RetryResult($$parsedSource as Partial<RetryResult>);
     }
 }
 

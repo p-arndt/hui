@@ -102,6 +102,7 @@ func main() {
 
 	services.AttachWindow(windows, window)
 	services.AttachDesktop(desktop, app, window, icon)
+	services.AttachWake(app)
 
 	// Only drops onto an element with data-drop-alias and data-drop-dir are forwarded; the
 	// frontend then decides about conflicts and calls UploadPaths itself.

@@ -3,10 +3,11 @@
 import type { Host } from "$bindings/hui/services/models";
 import type { BadgeVariant } from "$lib/components/ui/badge";
 
-export type Status = "idle" | "connecting" | "connected" | "lost";
+/** reconnecting: lost, and hui is trying to bring it back (state/reconnect.ts). The rest come from the backend. */
+export type Status = "idle" | "connecting" | "connected" | "lost" | "reconnecting";
 
 export function asStatus(s: string | undefined): Status {
-  return s === "connecting" || s === "connected" || s === "lost" ? s : "idle";
+  return s === "connecting" || s === "connected" || s === "lost" || s === "reconnecting" ? s : "idle";
 }
 
 /** Text colour for a status dot (drawn with bg-current). */
@@ -15,6 +16,7 @@ export const STATUS_TEXT: Record<Status, string> = {
   connecting: "text-warn animate-pulse",
   connected: "text-ok",
   lost: "text-bad",
+  reconnecting: "text-warn animate-pulse",
 };
 
 export const STATUS_BADGE: Record<Status, BadgeVariant> = {
@@ -22,6 +24,7 @@ export const STATUS_BADGE: Record<Status, BadgeVariant> = {
   connecting: "signal",
   connected: "ok",
   lost: "bad",
+  reconnecting: "signal",
 };
 
 /** user@host[:port], the address a host connects to. */

@@ -12,6 +12,7 @@
 		connecting: "text-muted-foreground motion-safe:animate-pulse",
 		connected: "text-ok",
 		lost: "text-bad",
+		reconnecting: "text-warn motion-safe:animate-pulse",
 	};
 </script>
 

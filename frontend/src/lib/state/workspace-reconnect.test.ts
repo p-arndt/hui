@@ -1,0 +1,168 @@
+// Auto-reconnect as the workspace wires it up: what starts it, what it brings back and what ends it.
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { Tab } from "./workspace.svelte";
+
+const session = vi.hoisted(() => ({
+  Status: vi.fn(async () => ({})),
+  Tunnels: vi.fn(async () => []),
+  Latency: vi.fn(async () => 5),
+  Connect: vi.fn(),
+  Reconnect: vi.fn(),
+  Retry: vi.fn(),
+  CancelRetry: vi.fn(async () => {}),
+  Disconnect: vi.fn(async () => {}),
+  OpenShell: vi.fn(),
+  OpenCommand: vi.fn(),
+  Write: vi.fn(async () => {}),
+  CloseShell: vi.fn(async () => {}),
+}));
+const listeners = vi.hoisted(() => new Map<string, (ev: { data: unknown }) => void>());
+const toast = vi.hoisted(() => ({ error: vi.fn(), warning: vi.fn(), success: vi.fn(), dismiss: vi.fn() }));
+
+vi.mock("$bindings/hui/services/index", () => ({
+  SessionService: session,
+  HostService: { List: async () => [], Folders: async () => [], FolderJumps: async () => ({}) },
+  SettingsService: {},
+  WindowService: {},
+  ConnStatus: { StatusConnected: "connected", StatusLost: "lost", StatusIdle: "idle", StatusConnecting: "connecting" },
+  OrderUpdate: class {},
+  Forward: class {},
+}));
+vi.mock("@wailsio/runtime", () => ({
+  Events: {
+    On: (name: string, fn: (ev: { data: unknown }) => void) => {
+      listeners.set(name, fn);
+      return () => listeners.delete(name);
+    },
+    Emit: () => {},
+  },
+}));
+vi.mock("svelte-sonner", () => ({ toast }));
+vi.stubGlobal("window", new EventTarget());
+
+const { ws } = await import("./workspace.svelte");
+const { settings } = await import("./settings.svelte");
+
+const conn = (alias: string, status: string, more: object = {}) =>
+  listeners.get("conn:status")!({ data: { alias, status, error: "", shells: null, tunnels: 0, ...more } });
+const tab = (id: string, more: Partial<Tab> = {}): Tab => ({ id, key: id, kind: "shell", alias: "web", title: id, exited: false, ...more });
+
+function show(...tabs: Tab[]) {
+  ws.restore({ tabs, groups: { g: { id: "g", tabIds: tabs.map((t) => t.id), activeId: tabs[0]?.id ?? null } }, layout: { kind: "group", id: "g" }, focusedId: "g" });
+}
+const pass = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+
+let clock = Date.now();
+let stop: () => void;
+beforeEach(() => {
+  // Well apart, or a test would go on with the pauses the one before it had reached.
+  vi.useFakeTimers({ now: (clock += 3_600_000) });
+  vi.clearAllMocks();
+  let n = 0;
+  session.OpenShell.mockImplementation(async () => `new-${++n}`);
+  session.OpenCommand.mockImplementation(async () => `cmd-${++n}`);
+  session.Retry.mockResolvedValue({ kind: "unreachable", error: "" });
+  settings.autoReconnect = true;
+  ws.statuses = { web: "connected" };
+  stop = ws.init();
+});
+afterEach(() => {
+  stop();
+  vi.useRealTimers();
+});
+
+it("brings back what the connection took down, and only that, without a toast", async () => {
+  show(tab("a", { cwd: "/srv" }), tab("b", { exited: true }), tab("c", { kind: "editor", path: "/etc/hosts" }));
+  conn("web", "lost", { shells: ["a", "c"] });
+  expect(ws.statuses.web).toBe("reconnecting");
+  expect(ws.tabs.map((t) => [t.exited, !!t.lost])).toEqual([[true, true], [true, false], [true, true]]);
+
+  session.Retry.mockResolvedValueOnce({ kind: "ok", error: "" });
+  await pass(2000);
+  expect(ws.statuses.web).toBe("connected");
+  expect(ws.tabs.map((t) => [t.id, t.exited, !!t.lost])).toEqual([["new-1", false, false], ["b", true, false], ["cmd-2", false, false]]);
+  expect(session.Write).toHaveBeenCalledWith("new-1", "cd -- '/srv'\r");
+  expect(toast.error).not.toHaveBeenCalled();
+  expect(toast.success).not.toHaveBeenCalled();
+});
+
+it("leaves a host alone whose shells had all exited", async () => {
+  show(tab("a", { exited: true }));
+  conn("web", "lost");
+  await pass(60_000);
+  expect(session.Retry).not.toHaveBeenCalled();
+  expect(ws.statuses.web).toBe("lost");
+  expect(toast.error).toHaveBeenCalledTimes(1);
+});
+
+it("retries for a running tunnel or a files tab alone", () => {
+  conn("web", "lost", { tunnels: 1 });
+  expect(ws.statuses.web).toBe("reconnecting");
+  show(tab("f", { kind: "files", alias: "db" }));
+  conn("db", "lost");
+  expect(ws.statuses.db).toBe("reconnecting");
+});
+
+it("does nothing by itself when the setting is off", async () => {
+  settings.autoReconnect = false;
+  show(tab("a"));
+  conn("web", "lost", { shells: ["a"] });
+  await pass(60_000);
+  expect(session.Retry).not.toHaveBeenCalled();
+  expect(ws.statuses.web).toBe("lost");
+  expect(toast.error).toHaveBeenCalledTimes(1);
+});
+
+it("says so when a login is needed, and its button starts the normal reconnect", async () => {
+  show(tab("a"));
+  conn("web", "lost", { shells: ["a"] });
+  session.Retry.mockResolvedValueOnce({ kind: "answer", error: "" });
+  await pass(2000);
+  expect(ws.statuses.web).toBe("lost");
+  expect(toast.error).toHaveBeenCalledTimes(1);
+  session.Reconnect.mockResolvedValueOnce({ kind: "ok" });
+  toast.error.mock.calls[0][1].action.onClick();
+  await pass(0);
+  expect(session.Reconnect).toHaveBeenCalledWith("web");
+  expect(ws.tabs[0]).toMatchObject({ id: "new-1", exited: false, lost: false });
+});
+
+it("ends with the last tab, a cancel or a disconnect", async () => {
+  for (const end of [() => ws.closeTab("a"), () => ws.stopReconnecting("web"), () => ws.disconnect("web")]) {
+    show(tab("a"));
+    ws.statuses = { web: "connected" };
+    conn("web", "lost", { shells: ["a"] });
+    expect(ws.statuses.web).toBe("reconnecting");
+    void end();
+    expect(ws.statuses.web).toBe("lost");
+  }
+  await pass(120_000);
+  expect(session.Retry).not.toHaveBeenCalled();
+});
+
+it("a new shell on the host connects at once and brings the lost ones along", async () => {
+  show(tab("a"));
+  conn("web", "lost", { shells: ["a"] });
+  session.Reconnect.mockImplementationOnce(async () => {
+    conn("web", "connected");
+    return { kind: "ok" };
+  });
+  await ws.openShell("web");
+  await pass(0);
+  expect(session.Connect).not.toHaveBeenCalled();
+  expect(ws.tabs.map((t) => t.exited)).toEqual([false, false]);
+  await pass(120_000);
+  expect(session.Retry).not.toHaveBeenCalled();
+});
+
+it("tries at once when the machine wakes or is online again", async () => {
+  show(tab("a"));
+  conn("web", "lost", { shells: ["a"] });
+  await pass(4000);
+  const before = session.Retry.mock.calls.length;
+  listeners.get("system:wake")!({ data: true });
+  expect(session.Retry).toHaveBeenCalledTimes(before + 1);
+  await pass(0);
+  window.dispatchEvent(new Event("online"));
+  expect(session.Retry).toHaveBeenCalledTimes(before + 2);
+});

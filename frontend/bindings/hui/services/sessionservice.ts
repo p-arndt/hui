@@ -22,6 +22,13 @@ export function AnswerPrompt(id: string, answers: string[], cancel: boolean): $C
 }
 
 /**
+ * CancelRetry drops a running Retry; the host stays lost.
+ */
+export function CancelRetry(alias: string): $CancellablePromise<void> {
+    return $Call.ByID(1595240197, alias);
+}
+
+/**
  * CancelTransfer stops a running upload or download by its Transfer.ID. Unknown IDs are ignored.
  */
 export function CancelTransfer(id: string): $CancellablePromise<void> {
@@ -175,12 +182,22 @@ export function PickUploadFolder(remoteDir: string): $CancellablePromise<string>
 }
 
 /**
+ * Pulse reads alias's CPU, load, memory, disk and uptime with one command on its connection. An error
+ * means "not now"; Supported false means "not on this connection".
+ */
+export function Pulse(alias: string): $CancellablePromise<$models.Pulse> {
+    return $Call.ByID(3918831560, alias).then(($result: any) => {
+        return $$createType4($result);
+    });
+}
+
+/**
  * ReadImage returns a remote image of at most 20 MiB for preview. What counts is the content, not
  * the file name. An SVG is a document that can carry scripts: show it through an <img> only.
  */
 export function ReadImage(alias: string, path: string): $CancellablePromise<$models.ImageFile> {
     return $Call.ByID(3820937624, alias, path).then(($result: any) => {
-        return $$createType4($result);
+        return $$createType5($result);
     });
 }
 
@@ -192,7 +209,7 @@ export function ReadImage(alias: string, path: string): $CancellablePromise<$mod
  */
 export function ReadTail(alias: string, path: string): $CancellablePromise<$models.TailText> {
     return $Call.ByID(424816601, alias, path).then(($result: any) => {
-        return $$createType5($result);
+        return $$createType6($result);
     });
 }
 
@@ -236,6 +253,17 @@ export function Resize(id: string, cols: number, rows: number): $CancellableProm
 }
 
 /**
+ * Retry makes one attempt to bring back alias's lost connection and its tunnels without ever asking
+ * the user anything. The host counts as lost until it succeeds, so Connect, Reconnect and Disconnect
+ * work as usual meanwhile and win over the attempt.
+ */
+export function Retry(alias: string): $CancellablePromise<$models.RetryResult> {
+    return $Call.ByID(3001282207, alias).then(($result: any) => {
+        return $$createType7($result);
+    });
+}
+
+/**
  * StartTunnel starts forward id on alias's connection (must be connected). Emits tunnel:status.
  */
 export function StartTunnel(alias: string, id: number): $CancellablePromise<void> {
@@ -247,7 +275,7 @@ export function StartTunnel(alias: string, id: number): $CancellablePromise<void
  */
 export function Status(): $CancellablePromise<{ [_ in string]?: $models.ConnStatus }> {
     return $Call.ByID(3329755657).then(($result: any) => {
-        return $$createType6($result);
+        return $$createType8($result);
     });
 }
 
@@ -263,7 +291,7 @@ export function StopTunnel(alias: string, id: number): $CancellablePromise<void>
  */
 export function Tunnels(alias: string): $CancellablePromise<$models.TunnelInfo[]> {
     return $Call.ByID(2840400646, alias).then(($result: any) => {
-        return $$createType8($result);
+        return $$createType10($result);
     });
 }
 
@@ -298,7 +326,7 @@ export function WriteText(alias: string, path: string, content: string): $Cancel
  */
 export function WriteTextSudo(alias: string, target: string, content: string, password: string): $CancellablePromise<$models.SudoSave> {
     return $Call.ByID(2311339824, alias, target, content, password).then(($result: any) => {
-        return $$createType9($result);
+        return $$createType11($result);
     });
 }
 
@@ -307,9 +335,11 @@ const $$createType0 = $models.ConnectResult.createFrom;
 const $$createType1 = $Create.Array($Create.Any);
 const $$createType2 = $models.FileEntry.createFrom;
 const $$createType3 = $Create.Array($$createType2);
-const $$createType4 = $models.ImageFile.createFrom;
-const $$createType5 = $models.TailText.createFrom;
-const $$createType6 = $Create.Map($Create.Any, $Create.Any);
-const $$createType7 = $models.TunnelInfo.createFrom;
-const $$createType8 = $Create.Array($$createType7);
-const $$createType9 = $models.SudoSave.createFrom;
+const $$createType4 = $models.Pulse.createFrom;
+const $$createType5 = $models.ImageFile.createFrom;
+const $$createType6 = $models.TailText.createFrom;
+const $$createType7 = $models.RetryResult.createFrom;
+const $$createType8 = $Create.Map($Create.Any, $Create.Any);
+const $$createType9 = $models.TunnelInfo.createFrom;
+const $$createType10 = $Create.Array($$createType9);
+const $$createType11 = $models.SudoSave.createFrom;

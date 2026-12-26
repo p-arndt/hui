@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
+	"golang.org/x/crypto/ssh"
 
 	"github.com/p-arndt/hop/pkg/sftpx"
 	"github.com/p-arndt/hop/pkg/sshx"
@@ -37,6 +38,18 @@ type conn struct {
 	// abort is closed by Disconnect so a dial blocked on an auth prompt gives up.
 	abort     chan struct{}
 	abortOnce sync.Once
+	// retrying: Retry is dialing for this lost connection.
+	retrying bool
+	pulse    pulseState
+}
+
+func newConn(status ConnStatus) *conn {
+	return &conn{
+		status:    status,
+		abort:     make(chan struct{}),
+		tunnels:   make(map[int64]*sshx.Tunnel),
+		tunnelErr: make(map[int64]string),
+	}
 }
 
 func (c *conn) cancel() { c.abortOnce.Do(func() { close(c.abort) }) }
@@ -49,9 +62,15 @@ type shell struct {
 	// so output emitted from then on is not lost. readyTimeout is the fallback.
 	ready     chan struct{}
 	readyOnce sync.Once
+	// done is closed once the shell has ended, and its exit is reported if it ended by itself.
+	done chan struct{}
 }
 
 const readyTimeout = 3 * time.Second
+
+// cutGrace is how long a shell and its connection wait for each other when both end at once, to tell
+// a shell that was cut off from one that exited.
+const cutGrace = 500 * time.Millisecond
 
 type promptAnswer struct {
 	answers []string
@@ -73,6 +92,8 @@ type SessionService struct {
 	cancels map[string]context.CancelFunc
 	// hasTar caches per connection whether the remote host has a tar binary (see remoteHasTar).
 	hasTar map[*sshx.Client]bool
+	// noPulse holds the hosts that hung up when asked for their pulse (see hungUpOn).
+	noPulse map[string]bool
 }
 
 func NewSessionService(st *store.Store) *SessionService {
@@ -94,6 +115,7 @@ func newSessionService(st *store.Store, emit func(string, any)) *SessionService 
 		lastRunning: make(map[string][]int64),
 		cancels:     make(map[string]context.CancelFunc),
 		hasTar:      make(map[*sshx.Client]bool),
+		noPulse:     make(map[string]bool),
 	}
 }
 
@@ -138,13 +160,10 @@ func (s *SessionService) dial(alias, fingerprint string, trusting bool) (Connect
 			s.mu.Unlock()
 			return ConnectResult{}, fmt.Errorf("already connecting to %q", alias)
 		}
+		// Ends a Retry that is still dialing for the lost connection.
+		c.cancel()
 	}
-	entry := &conn{
-		status:    StatusConnecting,
-		abort:     make(chan struct{}),
-		tunnels:   make(map[int64]*sshx.Tunnel),
-		tunnelErr: make(map[int64]string),
-	}
+	entry := newConn(StatusConnecting)
 	s.conns[alias] = entry
 	s.mu.Unlock()
 
@@ -248,6 +267,7 @@ func (s *SessionService) ask(alias string, entry *conn, c sshx.Challenge) ([]str
 func (s *SessionService) watch(alias string, entry *conn, client *sshx.Client) {
 	<-client.Lost()
 	lostErr := client.LostErr()
+	s.settleShells(alias)
 
 	s.mu.Lock()
 	delete(s.hasTar, client)
@@ -271,12 +291,35 @@ func (s *SessionService) watch(alias string, entry *conn, client *sshx.Client) {
 	if lostErr != nil {
 		errStr = lostErr.Error()
 	}
-	for _, d := range dead {
+	ids := make([]string, 0, len(dead))
+	for id, d := range dead {
 		d.sess.Close()
+		ids = append(ids, id)
 	}
-	s.send(EventConn, ConnEvent{Alias: alias, Status: StatusLost, Error: errStr})
+	s.send(EventConn, ConnEvent{Alias: alias, Status: StatusLost, Error: errStr, Shells: ids, Tunnels: len(tuns)})
 	for id := range dead {
 		s.send(EventShellExit, ShellExit{ID: id, Error: errStr})
+	}
+}
+
+// settleShells waits briefly until the shells of a lost connection have ended, so one whose program
+// exited just before (some servers hang up after the last exit) reports that itself.
+func (s *SessionService) settleShells(alias string) {
+	s.mu.Lock()
+	var open []*shell
+	for _, sh := range s.shells {
+		if sh.alias == alias {
+			open = append(open, sh)
+		}
+	}
+	s.mu.Unlock()
+	timeout := time.After(cutGrace)
+	for _, sh := range open {
+		select {
+		case <-sh.done:
+		case <-timeout:
+			return
+		}
 	}
 }
 
@@ -401,7 +444,7 @@ func (s *SessionService) openPTY(alias string, start func(*sshx.Client) (*sshx.S
 		sess.Close()
 		return "", fmt.Errorf("connection to %q lost while opening shell", alias)
 	}
-	sh := &shell{alias: alias, sess: sess, ready: make(chan struct{})}
+	sh := &shell{alias: alias, sess: sess, ready: make(chan struct{}), done: make(chan struct{})}
 	s.shells[id] = sh
 	s.mu.Unlock()
 
@@ -415,6 +458,18 @@ func (s *SessionService) openPTY(alias string, start func(*sshx.Client) (*sshx.S
 		})
 		waitErr := sess.Wait()
 		sess.Close()
+		var missing *ssh.ExitMissingError
+		if errors.As(waitErr, &missing) {
+			// No exit status: most likely the connection went, and watch then reports the shell with it.
+			close(sh.done)
+			select {
+			case <-client.Lost():
+				return
+			case <-time.After(cutGrace):
+			}
+		} else {
+			defer close(sh.done)
+		}
 		if _, owned := s.takeShell(id); owned {
 			errStr := ""
 			if waitErr != nil {

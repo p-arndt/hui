@@ -24,6 +24,7 @@ func (s *SessionService) Reconnect(alias string) (ConnectResult, error) {
 	if c != nil && c.status == StatusLost {
 		// The watcher already detached the lost connection's tunnels and shells; drop the entry so dial starts fresh.
 		delete(s.conns, alias)
+		c.cancel()
 		stale = c.client
 	}
 	s.mu.Unlock()
@@ -35,7 +36,12 @@ func (s *SessionService) Reconnect(alias string) (ConnectResult, error) {
 	if err != nil || res.Kind != "ok" {
 		return res, err
 	}
+	s.restartTunnels(alias)
+	return res, nil
+}
 
+// restartTunnels starts the tunnels that were running when alias's last connection went away.
+func (s *SessionService) restartTunnels(alias string) {
 	s.mu.Lock()
 	ids := s.lastRunning[alias]
 	delete(s.lastRunning, alias)
@@ -44,7 +50,6 @@ func (s *SessionService) Reconnect(alias string) (ConnectResult, error) {
 		// Failures are recorded on the tunnel by startTunnel; a restart error must not fail the reconnect.
 		_ = s.startTunnel(alias, id)
 	}
-	return res, nil
 }
 
 // OpenCommand runs cmd on a pty on alias's connection (e.g. `vim '/etc/hosts'`) and returns a

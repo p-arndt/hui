@@ -16,6 +16,7 @@
 		connecting: "connecting…",
 		connected: "",
 		lost: "connection lost",
+		reconnecting: "reconnecting…",
 	};
 
 	const count = (alias: string) => (tunnels.byHost[alias] ?? []).length;

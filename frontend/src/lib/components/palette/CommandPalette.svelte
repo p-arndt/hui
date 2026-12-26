@@ -201,6 +201,9 @@ const TAB_ICONS: Record<TabKind, typeof SearchIcon> = {
 			} else if (ws.tabs.some((t) => t.alias === alias && t.exited && t.kind !== "files")) {
 				action("reconnect", `Reconnect ${alias}`, RotateCwIcon, () => void ws.reconnect(alias));
 			}
+			if (status === "reconnecting") {
+				action("stop-reconnecting", `Stop reconnecting to ${alias}`, UnplugIcon, () => ws.stopReconnecting(alias));
+			}
 		}
 		// Which pane is in front is read off the page, so ask again each time the palette opens.
 		const search = ws.paletteOpen ? activeSearch() : null;

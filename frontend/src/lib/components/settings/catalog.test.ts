@@ -119,7 +119,7 @@ describe("rows", () => {
   });
 
   it("rowsIn returns only the rows of that section", () => {
-    expect(rowsIn("server").map((r) => r.id)).toEqual(["editor", "followCommand"]);
+    expect(rowsIn("server").map((r) => r.id)).toEqual(["editor", "followCommand", "serverPulse"]);
     expect(rowsIn("keyboard")).toEqual([]);
   });
 });

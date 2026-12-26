@@ -42,6 +42,7 @@
 		connected: { line: "text-ok", says: "" },
 		connecting: { line: "text-muted-foreground motion-safe:animate-pulse", says: "Connecting…" },
 		lost: { line: "text-bad", says: "Lost" },
+		reconnecting: { line: "text-warn motion-safe:animate-pulse", says: "Reconnecting…" },
 		idle: { line: "text-muted-foreground/60", says: "" },
 	};
 
@@ -97,8 +98,8 @@
 				oncontextmenu={menuFor(g.alias)}
 			>
 				<HostIcon {status} />
-				<span class="min-w-0 truncate">{g.alias}</span>
-				{#if LINE[status].says}<span class={["shrink-0 text-xs font-normal", status === "lost" ? "text-bad" : "text-muted-foreground"]}>{LINE[status].says}</span>{/if}
+				<span class={["truncate", LINE[status].says ? "max-w-3/4 shrink-0" : "min-w-0"]}>{g.alias}</span>
+				{#if LINE[status].says}<span class={["min-w-0 truncate text-xs font-normal", status === "lost" ? "text-bad" : "text-muted-foreground"]}>{LINE[status].says}</span>{/if}
 				{#if ws.colorOf(g.alias)}
 					<span class="size-2 shrink-0 rounded-full" style:background={tabColorValue(ws.colorOf(g.alias)!)} aria-hidden="true"></span>
 				{/if}
@@ -150,7 +151,7 @@
 						>
 							<Icon class="size-3.5 shrink-0" />
 							<span class="min-w-0 flex-1 truncate text-left">{t.title}</span>
-							{#if t.exited}
+							{#if t.exited && !(t.lost && status === "reconnecting")}
 								<span class="shrink-0 text-[10px] not-italic group-hover:hidden">exited</span>
 							{/if}
 						</Button>

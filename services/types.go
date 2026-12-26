@@ -67,6 +67,10 @@ type ConnEvent struct {
 	Alias  string     `json:"alias"`
 	Status ConnStatus `json:"status"`
 	Error  string     `json:"error"`
+	// Shells and Tunnels are what a lost connection took down: the ids of the shells still running on
+	// it, and the number of tunnels.
+	Shells  []string `json:"shells"`
+	Tunnels int      `json:"tunnels"`
 }
 
 // PromptQuestion is one question of an interactive auth round; Echo false = mask the input.
@@ -147,6 +151,7 @@ const (
 	EventDesktopOpen  = "desktop:open"
 	EventDesktopShown = "desktop:shown"
 	EventPickerShown  = "picker:shown"
+	EventWake         = "system:wake"
 	// Between the picker's window and the main one; Go only passes them on.
 	EventPickerAsk  = "picker:ask"
 	EventPickerData = "picker:data"
@@ -165,6 +170,7 @@ func init() {
 	application.RegisterEvent[OpenRequest](EventDesktopOpen)
 	application.RegisterEvent[bool](EventDesktopShown)
 	application.RegisterEvent[bool](EventPickerShown)
+	application.RegisterEvent[bool](EventWake)
 	application.RegisterEvent[bool](EventPickerAsk)
 	application.RegisterEvent[any](EventPickerData)
 }
