@@ -39,7 +39,7 @@
 			{@const fresh = newerThan(releases, whatsNew.since)}
 			{@const shown = Math.max(0, releases.findIndex((r) => r.version === picked))}
 			<!-- The cover's colours, out of focus, light the whole dialog; they cross-fade from release to release.
-			     Small and scaled up, like the light behind the window (.ambient-art). -->
+			     Small and scaled up: the blur costs a hundredth that way. -->
 			{#key shown}
 				<div class="pointer-events-none absolute inset-0 overflow-hidden opacity-40" aria-hidden="true" transition:fade={{ duration: 450 }}>
 					<BackdropArt variant={cover(releases.length, shown)} class="absolute top-[45%] left-[45%] size-[10%] -scale-x-1250 scale-y-1250 blur-[7px] saturate-150 will-change-transform" />

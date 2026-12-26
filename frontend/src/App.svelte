@@ -5,6 +5,7 @@
 	import { Toaster } from "$lib/components/ui/sonner";
 	import { fade } from "svelte/transition";
 	import BackdropArt from "$lib/components/BackdropArt.svelte";
+	import AmbientArt from "$lib/components/art/AmbientArt.svelte";
 	import ConfirmDialog from "$lib/components/common/ConfirmDialog.svelte";
 	import HostList from "$lib/components/hosts/HostList.svelte";
 	import HostDialog from "$lib/components/hosts/HostDialog.svelte";
@@ -117,10 +118,7 @@
 			     blur the art again each time the pointer comes over a figure. -->
 			{#key appearance.shownBackground}
 			<div class="backdrop pointer-events-none absolute inset-0 -z-10 cursor-default" aria-hidden="true" transition:fade={{ duration: 250 }}>
-				<BackdropArt
-					variant={appearance.shownBackground}
-					class="ambient-art absolute top-0 left-0"
-				/>
+				{#if appearance.shownBackground !== "custom"}<AmbientArt variant={appearance.shownBackground} />{/if}
 				<BackdropArt
 					variant={appearance.shownBackground}
 					class="header-art absolute top-0 left-0 h-[440px] max-h-[65%] w-[560px]"
