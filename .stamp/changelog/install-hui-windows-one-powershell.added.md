@@ -1,0 +1,1 @@
+Install hui on Windows with one PowerShell command: `irm https://raw.githubusercontent.com/p-arndt/hui/main/install.ps1 | iex` puts it into your user folder, the Start menu and your PATH, without admin rights.

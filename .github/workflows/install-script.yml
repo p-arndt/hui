@@ -1,0 +1,44 @@
+name: Install script
+
+# Runs install.ps1 on a real Windows when it changes, against the latest published release.
+# In both PowerShells: 5.1 is what Windows ships, and the two differ in what they accept.
+
+on:
+  push:
+    paths: [install.ps1, .github/workflows/install-script.yml]
+  pull_request:
+    paths: [install.ps1, .github/workflows/install-script.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # A PATH entry with a variable, which has to survive unexpanded.
+      - name: Prepare the user PATH
+        shell: pwsh
+        run: New-ItemProperty HKCU:\Environment Path -Value '%USERPROFILE%\keep' -PropertyType ExpandString -Force
+      - name: Install (Windows PowerShell 5.1)
+        shell: powershell
+        run: Get-Content -Raw install.ps1 | iex
+      # Over the first one, whose hui may still be running.
+      - name: Install again (PowerShell 7)
+        shell: pwsh
+        run: Get-Content -Raw install.ps1 | iex
+      - name: Check the result
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = "$env:LOCALAPPDATA\Programs\hui"
+          Get-ChildItem $dir
+          (Get-Item "$dir\hui.exe").VersionInfo | Format-List FileVersion, ProductName
+          $target = (New-Object -ComObject WScript.Shell).CreateShortcut("$([Environment]::GetFolderPath('Programs'))\hui.lnk").TargetPath
+          if ($target -ne "$dir\hui.exe") { throw "shortcut points to '$target'" }
+          $key = Get-Item HKCU:\Environment
+          $path = $key.GetValue('Path', '', 'DoNotExpandEnvironmentNames')
+          if ($path -ne "%USERPROFILE%\keep;$dir") { throw "user PATH is '$path'" }
+          if ($key.GetValueKind('Path') -ne 'ExpandString') { throw 'user PATH lost its type' }
