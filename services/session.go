@@ -41,6 +41,9 @@ type conn struct {
 	// retrying: Retry is dialing for this lost connection.
 	retrying bool
 	pulse    pulseState
+	// wanted holds the tunnels to bring back on this connection that do not run (yet): one that could
+	// not start is tried again after the next reconnect.
+	wanted map[int64]bool
 }
 
 func newConn(status ConnStatus) *conn {
@@ -49,6 +52,14 @@ func newConn(status ConnStatus) *conn {
 		abort:     make(chan struct{}),
 		tunnels:   make(map[int64]*sshx.Tunnel),
 		tunnelErr: make(map[int64]string),
+		wanted:    make(map[int64]bool),
+	}
+}
+
+// want marks the tunnels to bring back on this connection. Caller holds SessionService.mu.
+func (c *conn) want(ids []int64) {
+	for _, id := range ids {
+		c.wanted[id] = true
 	}
 }
 
@@ -86,7 +97,8 @@ type SessionService struct {
 	conns   map[string]*conn
 	shells  map[string]*shell
 	prompts map[string]chan promptAnswer
-	// lastRunning remembers which forward ids were running when a connection went away, for Reconnect.
+	// lastRunning remembers which forward ids were running, or were still to be brought back, when a
+	// connection went away, for Reconnect.
 	lastRunning map[string][]int64
 	// cancels maps a running transfer's ID to its context's cancel func (see CancelTransfer).
 	cancels map[string]context.CancelFunc
@@ -133,15 +145,16 @@ func newID() string {
 
 // Connect dials alias if not already connected. Blocks through auth (emits auth:prompt).
 func (s *SessionService) Connect(alias string) (ConnectResult, error) {
-	return s.dial(alias, "", false)
+	return s.dial(alias, "", false, nil)
 }
 
 // ConnectTrusting dials alias, accepting the given unknown host key fingerprint.
 func (s *SessionService) ConnectTrusting(alias, fingerprint string) (ConnectResult, error) {
-	return s.dial(alias, fingerprint, true)
+	return s.dial(alias, fingerprint, true, nil)
 }
 
-func (s *SessionService) dial(alias, fingerprint string, trusting bool) (ConnectResult, error) {
+// dial connects alias. wanted are the tunnels the caller brings back afterwards.
+func (s *SessionService) dial(alias, fingerprint string, trusting bool, wanted []int64) (ConnectResult, error) {
 	h, ok, err := s.st.HostByAlias(alias)
 	if err != nil {
 		return ConnectResult{}, err
@@ -164,6 +177,7 @@ func (s *SessionService) dial(alias, fingerprint string, trusting bool) (Connect
 		c.cancel()
 	}
 	entry := newConn(StatusConnecting)
+	entry.want(wanted)
 	s.conns[alias] = entry
 	s.mu.Unlock()
 
@@ -277,6 +291,7 @@ func (s *SessionService) watch(alias string, entry *conn, client *sshx.Client) {
 	}
 	// Taken while still connected, so a connection with no tunnels left clears lastRunning here.
 	tuns := s.takeTunnelsLocked(alias, entry)
+	tunnels := len(s.lastRunning[alias])
 	entry.status = StatusLost
 	sftpc := entry.sftp
 	entry.sftp = nil
@@ -296,7 +311,7 @@ func (s *SessionService) watch(alias string, entry *conn, client *sshx.Client) {
 		d.sess.Close()
 		ids = append(ids, id)
 	}
-	s.send(EventConn, ConnEvent{Alias: alias, Status: StatusLost, Error: errStr, Shells: ids, Tunnels: len(tuns)})
+	s.send(EventConn, ConnEvent{Alias: alias, Status: StatusLost, Error: errStr, Shells: ids, Tunnels: tunnels})
 	for id := range dead {
 		s.send(EventShellExit, ShellExit{ID: id, Error: errStr})
 	}

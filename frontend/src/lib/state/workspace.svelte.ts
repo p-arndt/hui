@@ -122,6 +122,8 @@ class Workspace {
   confirmDelete = $state<string | null>(null);
   /** Hosts whose connection was lost and not yet re-established or closed (see onConn). */
   private lostConns = new Set<string>();
+  /** Of those, the ones that had tunnels: worth bringing back without any tab. */
+  private lostTunnels = new Set<string>();
   private reconnector = new Reconnector({
     retry: (alias) => SessionService.Retry(alias),
     abort: (alias) => void SessionService.CancelRetry(alias).catch(() => {}),
@@ -168,6 +170,8 @@ class Workspace {
     const offs = [
       onConn((e) => {
         this.statuses = { ...this.statuses, [e.alias]: e.status };
+        if (e.status === ConnStatus.StatusLost && e.tunnels) this.lostTunnels.add(e.alias);
+        else this.lostTunnels.delete(e.alias);
         if (e.status === ConnStatus.StatusLost) this.connectionLost(e);
         else toast.dismiss(stoppedToast(e.alias));
         if (e.status === ConnStatus.StatusIdle) this.reconnector.end(e.alias);
@@ -508,7 +512,9 @@ class Workspace {
     this.tabs = this.tabs.map((t) => (cut.has(t.id) ? { ...t, lost: true } : t));
     // Nothing of the connection in use: there is nothing to bring back, and a server that hangs up
     // after the last `exit` must not get that shell opened again.
-    const inUse = !!e.tunnels || this.tabs.some((t) => t.alias === alias && (t.lost || (t.kind === "files" && !t.asleep)));
+    // One already being brought back stays so: its attempt has to learn that the connection went again.
+    const inUse =
+      this.reconnector.has(alias) || !!e.tunnels || this.tabs.some((t) => t.alias === alias && (t.lost || (t.kind === "files" && !t.asleep)));
     if (settings.autoReconnect && inUse) {
       this.reconnector.start(alias);
       return;
@@ -799,7 +805,7 @@ class Workspace {
     if (!tab) return;
     if (tab.kind !== "files" && !tab.exited && !tab.connecting && !tab.asleep) SessionService.CloseShell(id).catch(() => {});
     this.removeTab(id);
-    if (!this.tabs.some((t) => t.alias === tab.alias)) this.reconnector.cancel(tab.alias);
+    if (!this.lostTunnels.has(tab.alias) && !this.tabs.some((t) => t.alias === tab.alias)) this.reconnector.cancel(tab.alias);
   }
 
   /** Points a tab, and every group holding it, at a new id. */

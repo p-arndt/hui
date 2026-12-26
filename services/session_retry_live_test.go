@@ -94,6 +94,63 @@ func TestLiveRetryBringsConnectionAndTunnelsBack(t *testing.T) {
 	waitFor(t, "second loss", func() bool { return s.Status()["retry-ok"] == StatusLost })
 }
 
+// A tunnel that could not start after one reconnect is still wanted after the next, unless the user
+// stopped it.
+func TestLiveRetryKeepsATunnelThatCouldNotStart(t *testing.T) {
+	for name, stop := range map[string]bool{"left alone": false, "stopped by hand": true} {
+		t.Run(name, func(t *testing.T) {
+			srv := newTestSSH(t, "retry-tunnel")
+			s, st, log := connectTestSession(t, srv)
+			h, _, err := st.HostByAlias("retry-tunnel")
+			if err != nil {
+				t.Fatalf("HostByAlias: %v", err)
+			}
+			port := freePort(t)
+			fid, err := st.AddForward(h.ID, store.Forward{Kind: store.ForwardLocal, BindHost: "127.0.0.1", BindPort: port, TargetHost: "127.0.0.1", TargetPort: srv.Host.Port})
+			if err != nil {
+				t.Fatalf("AddForward: %v", err)
+			}
+			if err := s.StartTunnel("retry-tunnel", fid); err != nil {
+				t.Fatalf("StartTunnel: %v", err)
+			}
+			drop := func() ConnEvent {
+				t.Helper()
+				srv.DropConnections()
+				waitFor(t, "lost event", func() bool {
+					got := liveConnStatuses(log, "retry-tunnel")
+					return got[len(got)-1] == StatusLost
+				})
+				events := liveEvents(log, EventConn)
+				return events[len(events)-1].Data.(ConnEvent)
+			}
+
+			drop()
+			var taken net.Listener
+			waitFor(t, "the tunnel's port", func() bool {
+				taken, err = net.Listen("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(port)))
+				return err == nil
+			})
+			wantRetry(t, s, "retry-tunnel", RetryOK)
+			taken.Close()
+			want := 1
+			if stop {
+				want = 0
+				if err := s.StopTunnel("retry-tunnel", fid); err != nil {
+					t.Fatalf("StopTunnel: %v", err)
+				}
+			}
+			if lost := drop(); lost.Tunnels != want {
+				t.Errorf("lost event counts %d tunnels, want %d", lost.Tunnels, want)
+			}
+			wantRetry(t, s, "retry-tunnel", RetryOK)
+			tuns, err := s.Tunnels("retry-tunnel")
+			if err != nil || len(tuns) != 1 || tuns[0].Running == stop {
+				t.Errorf("Tunnels = %+v, %v; want running %v", tuns, err, !stop)
+			}
+		})
+	}
+}
+
 func freePort(t *testing.T) int {
 	t.Helper()
 	ln, err := net.Listen("tcp", "127.0.0.1:0")

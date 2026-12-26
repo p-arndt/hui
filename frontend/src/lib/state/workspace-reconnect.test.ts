@@ -140,6 +140,31 @@ it("ends with the last tab, a cancel or a disconnect", async () => {
   expect(session.Retry).not.toHaveBeenCalled();
 });
 
+it("goes on after the last tab is closed when there were tunnels", async () => {
+  show(tab("a"));
+  conn("web", "lost", { shells: ["a"], tunnels: 1 });
+  ws.closeTab("a");
+  expect(ws.statuses.web).toBe("reconnecting");
+  await pass(2000);
+  expect(session.Retry).toHaveBeenCalledTimes(1);
+});
+
+it("notices a connection that goes again under the attempt that brought it back", async () => {
+  ws.tabs = [];
+  conn("web", "lost", { tunnels: 1 });
+  let answer!: (r: { kind: string; error: string }) => void;
+  session.Retry.mockReturnValueOnce(new Promise((r) => (answer = r)));
+  await pass(2000);
+  conn("web", "connected");
+  conn("web", "lost");
+  answer({ kind: "ok", error: "" });
+  await pass(0);
+  expect(ws.statuses.web).toBe("reconnecting");
+  await pass(60_000);
+  expect(session.Retry.mock.calls.length).toBeGreaterThan(1);
+  expect(toast.error).not.toHaveBeenCalled();
+});
+
 it("a new shell on the host connects at once and brings the lost ones along", async () => {
   show(tab("a"));
   conn("web", "lost", { shells: ["a"] });

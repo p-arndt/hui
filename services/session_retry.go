@@ -129,6 +129,7 @@ func (s *SessionService) Retry(alias string) (RetryResult, error) {
 	}
 	entry.client = o.client
 	entry.status = StatusConnected
+	entry.want(s.lastRunning[alias])
 	s.mu.Unlock()
 
 	s.send(EventConn, ConnEvent{Alias: alias, Status: StatusConnected})

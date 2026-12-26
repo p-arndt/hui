@@ -68,7 +68,7 @@ type ConnEvent struct {
 	Status ConnStatus `json:"status"`
 	Error  string     `json:"error"`
 	// Shells and Tunnels are what a lost connection took down: the ids of the shells still running on
-	// it, and the number of tunnels.
+	// it, and the number of tunnels, counting those still to be brought back.
 	Shells  []string `json:"shells"`
 	Tunnels int      `json:"tunnels"`
 }

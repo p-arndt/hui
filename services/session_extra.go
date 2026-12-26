@@ -3,7 +3,8 @@ package services
 import (
 	"errors"
 	"fmt"
-	"sort"
+	"maps"
+	"slices"
 	"strings"
 	"time"
 
@@ -20,6 +21,7 @@ func (s *SessionService) Reconnect(alias string) (ConnectResult, error) {
 		s.mu.Unlock()
 		return ConnectResult{Kind: "ok"}, nil
 	}
+	wanted := s.lastRunning[alias]
 	var stale *sshx.Client
 	if c != nil && c.status == StatusLost {
 		// The watcher already detached the lost connection's tunnels and shells; drop the entry so dial starts fresh.
@@ -32,7 +34,7 @@ func (s *SessionService) Reconnect(alias string) (ConnectResult, error) {
 	if stale != nil {
 		stale.Close()
 	}
-	res, err := s.dial(alias, "", false)
+	res, err := s.dial(alias, "", false, wanted)
 	if err != nil || res.Kind != "ok" {
 		return res, err
 	}
@@ -40,11 +42,13 @@ func (s *SessionService) Reconnect(alias string) (ConnectResult, error) {
 	return res, nil
 }
 
-// restartTunnels starts the tunnels that were running when alias's last connection went away.
+// restartTunnels starts the tunnels alias's connection is to bring back (conn.wanted).
 func (s *SessionService) restartTunnels(alias string) {
 	s.mu.Lock()
-	ids := s.lastRunning[alias]
-	delete(s.lastRunning, alias)
+	var ids []int64
+	if c := s.conns[alias]; c != nil {
+		ids = slices.Sorted(maps.Keys(c.wanted))
+	}
 	s.mu.Unlock()
 	for _, id := range ids {
 		// Failures are recorded on the tunnel by startTunnel; a restart error must not fail the reconnect.
@@ -137,6 +141,11 @@ func (s *SessionService) startTunnel(alias string, id int64) error {
 		}
 	}
 	if !found {
+		s.mu.Lock()
+		if c := s.conns[alias]; c != nil {
+			delete(c.wanted, id)
+		}
+		s.mu.Unlock()
 		return fmt.Errorf("no such forward %d on %q", id, alias)
 	}
 
@@ -183,6 +192,7 @@ func (s *SessionService) startTunnel(alias string, id int64) error {
 	}
 	c.tunnels[id] = tun
 	delete(c.tunnelErr, id)
+	delete(c.wanted, id)
 	s.mu.Unlock()
 
 	s.send(EventTunnel, TunnelInfo{
@@ -236,6 +246,7 @@ func (s *SessionService) StopTunnel(alias string, id int64) error {
 		s.mu.Unlock()
 		return nil
 	}
+	delete(c.wanted, id)
 	tun := c.tunnels[id]
 	if tun == nil {
 		// Not running: this only clears a recorded failure, if any.
@@ -253,19 +264,17 @@ func (s *SessionService) StopTunnel(alias string, id int64) error {
 }
 
 // takeTunnelsLocked detaches every running tunnel of c, sorted by forward id, and remembers their
-// ids as alias's lastRunning so Reconnect can restart them. A connection that was not connected
-// (lost or still dialing) keeps the lastRunning it already has when it has no tunnels left.
+// ids and the wanted ones as alias's lastRunning so Reconnect can restart them. A connection that
+// was not connected (lost or still dialing) keeps the lastRunning it already has when it has no
+// tunnels left.
 // Caller holds s.mu; close the result with stopTunnels after releasing it.
 func (s *SessionService) takeTunnelsLocked(alias string, c *conn) []*sshx.Tunnel {
-	ids := make([]int64, 0, len(c.tunnels))
-	for id := range c.tunnels {
-		ids = append(ids, id)
-	}
-	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
-	out := make([]*sshx.Tunnel, 0, len(ids))
-	for _, id := range ids {
+	out := make([]*sshx.Tunnel, 0, len(c.tunnels))
+	for _, id := range slices.Sorted(maps.Keys(c.tunnels)) {
 		out = append(out, c.tunnels[id])
+		c.wanted[id] = true
 	}
+	ids := slices.Sorted(maps.Keys(c.wanted))
 	c.tunnels = make(map[int64]*sshx.Tunnel)
 	if len(ids) > 0 {
 		s.lastRunning[alias] = ids
