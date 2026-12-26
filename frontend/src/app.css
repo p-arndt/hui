@@ -622,8 +622,8 @@ html:not(.dark)[data-see-through] .app-root {
 
 /* Background picker: the ring sits outside the tile with a gap, so it doesn't cover the picture. */
 .art-tile {
-	height: 3rem;
-	border-radius: 8px;
+	height: 2.125rem;
+	border-radius: 7px;
 	box-shadow: inset 0 0 0 1px var(--color-rule-2);
 	transition: box-shadow var(--dur-micro);
 }

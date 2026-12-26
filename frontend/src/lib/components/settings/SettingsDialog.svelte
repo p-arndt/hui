@@ -1,5 +1,4 @@
 <script lang="ts">
-	import ImageUpIcon from "@lucide/svelte/icons/image-up";
 	import PaletteIcon from "@lucide/svelte/icons/palette";
 	import SquareTerminalIcon from "@lucide/svelte/icons/square-terminal";
 	import KeyboardIcon from "@lucide/svelte/icons/keyboard";
@@ -13,12 +12,11 @@
 	import Minimize2Icon from "@lucide/svelte/icons/minimize-2";
 	import * as Dialog from "$lib/components/ui/dialog";
 	import * as Tabs from "$lib/components/ui/tabs";
-	import * as ToggleGroup from "$lib/components/ui/toggle-group";
 	import { Button } from "$lib/components/ui/button";
 	import { Input } from "$lib/components/ui/input";
 	import { Slider } from "$lib/components/ui/slider";
 	import { Switch } from "$lib/components/ui/switch";
-	import BackdropArt from "$lib/components/BackdropArt.svelte";
+	import BackgroundPicker from "./BackgroundPicker.svelte";
 	import VersionBadge from "./VersionBadge.svelte";
 	import SettingRow from "./SettingRow.svelte";
 	import TerminalPreview from "./TerminalPreview.svelte";
@@ -34,9 +32,8 @@
 	import ComboInput from "$lib/components/common/ComboInput.svelte";
 	import { appearance } from "$lib/state/appearance.svelte";
 	import { updater } from "$lib/state/updater.svelte";
-	import type { Background, Backdrop } from "$lib/appearance";
+	import type { Backdrop } from "$lib/appearance";
 	import {
-		ARTS,
 		BACKDROPS,
 		CURSORS,
 		EDITORS,
@@ -156,13 +153,6 @@
 		reader.readAsDataURL(file);
 	}
 
-	function pickBackground(value: string) {
-		if (!value) return;
-		// The photo tile opens the file picker until there is a photo to show.
-		if (value === "custom" && !appearance.image) fileInput?.click();
-		else appearance.set({ background: value as Background });
-	}
-
 	function setScrollback(e: Event) {
 		const input = e.currentTarget as HTMLInputElement;
 		const n = Math.round(Number(input.value));
@@ -170,22 +160,6 @@
 		input.value = String(settings.scrollback);
 	}
 </script>
-
-{#snippet tile(value: Background, label: string)}
-	<ToggleGroup.Item
-		{value}
-		class="art-choice flex h-auto flex-col items-stretch gap-1.5 rounded-lg! p-0 text-xs font-normal text-muted-foreground hover:bg-transparent hover:text-foreground data-[state=on]:bg-transparent data-[state=on]:font-medium data-[state=on]:text-foreground"
-	>
-		{#if value === "none"}
-			<span class="art-tile block bg-chrome"></span>
-		{:else if value === "custom" && !appearance.image}
-			<span class="art-tile grid place-items-center text-muted-foreground"><ImageUpIcon class="size-4" /></span>
-		{:else}
-			<BackdropArt variant={value} class="art-tile" />
-		{/if}
-		<span>{label}</span>
-	</ToggleGroup.Item>
-{/snippet}
 
 <!-- The control of each setting, by its id in catalog.ts. -->
 {#snippet controlFor(id: string)}
@@ -204,13 +178,7 @@
 			onchange={(openWith: OpenWith) => settings.set({ openWith })}
 		/>
 	{:else if id === "background"}
-		<ToggleGroup.Root type="single" bind:value={() => appearance.background, pickBackground} aria-label="Background" class="grid w-full grid-cols-4 gap-x-3 gap-y-3">
-			{#each ARTS as art (art.value)}
-				{@render tile(art.value, art.label)}
-			{/each}
-			{@render tile("custom", "Photo")}
-			{@render tile("none", "None")}
-		</ToggleGroup.Root>
+		<BackgroundPicker onphoto={() => fileInput?.click()} />
 	{:else if id === "seeThrough"}
 		<Switch id="setting-seeThrough" checked={appearance.seeThrough} onCheckedChange={(seeThrough) => appearance.set({ seeThrough })} />
 	{:else if id === "seeThroughAmount"}
