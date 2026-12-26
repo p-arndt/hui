@@ -14,8 +14,13 @@ declare module "@wailsio/runtime" {
         interface CustomEvents {
             "auth:prompt": services$0.AuthPrompt;
             "conn:status": services$0.ConnEvent;
+            "desktop:open": services$0.OpenRequest;
+            "desktop:shown": boolean;
             "files:dropped": services$0.FilesDropped;
             "keybindings:changed": services$0.KeybindingsFile;
+            "picker:ask": boolean;
+            "picker:data": any;
+            "picker:shown": boolean;
             "settings:changed": services$0.SettingsFile;
             "shell:data": services$0.ShellData;
             "shell:exit": services$0.ShellExit;

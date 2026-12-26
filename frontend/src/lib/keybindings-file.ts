@@ -13,6 +13,8 @@ import { comboProblem, normalizeCombo } from "$lib/combo";
 import type { ShortcutOverride, ShortcutOverrides } from "$lib/state/settings.svelte";
 
 export const LEADER_FILE_KEY = "leader";
+/** The one action whose shortcuts the system listens for, whatever app is in front. */
+export const PICKER_ID = "app.picker";
 
 /** Strips // and /* *\/ comments outside strings, so the file can carry notes like VS Code's. */
 export function stripJsonComments(text: string): string {
@@ -109,7 +111,7 @@ export function parseKeybindings(text: string, actionIds: string[]): ParsedKeybi
         problems.push(`${id}: "${text}" is not a key hui knows`);
         continue;
       }
-      const why = comboProblem(combo, { leader });
+      const why = comboProblem(combo, { leader, global: id === PICKER_ID });
       if (why) {
         problems.push(`${id}: "${text}": ${why}`);
         continue;

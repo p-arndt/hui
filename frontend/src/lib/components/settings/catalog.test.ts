@@ -87,10 +87,11 @@ describe("rows", () => {
     }
   });
 
-  it("every row id is a key of the file settings, except the terminal image which has its own state", () => {
+  it("every row id is a key of the file settings, except those kept elsewhere", () => {
     const fileKeys = new Set<string>(Object.keys(fileDefaults));
     for (const r of SETTINGS) {
-      if (r.id === "terminalImage") continue;
+      // The image has its own state, the shortcut its own file; the system keeps what starts at login.
+      if (["terminalImage", "pickerShortcut", "startAtLogin"].includes(r.id)) continue;
       expect(fileKeys.has(r.id), r.id).toBe(true);
     }
   });

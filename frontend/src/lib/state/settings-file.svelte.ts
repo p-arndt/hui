@@ -76,6 +76,8 @@ class SettingsFileState {
   content = $state("");
   /** False until the file is read, or the wait ran out; the app shows nothing before, so no frame has the defaults. */
   ready = $state(false);
+  /** The settings are the file's: until then restoreTabs being off only means that it is not known yet. */
+  loaded = $state(false);
   /** The file holds text that cannot be parsed: hui keeps the last good values and writes nothing. */
   #broken = false;
   #timer: ReturnType<typeof setTimeout> | undefined;
@@ -101,6 +103,7 @@ class SettingsFileState {
       this.path = f.path;
       if (f.exists) await this.apply(f);
       else await this.migrate();
+      if (!this.#broken) this.loaded = true;
     } catch (e) {
       this.error = `Could not read settings.json: ${e}`;
     }
@@ -122,6 +125,7 @@ class SettingsFileState {
       return;
     }
     this.error = "";
+    this.loaded = true;
     await this.adopt({ ...fileDefaults, ...parsed.values });
   }
 
@@ -165,6 +169,7 @@ class SettingsFileState {
       return false;
     }
     this.error = "";
+    this.loaded = true;
     // Written from the settings themselves, so the file is valid and the old complaints are moot.
     this.problems = [];
     return true;

@@ -3,6 +3,8 @@
 import { settings, settingsDefaults, type HostRowField, type ImagePosition, type ImageFit, type CursorStyle, type HostSort, type OpenWith, type Settings, type SidebarStyle, type TerminalStyle } from "$lib/state/settings.svelte";
 import { appearance } from "$lib/state/appearance.svelte";
 import { terminalImage } from "$lib/state/terminal-image.svelte";
+import { PICKER_ID } from "$lib/keybindings-file";
+import { loginStart } from "$lib/state/login-start.svelte";
 import { canPickBackdrop, canSeeDesktop, defaults as appearanceDefaults, type Appearance, type Art, type Backdrop } from "$lib/appearance";
 import type { SeasonalStyle, SeasonChoice } from "$lib/season";
 
@@ -209,6 +211,50 @@ export const SETTINGS: SettingDef[] = [
 		title: "Open hosts with",
 		hint: "What Enter or a double-click on a host opens; Ctrl+Enter opens the other. A host can choose its own under Edit → Advanced.",
 		...fromSettings("openWith"),
+	},
+	{
+		id: "pickerShortcut",
+		section: "general",
+		group: "From any app",
+		title: "Overlay shortcut",
+		hint: "A system-wide hotkey for a small overlay over whatever app you are in: pick a host or an open tab, and hui comes up there.",
+		forId: "setting-pickerShortcut",
+		isModified: () => PICKER_ID in settings.shortcuts,
+		reset: () => {
+			const { [PICKER_ID]: _, ...shortcuts } = settings.shortcuts;
+			settings.set({ shortcuts });
+		},
+	},
+	{
+		id: "restoreTabs",
+		section: "general",
+		group: "Start and background",
+		title: "Reopen tabs on start",
+		hint: "Brings back the tabs and splits you quit with. Each connects when you first look at it. Programs that ran in a shell are gone, unless they run in tmux or the like.",
+		forId: "setting-restoreTabs",
+		...fromSettings("restoreTabs"),
+	},
+	{
+		id: "keepRunning",
+		section: "general",
+		group: "Start and background",
+		title: "Keep running in the background",
+		hint: "Closing the window leaves hui only in the tray or menu bar, not in the taskbar or Dock, with its connections and the system-wide shortcut. Starting hui again brings the window back.",
+		forId: "setting-keepRunning",
+		...fromSettings("keepRunning"),
+	},
+	{
+		id: "startAtLogin",
+		section: "general",
+		group: "Start and background",
+		title: "Start at login",
+		hint: "hui starts in the background, without its window.",
+		forId: "setting-startAtLogin",
+		// Still shown while it is on, so it can be switched off.
+		visible: () => settings.keepRunning || loginStart.on,
+		dependsOn: "keepRunning",
+		isModified: () => loginStart.on,
+		reset: () => void loginStart.set(false),
 	},
 
 	// Appearance

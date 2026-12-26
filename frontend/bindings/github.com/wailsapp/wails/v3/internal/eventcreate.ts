@@ -14,25 +14,27 @@ function configure() {
     Object.freeze(Object.assign($Create.Events, {
         "auth:prompt": $$createType0,
         "conn:status": $$createType1,
-        "files:dropped": $$createType2,
-        "keybindings:changed": $$createType3,
-        "settings:changed": $$createType4,
-        "shell:data": $$createType5,
-        "shell:exit": $$createType6,
-        "transfer:progress": $$createType7,
-        "tunnel:status": $$createType8,
+        "desktop:open": $$createType2,
+        "files:dropped": $$createType3,
+        "keybindings:changed": $$createType4,
+        "settings:changed": $$createType5,
+        "shell:data": $$createType6,
+        "shell:exit": $$createType7,
+        "transfer:progress": $$createType8,
+        "tunnel:status": $$createType9,
     }));
 }
 
 // Private type creation functions
 const $$createType0 = services$0.AuthPrompt.createFrom;
 const $$createType1 = services$0.ConnEvent.createFrom;
-const $$createType2 = services$0.FilesDropped.createFrom;
-const $$createType3 = services$0.KeybindingsFile.createFrom;
-const $$createType4 = services$0.SettingsFile.createFrom;
-const $$createType5 = services$0.ShellData.createFrom;
-const $$createType6 = services$0.ShellExit.createFrom;
-const $$createType7 = services$0.Transfer.createFrom;
-const $$createType8 = services$0.TunnelInfo.createFrom;
+const $$createType2 = services$0.OpenRequest.createFrom;
+const $$createType3 = services$0.FilesDropped.createFrom;
+const $$createType4 = services$0.KeybindingsFile.createFrom;
+const $$createType5 = services$0.SettingsFile.createFrom;
+const $$createType6 = services$0.ShellData.createFrom;
+const $$createType7 = services$0.ShellExit.createFrom;
+const $$createType8 = services$0.Transfer.createFrom;
+const $$createType9 = services$0.TunnelInfo.createFrom;
 
 configure();

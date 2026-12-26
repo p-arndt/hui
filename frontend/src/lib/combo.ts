@@ -124,15 +124,16 @@ const RESERVED: Record<string, string> = {
 /**
  * Why combo cannot be a shortcut, or null when it can. A shortcut fires even inside a terminal,
  * so anything the shell needs (plain keys, Ctrl+letter, AltGr) is refused. The leader is the one
- * binding allowed a plain Ctrl+letter: taking one key from the shell is its whole point.
+ * binding allowed a plain Ctrl+letter: taking one key from the shell is its whole point. A
+ * system-wide one may also be Ctrl+Alt+Space, the usual launcher key, which types nothing.
  */
-export function comboProblem(combo: string, opts: { leader?: boolean } = {}): string | null {
+export function comboProblem(combo: string, opts: { leader?: boolean; global?: boolean } = {}): string | null {
   const { mods, key } = parts(combo);
   if (RESERVED[combo]) return `${formatCombo(combo)} is ${RESERVED[combo]}`;
   if (key === "escape") return "Esc stays with the shell and the dialogs";
   if (mods.size === 0 && !isFunctionKey(key)) return "Add Ctrl or Alt, or use a function key";
   if (mods.size === 1 && mods.has("shift") && !isFunctionKey(key)) return "Shift alone types characters; add Ctrl or Alt";
-  if (mods.has("ctrl") && mods.has("alt") && isPrintable(key)) return "Ctrl+Alt is AltGr on Windows and types characters";
+  if (mods.has("ctrl") && mods.has("alt") && isPrintable(key) && !(opts.global && key === "space")) return "Ctrl+Alt is AltGr on Windows and types characters";
   if (mods.has("alt") && !mods.has("ctrl") && /^[0-9]$/.test(key)) return "Alt+1…9 jumps to a tab";
   if (!opts.leader && mods.size === 1 && mods.has("ctrl") && /^[a-z]$/.test(key)) {
     return `The shell needs ${formatCombo(combo)}; add Shift`;

@@ -437,7 +437,6 @@ export class Snowman implements Wearer {
 		const sees = pointer.inside && away < 460 * size;
 		this.lookAt(dt, world, sees);
 		if (this.age < 2) return;
-		if (world.peril && !this.held && Math.abs(world.peril.x - this.x) < 220 * size) this.feel("startled", 0.5);
 
 		this.waveRest -= dt;
 		const near = pointer.inside && away < 95 * size;
@@ -456,7 +455,7 @@ export class Snowman implements Wearer {
 	}
 
 	private lookAt(dt: number, world: World, sees: boolean): void {
-		const target = world.peril ?? (this.act && this.foe && this.mood === "cross" ? this.foe : sees ? world.stage.pointer : null);
+		const target = this.act && this.foe && this.mood === "cross" ? this.foe : sees ? world.stage.pointer : null;
 		if (target) {
 			const dx = target.x - this.head.x;
 			const dy = target.y - this.head.y;

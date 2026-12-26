@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ConnStatus, type Host } from "$bindings/hui/services/index";
+	import { ConnStatus } from "$bindings/hui/services/index";
 	import SearchIcon from "@lucide/svelte/icons/search";
 	import SquareTerminalIcon from "@lucide/svelte/icons/square-terminal";
 	import FolderOpenIcon from "@lucide/svelte/icons/folder-open";
@@ -96,14 +96,7 @@ const TAB_ICONS: Record<TabKind, typeof SearchIcon> = {
 		const tabItems: Item[] = [];
 		const actions: Item[] = [];
 
-		// Connected first, then pinned, then the most used.
-		const rank = (h: Host) =>
-			(ws.statuses[h.alias] === ConnStatus.StatusConnected ? 0 : 1) * 2 + (h.pinned ? 0 : 1);
-		const hosts = [...ws.hosts].sort(
-			(a, b) => rank(a) - rank(b) || (b.visits ?? 0) - (a.visits ?? 0) || a.alias.localeCompare(b.alias),
-		);
-
-		for (const h of hosts) {
+		for (const h of ws.hostsByUse) {
 			const alias = h.alias;
 			const who = addressOf(h, false);
 			hostItems.push({

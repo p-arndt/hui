@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"errors"
+	"io"
 	"os"
 	"os/exec"
 	"sync"
@@ -35,6 +36,9 @@ type UpdateService struct {
 
 	mu        sync.Mutex
 	installed bool
+	// successor is the stdin of the instance Restart started. It closes when this process ends,
+	// which is what the new one waits for; held here so it is not collected and closed early.
+	successor io.Closer
 }
 
 // NewUpdateService builds the updater. An invalid configuration is a programming
@@ -109,9 +113,17 @@ func (s *UpdateService) Restart() error {
 	if err != nil {
 		return err
 	}
-	if err := exec.Command(exe).Start(); err != nil {
+	cmd := exec.Command(exe, flagAfterRestart)
+	stdin, err := cmd.StdinPipe()
+	if err != nil {
 		return err
 	}
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	s.mu.Lock()
+	s.successor = stdin
+	s.mu.Unlock()
 	application.Get().Quit()
 	return nil
 }

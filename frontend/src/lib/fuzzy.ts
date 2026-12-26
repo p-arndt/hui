@@ -8,7 +8,8 @@ export function fuzzyScore(query: string, text: string): number | null {
 	if (!q) return 0;
 	const t = text.toLowerCase();
 	let score = 0;
-	let ti = 0;
+	// Letters in a row beat an earlier scattered match: "db" is "prod-db", not "builD-Box".
+	let ti = Math.max(0, t.indexOf(q));
 	let streak = 0;
 	for (const ch of q) {
 		const found = t.indexOf(ch, ti);

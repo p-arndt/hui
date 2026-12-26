@@ -4,6 +4,7 @@
 	import FileBrowser from "$lib/components/files/FileBrowser.svelte";
 	import { ws } from "$lib/state/workspace.svelte";
 	import { cn } from "$lib/utils";
+	import SleepingPane from "./SleepingPane.svelte";
 	import SplitLayout from "./SplitLayout.svelte";
 	import { clearDrag, drag, measureGroups, rects, zoneAt, zoneRect } from "./layout.svelte";
 
@@ -60,7 +61,7 @@
 			{@const shown = !!gid && !!rect && ws.groups[gid]?.activeId === tab.id}
 			{@const here = shown && gid === ws.focusedId}
 			<div
-				class={cn("pointer-events-auto absolute", !shown && "hidden")}
+				class={cn("pointer-events-auto absolute select-text", !shown && "hidden")}
 				style="left:{rect?.left ?? 0}px;top:{rect?.top ?? 0}px;width:{rect?.width ?? 0}px;height:{rect?.height ?? 0}px"
 				data-tab-active={here ? "" : undefined}
 				onpointerdowncapture={() => {
@@ -70,7 +71,9 @@
 					if (gid) ws.focusGroup(gid);
 				}}
 			>
-				{#if tab.kind === "files"}
+				{#if tab.asleep}
+					<SleepingPane {tab} {shown} />
+				{:else if tab.kind === "files"}
 					<!-- Files only refresh when shown; focus stays with the focused group. -->
 					<FileBrowser {tab} active={shown} />
 				{:else}

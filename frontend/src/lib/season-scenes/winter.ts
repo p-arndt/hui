@@ -390,7 +390,6 @@ export class Winter implements Scene {
 
 	private carryItem(item: Item): Drag {
 		item.takeOff();
-		item.stuck = null;
 		// Held by its middle rather than by the point it sits on a head with.
 		const offset = item.kind === "hat" ? 0.55 : 0;
 		return {
@@ -510,7 +509,6 @@ export class Winter implements Scene {
 		const { world } = this;
 		return (
 			this.stage.t < 2.2 ||
-			!!world.peril ||
 			this.balls.moving ||
 			world.powder.list.length > 0 ||
 			world.clumps.length > 0 ||
@@ -532,17 +530,17 @@ export class Winter implements Scene {
 		this.cabin?.draw(g, world);
 		this.drawPines(g);
 		for (const man of this.men) man.draw(g, world);
-		for (const man of this.men) for (const item of man.items) if (!item.worn && !item.stuck && !item.held) item.draw(g);
+		for (const man of this.men) for (const item of man.items) if (!item.worn && !item.held) item.draw(g);
 		penguin.draw(g, dark);
 		penguin.dress.hat?.draw(g);
-		const flying = world.balls.filter((b) => b.held || b.glass || b.run);
+		const flying = world.balls.filter((b) => b.held || b.glass);
 		for (const b of world.balls) if (!flying.includes(b)) this.drawBall(g, b);
 		for (const b of flying) if (!b.glass) this.drawBall(g, b);
 		world.snow.drawFront(g, h, rise, dark);
 		this.cabin?.drawSpill(g, world);
 		this.drawShadows(g);
 		world.snow.drawGlints(g, h, stage.t, dark);
-		for (const man of this.men) for (const item of man.items) if (item.stuck || item.held) item.draw(g);
+		for (const man of this.men) for (const item of man.items) if (item.held) item.draw(g);
 		for (const c of world.clumps) snowball(g, { ...c, turn: c.r, seed: 0 }, dark);
 		world.powder.draw(g);
 		this.drawFlakes(g);

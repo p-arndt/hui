@@ -56,11 +56,13 @@ describe("rolling snow", () => {
 		const { scene, run } = build();
 		scene.world.balls = [];
 		const ball = scene.world.addBall(300, 200, 8);
-		const before = scene.world.snow.at(300);
+		// The whole pile: where exactly its crumbs land, and so its top, is chance.
+		const pile = () => Array.from({ length: 31 }, (_, i) => scene.world.snow.at(270 + i * 2)).reduce((a, b) => a + b);
+		const before = pile();
 		ball.vy = 600;
 		run(1.5);
 		expect(scene.world.balls).toHaveLength(0);
-		expect(scene.world.snow.at(300)).toBeGreaterThan(before + 0.5);
+		expect(pile()).toBeGreaterThan(before + 20);
 	});
 
 	it("brings three stacked balls to life", () => {
@@ -82,16 +84,39 @@ describe("rolling snow", () => {
 		expect(scene.men[1].dress.hat).toBeDefined();
 	});
 
-	it("loses a ball that grows too big, which flattens the snowman, who recovers", () => {
+	it("leaves the biggest ball where the hand puts it", () => {
 		const play = build();
 		play.scene.world.balls = [];
 		const [man] = play.scene.men;
-		const { ball } = roll(play, 220, 330, 220, 330, 220, 330, 220, 330, 220, 330, 220);
-		expect(ball.run).toBe(1);
-		play.run(3);
+		const { drag, ball, x } = roll(play, 220, 330, 220, 330, 220, 330, 220, 330, 220, 330, 220);
+		expect(ball.r).toBeCloseTo(play.scene.world.giant);
+		expect(ball.held).not.toBeNull();
+		drag.end?.({ x, y: 405 }, still);
+		play.run(1);
+		const { x: left } = ball;
+		play.run(5);
+		expect(ball.x).toBeCloseTo(left, 0);
+		expect(man.whole).toBe(true);
+	});
+
+	it("flattens the snowman with the biggest ball when it is thrown at him", () => {
+		const play = build();
+		play.scene.world.balls = [];
+		const [man] = play.scene.men;
+		const { drag, x } = roll(play, 220, 330, 220, 330, 220, 330, 220, 330, 220, 330, 220);
+		drag.end?.({ x, y: 400 }, { x: 700 * Math.sign(man.x - x), y: -60 });
+		play.run(1);
 		expect(man.whole).toBe(false);
-		expect(play.scene.world.balls).not.toContain(ball);
-		play.run(14);
+	});
+
+	it("puts a flattened snowman back together, clothes and all", () => {
+		const { scene, run } = build();
+		scene.world.balls = [];
+		const [man] = scene.men;
+		man.shatter(scene.world, 300);
+		expect(man.whole).toBe(false);
+		// How long depends on where the pieces land and who picks up the hat.
+		for (let s = 0; s < 60 && !(man.whole && Object.keys(man.dress).length === 3); s++) run(1);
 		expect(man.whole).toBe(true);
 		expect(Object.keys(man.dress).sort()).toEqual(["carrot", "hat", "scarf"]);
 	});

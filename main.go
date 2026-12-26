@@ -3,19 +3,30 @@ package main
 import (
 	"embed"
 	"log"
+	"os"
 	"runtime"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
 
 	"github.com/p-arndt/hop/pkg/store"
+	"github.com/p-arndt/selfupdate/version"
+	"hui/internal/buildinfo"
 	"hui/services"
 )
 
 //go:embed all:frontend/dist
 var assets embed.FS
 
+//go:embed assets/icon.png
+var icon []byte
+
 func main() {
+	launch := services.ParseLaunch(os.Args[1:])
+	if launch.AfterRestart {
+		services.WaitForPredecessor()
+	}
+
 	st, err := store.Open()
 	if err != nil {
 		log.Fatal(err)
@@ -37,6 +48,8 @@ func main() {
 		log.Fatal(err)
 	}
 
+	desktop := services.NewDesktopService(launch)
+
 	app := application.New(application.Options{
 		Name:        "hui",
 		Description: "hop, with a window",
@@ -47,12 +60,11 @@ func main() {
 			application.NewService(keybindings),
 			application.NewService(settings),
 			application.NewService(windows),
+			application.NewService(desktop),
 		},
+		SingleInstance: services.SingleInstance(desktop, version.IsDev(buildinfo.Version)),
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),
-		},
-		Mac: application.MacOptions{
-			ApplicationShouldTerminateAfterLastWindowClosed: true,
 		},
 	})
 
@@ -62,6 +74,8 @@ func main() {
 		Height:    860,
 		MinWidth:  760,
 		MinHeight: 480,
+		// On macOS AttachDesktop shows it, once it is known whether this is a start at login.
+		Hidden: launch.Hidden || runtime.GOOS == "darwin",
 		// Our own title bar (frontend TopBar): drag regions via --wails-draggable, window
 		// buttons via the runtime. Windows keeps its shadow and rounded corners. On macOS
 		// a frameless window hides the traffic lights; the hidden-inset title bar below
@@ -87,6 +101,7 @@ func main() {
 	})
 
 	services.AttachWindow(windows, window)
+	services.AttachDesktop(desktop, app, window, icon)
 
 	// Only drops onto an element with data-drop-alias and data-drop-dir are forwarded; the
 	// frontend then decides about conflicts and calls UploadPaths itself.

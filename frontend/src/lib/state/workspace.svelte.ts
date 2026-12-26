@@ -1,6 +1,7 @@
 // The store for the workspace: hosts, connections, tabs and groups, transfers and the overlays
 // (palette, settings, dialogs). Components read fields and call methods. Tunnels have their own
 // store (tunnels.svelte.ts); this one tells it about connections and host renames and deletes.
+import { tick } from "svelte";
 import { toast } from "svelte-sonner";
 import { onAuthPrompt, onConn, onTransfer, onTunnel } from "$lib/events";
 import { settings, type TabColor } from "$lib/state/settings.svelte";
@@ -17,6 +18,7 @@ import {
 import { errMsg } from "$lib/utils";
 import { basename, followCommandFor, hasControlChars, shq } from "$lib/remote";
 import { isCancelled, transferWords } from "$lib/transfers";
+import type { Session } from "$lib/session";
 import {
   insertBeside,
   layoutId,
@@ -41,6 +43,8 @@ export interface Tab {
   exited: boolean;
   /** Shell tabs: shown before the shell exists, while the host connects; id is still local. */
   connecting?: boolean;
+  /** Restored from the last run and not connected yet; it wakes once it is shown. The id is still local. */
+  asleep?: boolean;
   /** Shell tabs: the working directory reported by the remote shell (OSC 7), if known. */
   cwd?: string;
   /** Editor tabs: the file; files tabs: the directory shown. */
@@ -64,7 +68,16 @@ const FIRST_GROUP = layoutId("group");
 class Workspace {
   constructor() {
     tunnels.attach(this);
+    $effect.root(() => {
+      $effect(() => {
+        const id = this.activeTab;
+        if (id) this.recent = [id, ...this.recent.filter((x) => x !== id)].slice(0, 50);
+      });
+    });
   }
+
+  /** Tab ids, the last used first. */
+  private recent: string[] = [];
 
   hosts = $state<Host[]>([]);
   /** Folder names in manual order, empty folders included (hop's config). */
@@ -100,8 +113,11 @@ class Workspace {
   private lostConns = new Set<string>();
   sidebarOpen = $state(true);
 
-  /** Run after a host key was trusted: the action that was interrupted by it. */
-  private afterTrust: (() => Promise<void>) | null = null;
+  /**
+   * Host keys to confirm, the one on screen (hostKey) first. then holds what each interrupted: two
+   * tabs waking on one host share a prompt, and both go on once it is trusted.
+   */
+  private hostKeyQueue: (HostKeyPrompt & { then: (() => Promise<void>)[] })[] = [];
 
   /** The focused group's active tab. Everything outside the groups reads this one. */
   get activeTab(): string | null {
@@ -128,9 +144,7 @@ class Workspace {
       onConn((e) => {
         this.statuses = { ...this.statuses, [e.alias]: e.status };
         if (e.status === ConnStatus.StatusLost) {
-          this.tabs = this.tabs.map((t) =>
-            t.alias === e.alias && t.kind !== "files" && !t.connecting ? { ...t, exited: true } : t,
-          );
+          this.endShells(e.alias);
           toast.error(`Connection to ${e.alias} lost`, {
             description: e.error || undefined,
             action: { label: "Reconnect", onClick: () => void this.reconnect(e.alias) },
@@ -351,7 +365,18 @@ class Workspace {
     this.selected = alias;
   }
 
+  /** Every host: connected ones first, then pinned, then the most used. */
+  get hostsByUse(): Host[] {
+    const rank = (h: Host) => (this.statuses[h.alias] === ConnStatus.StatusConnected ? 0 : 2) + (h.pinned ? 0 : 1);
+    return [...this.hosts].sort(
+      (a, b) => rank(a) - rank(b) || (b.visits ?? 0) - (a.visits ?? 0) || a.alias.localeCompare(b.alias),
+    );
+  }
+
   // ---------- connections ----------
+
+  /** Dials under way, by alias: two tabs waking on one host share the connection attempt. */
+  private dials = new Map<string, ReturnType<typeof SessionService.Connect>>();
 
   /**
    * Connects alias if needed. Returns false if the connection did not come up — including when a
@@ -360,10 +385,16 @@ class Workspace {
   async ensureConnected(alias: string, then: () => Promise<void>): Promise<boolean> {
     if (this.statuses[alias] === ConnStatus.StatusConnected) return true;
     try {
-      const r = await SessionService.Connect(alias);
+      let dial = this.dials.get(alias);
+      if (!dial) {
+        dial = SessionService.Connect(alias);
+        this.dials.set(alias, dial);
+        const done = () => this.dials.delete(alias);
+        dial.then(done, done);
+      }
+      const r = await dial;
       if (r.kind === "hostkey") {
-        this.hostKey = { alias, hostname: r.hostname, fingerprint: r.fingerprint, keyType: r.keyType };
-        this.afterTrust = then;
+        this.askHostKey({ alias, hostname: r.hostname, fingerprint: r.fingerprint, keyType: r.keyType }, then);
         return false;
       }
       return true;
@@ -373,13 +404,22 @@ class Workspace {
     }
   }
 
+  private askHostKey(prompt: HostKeyPrompt, then: () => Promise<void>): void {
+    const same = this.hostKeyQueue.find((p) => p.alias === prompt.alias && p.fingerprint === prompt.fingerprint);
+    if (same) same.then.push(then);
+    else this.hostKeyQueue.push({ ...prompt, then: [then] });
+    this.nextHostKey();
+  }
+
+  private nextHostKey(): void {
+    this.hostKey ??= this.hostKeyQueue[0] ?? null;
+  }
+
   /** Called by the host key dialog's accept button. */
   async trustHostKey(): Promise<void> {
-    const hk = this.hostKey;
-    if (!hk) return;
+    if (!this.hostKey) return;
+    const hk = this.hostKeyQueue.shift()!;
     this.hostKey = null;
-    const then = this.afterTrust;
-    this.afterTrust = null;
     try {
       const r = await SessionService.ConnectTrusting(hk.alias, hk.fingerprint);
       if (r.kind !== "ok") {
@@ -389,24 +429,35 @@ class Workspace {
     } catch (e) {
       toast.error("Could not trust host key", { description: errMsg(e) });
       return;
+    } finally {
+      // Not before: a double click on Trust would accept the next host's key unread.
+      this.nextHostKey();
     }
-    await then?.();
+    await Promise.all(hk.then.map((then) => then()));
   }
 
   dismissHostKey(): void {
+    if (!this.hostKey) return;
+    this.hostKeyQueue.shift();
     this.hostKey = null;
-    this.afterTrust = null;
+    // The dialog closes in between, so the next one opens with the focus on Cancel again.
+    void tick().then(() => this.nextHostKey());
   }
 
   async disconnect(alias: string): Promise<void> {
     try {
       await SessionService.Disconnect(alias);
-      this.tabs = this.tabs.map((t) =>
-        t.alias === alias && t.kind !== "files" && !t.connecting ? { ...t, exited: true } : t,
-      );
+      this.endShells(alias);
     } catch (e) {
       toast.error(`Could not disconnect from ${alias}`, { description: errMsg(e) });
     }
+  }
+
+  /** The host's connection is gone, and every shell on it with it. */
+  private endShells(alias: string): void {
+    this.tabs = this.tabs.map((t) =>
+      t.alias === alias && t.kind !== "files" && !t.connecting && !t.asleep ? { ...t, exited: true } : t,
+    );
   }
 
   /** Re-dials a lost host and reopens its exited shell tabs in place. */
@@ -414,8 +465,9 @@ class Workspace {
     try {
       const r = await SessionService.Reconnect(alias);
       if (r.kind === "hostkey") {
-        this.hostKey = { alias, hostname: r.hostname, fingerprint: r.fingerprint, keyType: r.keyType };
-        this.afterTrust = () => this.reopenTabs(alias);
+        this.askHostKey({ alias, hostname: r.hostname, fingerprint: r.fingerprint, keyType: r.keyType }, () =>
+          this.reopenTabs(alias),
+        );
         return;
       }
       await this.reopenTabs(alias);
@@ -429,21 +481,70 @@ class Workspace {
     // Only the first shell gets the startup command: N tabs attaching one tmux session would mirror it.
     let startupTyped = false;
     for (const tab of this.tabs.filter((t) => t.alias === alias && t.exited && t.kind !== "files" && !t.connecting)) {
+      const startup = tab.kind === "shell" && !startupTyped;
+      if (startup) startupTyped = true;
       try {
-        const id =
-          tab.kind === "editor" && tab.path
-            ? await SessionService.OpenCommand(alias, tab.command ?? `${settings.editor} ${shq(tab.path)}`, 120, 32)
-            : await SessionService.OpenShell(alias, 120, 32);
-        if (tab.kind === "shell" && tab.cwd && !hasControlChars(tab.cwd))
-          await SessionService.Write(id, `cd -- ${shq(tab.cwd)}\r`);
-        if (tab.kind === "shell" && !startupTyped) {
-          startupTyped = true;
-          await this.typeStartupCommand(alias, id);
-        }
-        this.swapId(tab.id, id, { exited: false });
+        await this.revive(tab, startup);
       } catch (e) {
         toast.error(`Could not reopen a tab on ${alias}`, { description: errMsg(e) });
       }
+    }
+  }
+
+  /** Runs a shell or editor tab's program again, in its directory, and points the tab at it. */
+  private async revive(tab: Tab, startup: boolean): Promise<void> {
+    const { alias } = tab;
+    const id =
+      tab.kind === "editor" && tab.path
+        ? await SessionService.OpenCommand(alias, tab.command ?? `${settings.editor} ${shq(tab.path)}`, 120, 32)
+        : await SessionService.OpenShell(alias, 120, 32);
+    // Closed while it was connecting: the shell has nowhere to go.
+    if (!this.tabs.some((t) => t.id === tab.id)) {
+      SessionService.CloseShell(id).catch(() => {});
+      return;
+    }
+    if (tab.kind === "shell" && tab.cwd && !hasControlChars(tab.cwd)) {
+      const cd = `cd -- ${shq(tab.cwd)}`;
+      // A woken tab starts on an empty screen; a reconnected one keeps what it showed.
+      await SessionService.Write(id, tab.asleep ? ` ${cd} && clear\r` : `${cd}\r`);
+    }
+    if (startup) await this.typeStartupCommand(alias, id);
+    this.swapId(tab.id, id, { exited: false, asleep: false, connecting: false });
+  }
+
+  // ---------- the last run's tabs ----------
+
+  /** Puts back the tabs and splits of the last run. They connect as they are shown (see wake). */
+  restore(s: Session): void {
+    this.tabs = s.tabs;
+    this.groups = s.groups;
+    this.layout = s.layout;
+    this.focusedId = s.focusedId;
+    this.selected = this.active?.alias ?? this.selected;
+  }
+
+  /** Connects a restored tab. On failure it stays asleep, with a button to try again. */
+  async wake(id: string): Promise<void> {
+    const tab = this.tabs.find((t) => t.id === id);
+    if (!tab?.asleep || tab.connecting) return;
+    // As on reconnect, only a host's first shell gets the startup command.
+    const startup =
+      tab.kind === "shell" &&
+      !this.tabs.some((t) => t.alias === tab.alias && t.kind === "shell" && !t.exited && (!t.asleep || t.connecting));
+    this.patch(id, { connecting: true });
+    if (!(await this.ensureConnected(tab.alias, () => this.wake(id)))) {
+      this.patch(id, { connecting: false });
+      return;
+    }
+    if (tab.kind === "files") {
+      this.patch(id, { asleep: false, connecting: false });
+      return;
+    }
+    try {
+      await this.revive(tab, startup);
+    } catch (e) {
+      this.patch(id, { connecting: false });
+      toast.error(`Could not reopen a tab on ${tab.alias}`, { description: errMsg(e) });
     }
   }
 
@@ -476,6 +577,15 @@ class Workspace {
   open(alias: string, other = false): Promise<void> {
     const files = (settings.openWithFor(alias) === "files") !== other;
     return files ? this.openFiles(alias) : this.openShell(alias);
+  }
+
+  /** Goes to the last used tab of the kind alias opens with, or opens one. */
+  resume(alias: string): void {
+    const kind = settings.openWithFor(alias);
+    const fits = this.tabs.filter((t) => t.alias === alias && t.kind === kind && !t.exited);
+    const tab = this.recent.flatMap((id) => fits.find((t) => t.id === id) ?? [])[0] ?? fits[0];
+    if (tab) this.activate(tab.id);
+    else void this.open(alias);
   }
 
   /**
@@ -574,7 +684,10 @@ class Workspace {
     this.groups[gid].activeId = id;
     this.focusGroup(gid);
     const t = this.tabs.find((x) => x.id === id);
-    if (t) this.selected = t.alias;
+    if (!t) return;
+    this.selected = t.alias;
+    // Already on screen, a restored tab that failed to connect would not try again by itself.
+    void this.wake(t.id);
   }
 
   /** Cycles the focused group's tabs. */
@@ -588,7 +701,7 @@ class Workspace {
   closeTab(id: string): void {
     const tab = this.tabs.find((t) => t.id === id);
     if (!tab) return;
-    if (tab.kind !== "files" && !tab.exited && !tab.connecting) SessionService.CloseShell(id).catch(() => {});
+    if (tab.kind !== "files" && !tab.exited && !tab.connecting && !tab.asleep) SessionService.CloseShell(id).catch(() => {});
     this.removeTab(id);
   }
 
@@ -709,19 +822,23 @@ class Workspace {
     }
   }
 
+  private patch(id: string, patch: Partial<Tab>): void {
+    this.tabs = this.tabs.map((t) => (t.id === id ? { ...t, ...patch } : t));
+  }
+
   markExited(id: string): void {
-    this.tabs = this.tabs.map((t) => (t.id === id ? { ...t, exited: true } : t));
+    this.patch(id, { exited: true });
   }
 
   /** Shell tabs report their directory via OSC 7. */
   setCwd(id: string, cwd: string): void {
     if (hasControlChars(cwd)) return;
-    this.tabs = this.tabs.map((t) => (t.id === id ? { ...t, cwd } : t));
+    this.patch(id, { cwd });
   }
 
   /** Files tabs report the directory they show. */
   setPath(id: string, path: string): void {
-    this.tabs = this.tabs.map((t) => (t.id === id ? { ...t, path } : t));
+    this.patch(id, { path });
   }
 
   // ---------- auth ----------
@@ -749,5 +866,8 @@ class Workspace {
     }
   }
 }
+
+/** An id for a tab that has no shell yet. */
+export const newTabId = localId;
 
 export const ws = new Workspace();

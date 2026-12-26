@@ -27,6 +27,10 @@
 	import { GLASS_MAX, IMAGE_POSITIONS, HOST_ROW_FIELDS, cleanFontName, settings, type HostRowField, type ImagePosition, type ImageFit, type OpenWith, type HostSort, type SidebarStyle, type TerminalStyle, type CursorStyle } from "$lib/state/settings.svelte";
 	import { settingsFile } from "$lib/state/settings-file.svelte";
 	import { terminalImage } from "$lib/state/terminal-image.svelte";
+	import { keys } from "$lib/keys.svelte";
+	import { formatCombo } from "$lib/combo";
+	import { PICKER_ID } from "$lib/keybindings-file";
+	import { loginStart } from "$lib/state/login-start.svelte";
 	import { SCHEMES, findScheme } from "$lib/components/terminal/schemes";
 	import ShortcutsEditor from "./ShortcutsEditor.svelte";
 	import ComboInput from "$lib/components/common/ComboInput.svelte";
@@ -121,6 +125,13 @@
 		section = id;
 	}
 
+	/** Recording happens in the shortcut table, which knows every other binding. */
+	let recordId = $state<string | null>(null);
+	function recordPicker() {
+		pick("keyboard");
+		recordId = PICKER_ID;
+	}
+
 	/** Escape clears a search; it must not close the dialog while there is one. */
 	function onSearchKey(e: KeyboardEvent) {
 		if (e.key === "Escape" && query) {
@@ -180,6 +191,19 @@
 			value={settings.openWith}
 			onchange={(openWith: OpenWith) => settings.set({ openWith })}
 		/>
+	{:else if id === "pickerShortcut"}
+		<Button id="setting-pickerShortcut" variant="secondary" size="sm" onclick={recordPicker}>
+			{keys.keysOf(PICKER_ID).map(formatCombo).join(", ") || "Set shortcut…"}
+		</Button>
+	{:else if id === "restoreTabs"}
+		<Switch id="setting-restoreTabs" checked={settings.restoreTabs} onCheckedChange={(restoreTabs) => settings.set({ restoreTabs })} />
+	{:else if id === "keepRunning"}
+		<Switch id="setting-keepRunning" checked={settings.keepRunning} onCheckedChange={(keepRunning) => settings.set({ keepRunning })} />
+	{:else if id === "startAtLogin"}
+		<Switch id="setting-startAtLogin" bind:checked={() => loginStart.on, (on) => void loginStart.set(on)} />
+	{:else if id === "background" && searching}
+		<!-- Two dozen drawn scenes take longer to build than a letter takes to type. -->
+		<Button variant="secondary" size="sm" onclick={() => pick("appearance")}>Choose…</Button>
 	{:else if id === "background"}
 		<BackgroundPicker onphoto={() => fileInput?.click()} />
 	{:else if id === "seeThrough"}
@@ -369,7 +393,7 @@
 {/snippet}
 
 {#snippet rowView(r: SettingDef)}
-	<SettingRow title={r.title} hint={r.hint} forId={r.forId} stacked={r.stacked} modified={r.isModified()} onreset={r.reset}>
+	<SettingRow title={r.title} hint={r.hint} forId={r.forId} stacked={r.stacked && !searching} modified={r.isModified()} onreset={r.reset}>
 		{#snippet control()}{@render controlFor(r.id)}{/snippet}
 		{#snippet footer()}{@render footerFor(r.id)}{/snippet}
 	</SettingRow>
@@ -499,61 +523,77 @@
 					{:else if json}
 						<div class="flex h-full min-w-0 flex-col gap-3"><SettingsJsonEditor /></div>
 					{:else}
+						<!-- Only the open page is built. The others would be too, hidden: thousands of nodes that a
+						     search tears down on its first letter and builds again when it is cleared. -->
 						<Tabs.Content value="general" class="outline-none">
-							<div class="flex max-w-2xl flex-col gap-7">{@render pageRows("general")}</div>
+							{#if section === "general"}
+								<div class="flex max-w-2xl flex-col gap-7">{@render pageRows("general")}</div>
+							{/if}
 						</Tabs.Content>
 
 						<Tabs.Content value="appearance" class="outline-none">
-							<div class="flex max-w-2xl flex-col gap-7">
-								{@render pageRows("appearance")}
-							</div>
+							{#if section === "appearance"}
+								<div class="flex max-w-2xl flex-col gap-7">
+									{@render pageRows("appearance")}
+								</div>
+							{/if}
 						</Tabs.Content>
 
 						<Tabs.Content value="sidebar" class="outline-none">
-							<div class="flex max-w-2xl flex-col gap-7">{@render pageRows("sidebar")}</div>
+							{#if section === "sidebar"}
+								<div class="flex max-w-2xl flex-col gap-7">{@render pageRows("sidebar")}</div>
+							{/if}
 						</Tabs.Content>
 
 						<Tabs.Content value="terminal" class="outline-none">
-							<div class="flex max-w-2xl flex-col gap-7">
-								<section class="flex flex-col gap-2">
-									<h3 class="section-label px-1">Preview</h3>
-									<TerminalPreview />
-								</section>
-								{@render pageRows("terminal")}
-							</div>
+							{#if section === "terminal"}
+								<div class="flex max-w-2xl flex-col gap-7">
+									<section class="flex flex-col gap-2">
+										<h3 class="section-label px-1">Preview</h3>
+										<TerminalPreview />
+									</section>
+									{@render pageRows("terminal")}
+								</div>
+							{/if}
 						</Tabs.Content>
 
 						<Tabs.Content value="server" class="outline-none">
-							<div class="flex max-w-2xl flex-col gap-7">{@render pageRows("server")}</div>
+							{#if section === "server"}
+								<div class="flex max-w-2xl flex-col gap-7">{@render pageRows("server")}</div>
+							{/if}
 						</Tabs.Content>
 
 						<Tabs.Content value="keyboard" class="min-w-0 outline-none">
-							<div class="flex min-w-0 flex-col gap-7">
-								<ShortcutsEditor />
-							</div>
+							{#if section === "keyboard"}
+								<div class="flex min-w-0 flex-col gap-7">
+									<ShortcutsEditor bind:recordId />
+								</div>
+							{/if}
 						</Tabs.Content>
 
 						<Tabs.Content value="about" class="outline-none">
-							<div class="flex min-w-0 max-w-2xl flex-col gap-7">
-								<section class="flex flex-col gap-2">
-									<h3 class="section-label px-1">hui</h3>
-									<div class="rounded-xl bg-foreground/3.5 ring-1 ring-foreground/4">
-										<SettingRow title="hui" hint="The desktop sibling of hop.">
-											{#snippet control()}
-												<Button variant="secondary" size="sm" disabled={updater.busy} onclick={() => void updater.checkForUpdates()}>
-													Check for updates
-												</Button>
-											{/snippet}
-										</SettingRow>
-										<SettingRow title="Version" hint={updater.isDev ? "Built from source." : undefined}>
-											{#snippet control()}<VersionBadge />{/snippet}
-										</SettingRow>
-										<SettingRow title="Hosts" hint="Shared with hop: a host added in one shows up in the other.">
-											{#snippet control()}<span class="measured text-xs text-muted-foreground">~/.ssh/hop.config</span>{/snippet}
-										</SettingRow>
-									</div>
-								</section>
-							</div>
+							{#if section === "about"}
+								<div class="flex min-w-0 max-w-2xl flex-col gap-7">
+									<section class="flex flex-col gap-2">
+										<h3 class="section-label px-1">hui</h3>
+										<div class="rounded-xl bg-foreground/3.5 ring-1 ring-foreground/4">
+											<SettingRow title="hui" hint="The desktop sibling of hop.">
+												{#snippet control()}
+													<Button variant="secondary" size="sm" disabled={updater.busy} onclick={() => void updater.checkForUpdates()}>
+														Check for updates
+													</Button>
+												{/snippet}
+											</SettingRow>
+											<SettingRow title="Version" hint={updater.isDev ? "Built from source." : undefined}>
+												{#snippet control()}<VersionBadge />{/snippet}
+											</SettingRow>
+											<SettingRow title="Hosts" hint="Shared with hop: a host added in one shows up in the other.">
+												{#snippet control()}<span class="measured text-xs text-muted-foreground">~/.ssh/hop.config</span>{/snippet}
+											</SettingRow>
+										</div>
+									</section>
+								</div>
+							{/if}
 						</Tabs.Content>
 					{/if}
 				</div>

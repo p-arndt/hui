@@ -19,6 +19,16 @@ export const AuthPrompt = "auth:prompt";
 export const ConnStatus = "conn:status";
 
 /**
+ * Name of the custom event "desktop:open".
+ */
+export const DesktopOpen = "desktop:open";
+
+/**
+ * Name of the custom event "desktop:shown".
+ */
+export const DesktopShown = "desktop:shown";
+
+/**
  * Name of the custom event "files:dropped".
  */
 export const FilesDropped = "files:dropped";
@@ -27,6 +37,21 @@ export const FilesDropped = "files:dropped";
  * Name of the custom event "keybindings:changed".
  */
 export const KeybindingsChanged = "keybindings:changed";
+
+/**
+ * Name of the custom event "picker:ask".
+ */
+export const PickerAsk = "picker:ask";
+
+/**
+ * Name of the custom event "picker:data".
+ */
+export const PickerData = "picker:data";
+
+/**
+ * Name of the custom event "picker:shown".
+ */
+export const PickerShown = "picker:shown";
 
 /**
  * Name of the custom event "settings:changed".

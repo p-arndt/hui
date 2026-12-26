@@ -1,4 +1,4 @@
-/** The core toy: snowballs that grow as they roll, fly, burst, stack up and, too big, run away. */
+/** The core toy: snowballs that grow as they roll, fly, burst and stack up. */
 import { between, clamp, distance, lerp, moveBody } from "./kit";
 import type { Drag, Point } from "./stage";
 import type { Cabin } from "./winter-cabin";
@@ -16,7 +16,6 @@ const BREAKS = 460;
 const SUNK = 0.14;
 /** Seconds the third ball wobbles on top before they come alive. */
 const SUSPENSE = 0.32;
-const TREMBLE = 0.75;
 
 /** Everything a ball can run into, and what happens once three of them make a snowman. */
 export interface Cast {
@@ -48,7 +47,7 @@ export class Balls {
 
 	/** Under p, the one in front first. */
 	at(p: Point): Ball | undefined {
-		return this.world.balls.findLast((b) => !b.run && distance(p, b) < b.r + 2);
+		return this.world.balls.findLast((b) => distance(p, b) < b.r + 2);
 	}
 
 	/** A press on the snow: a ball forms under the hand and follows it. */
@@ -67,7 +66,7 @@ export class Balls {
 	/** The oldest ball nobody built anything with sinks back into the snow. */
 	private melt(): void {
 		const { world } = this;
-		const old = world.balls.find((b) => b.resting && !b.on && !b.top) ?? world.balls.find((b) => !b.held && !b.run);
+		const old = world.balls.find((b) => b.resting && !b.on && !b.top) ?? world.balls.find((b) => !b.held);
 		if (!old) return;
 		world.snow.add(old.x, old.r * old.r * 1.5, old.r * 1.6);
 		world.puff(old.x, old.y, 10, 45);
@@ -82,7 +81,7 @@ export class Balls {
 		ball.squash.v -= 3;
 		return {
 			move: (q) => {
-				if (ball.run || !world.balls.includes(ball)) return;
+				if (!world.balls.includes(ball)) return;
 				if (!moved && distance(q, from) < 2.5) return;
 				if (!moved) {
 					moved = true;
@@ -93,7 +92,7 @@ export class Balls {
 				ball.held = { x: q.x + grip.x, y: q.y + grip.y };
 			},
 			end: (_, v) => {
-				if (ball.run || !world.balls.includes(ball)) return;
+				if (!world.balls.includes(ball)) return;
 				if (!moved) return this.nudge(ball);
 				release(ball, v);
 				ball.rolling = false;
@@ -150,7 +149,6 @@ export class Balls {
 				b !== ball &&
 				!b.top &&
 				!b.held &&
-				!b.run &&
 				!b.on?.on &&
 				(b.resting || !!b.on) &&
 				ball.r <= b.r * 1.3 &&
@@ -202,7 +200,6 @@ export class Balls {
 			ball.squash.step(dt);
 			ball.squash.x = clamp(ball.squash.x, -0.35, 0.35);
 			if (ball.on) this.perch(ball, ball.on, dt);
-			else if (ball.run) this.runAway(ball, dt);
 			else if (ball.held) this.follow(ball, dt);
 			else this.free(ball, dt);
 		}
@@ -240,7 +237,6 @@ export class Balls {
 		this.roll(ball, dt);
 		this.jostle(ball, Math.min(300, Math.abs(ball.vx)));
 		this.shove(ball);
-		if (ball.r >= world.giant) this.breakLoose(ball);
 	}
 
 	/** Nobody stands inside a ball: a rolled one pushes him along, a resting one gives way. */
@@ -375,7 +371,7 @@ export class Balls {
 	/** Balls push each other; hard enough, the smaller one breaks. */
 	private jostle(ball: Ball, speed: number): boolean {
 		for (const other of this.world.balls) {
-			if (other === ball || other.held || other.run || other.glass || other === ball.top) continue;
+			if (other === ball || other.held || other.glass || other === ball.top) continue;
 			const d = distance(ball, other);
 			const gap = ball.r + other.r;
 			if (d >= gap * 0.96 || d === 0) continue;
@@ -403,89 +399,5 @@ export class Balls {
 			ball.vx *= 0.35;
 		}
 		return false;
-	}
-
-	// ---- the one that got away ----
-
-	private breakLoose(ball: Ball): void {
-		const { world } = this;
-		ball.held = null;
-		ball.rolling = false;
-		ball.run = this.prey(ball);
-		ball.fuse = TREMBLE;
-		ball.vx = 0;
-		world.unstack(ball);
-		world.peril = ball;
-	}
-
-	/** It heads for the closest snowman, out of spite. */
-	private prey(ball: Ball): number {
-		const away = (man: Snowman) => Math.abs(man.x - ball.x);
-		const [closest] = [...this.cast.men].sort((a, b) => away(a) - away(b));
-		if (closest) return closest.x < ball.x ? -1 : 1;
-		return ball.x < this.world.stage.w / 2 ? 1 : -1;
-	}
-
-	private runAway(ball: Ball, dt: number): void {
-		const { world } = this;
-		if (ball.fuse > 0) {
-			ball.fuse -= dt;
-			ball.turn += Math.sin(ball.fuse * 60) * 0.05;
-			ball.x += Math.sin(ball.fuse * 74) * 0.7 * world.k;
-			ball.squash.target = 0.12;
-			return;
-		}
-		ball.squash.target = 0;
-		ball.vx += ball.run * 420 * world.k * dt;
-		ball.vx = clamp(ball.vx, -430 * world.k, 430 * world.k);
-		const from = ball.x;
-		ball.x += ball.vx * dt;
-		ball.turn += (ball.x - from) / ball.r;
-		ball.y = lerp(ball.y, world.floorAt(ball.x) - ball.r * 0.9 - Math.abs(Math.sin(ball.x * 0.06)) * 2.5 * world.k, Math.min(1, dt * 24));
-		world.snow.carve(ball.x, ball.r * 0.5, 0.9 * world.k);
-		if (Math.random() < dt * 60) world.puff(ball.x - ball.run * ball.r * 0.8, ball.y + ball.r * 0.8, 2, 70, -ball.vx * 0.15, -60);
-		this.flatten(ball);
-		if (ball.x < ball.r || ball.x > world.stage.w - ball.r) this.crash(ball);
-	}
-
-	private flatten(ball: Ball): void {
-		const { world, cast } = this;
-		for (const man of cast.men) {
-			if (man.whole && Math.abs(man.x - ball.x) < ball.r + man.reach * 0.5) man.shatter(world, ball.vx * 1.1);
-		}
-		for (const pine of cast.pines) {
-			if (Math.abs(pine.x - ball.x) > 6 * world.k) continue;
-			pine.bend.v = ball.run * 11;
-			cast.rustle(pine);
-		}
-		if (cast.cabin && Math.abs(cast.cabin.x - ball.x) < 5 * world.k) cast.cabin.shake(world);
-		const { penguin } = cast;
-		if (penguin.here && !penguin.held && penguin.mode !== "airborne" && distance(penguin, ball) < ball.r + penguin.r) penguin.hit(ball.vx * 1.4);
-		for (const other of [...world.balls]) {
-			if (other !== ball && !other.held && distance(other, ball) < ball.r + other.r * 0.6) world.burst(other, ball.vx * 0.4, 0);
-		}
-		for (const item of cast.items()) {
-			if (!item.loose || item.stuck || item.fresh > 0 || distance(item, ball) > ball.r * 1.05) continue;
-			item.stuck = { to: ball, angle: Math.atan2(item.y - ball.y, item.x - ball.x) - ball.turn, far: ball.r * 0.94 };
-		}
-	}
-
-	private crash(ball: Ball): void {
-		const { world, cast } = this;
-		const wall = ball.run > 0 ? world.stage.w : 0;
-		world.peril = null;
-		for (const item of cast.items()) {
-			if (item.stuck?.to !== ball) continue;
-			item.stuck = null;
-			item.knockOff(-ball.run * between(60, 260), -between(260, 430));
-		}
-		for (let i = 0; i < 26; i++) {
-			world.clump(wall - ball.run * between(4, ball.r * 1.6), ball.y - between(-0.5, 1) * ball.r, between(2.5, 6) * world.k, -ball.run * between(10, 230), -between(80, 420));
-		}
-		world.puff(ball.x, ball.y, 90, 260, -ball.run * 90, -120);
-		world.snow.add(wall - ball.run * 26 * world.k, ball.r * ball.r * 1.1, 26 * world.k);
-		world.removeBall(ball);
-		for (const pine of cast.pines) pine.bend.v += between(2, 4) * (Math.random() < 0.5 ? -1 : 1);
-		for (const man of cast.men) man.hop(130);
 	}
 }

@@ -60,6 +60,10 @@ describe("fuzzyScore", () => {
 		}
 	});
 
+	it("finds the query as a run even when its letters also occur earlier", () => {
+		expect(fuzzyScore("db", "prod-db postgres")!).toBeGreaterThan(fuzzyScore("db", "build-box ci")!);
+	});
+
 	it("prefers a word-start match over a mid-word run of the same letters", () => {
 		expect(fuzzyScore("bar", "foo bar")!).toBeGreaterThan(fuzzyScore("bar", "foobar")!);
 	});

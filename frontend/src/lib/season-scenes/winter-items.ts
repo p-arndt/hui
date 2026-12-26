@@ -43,8 +43,6 @@ export class Item implements Loose {
 	/** Swinging end of a scarf, or the tip of a pointed hat. */
 	sway = new Spring(0, 0, 60, 5);
 	private hop: { from: Point; t: number } | null = null;
-	/** Stuck to a rolling ball: it goes round with it. */
-	stuck: { to: { x: number; y: number; r: number; turn: number }; angle: number; far: number } | null = null;
 
 	constructor(
 		readonly kind: ItemKind,
@@ -60,7 +58,7 @@ export class Item implements Loose {
 		return !this.worn && !this.held;
 	}
 	get moving(): boolean {
-		return !this.worn && (!!this.held || !!this.hop || !!this.stuck || Math.hypot(this.vx, this.vy) > 14);
+		return !this.worn && (!!this.held || !!this.hop || Math.hypot(this.vx, this.vy) > 14);
 	}
 
 	putOn(who: Wearer): void {
@@ -68,7 +66,7 @@ export class Item implements Loose {
 		if (old && old !== this) old.knockOff(between(-90, 90), -190);
 		this.worn = who;
 		who.dress[this.kind] = this;
-		this.held = this.hop = this.stuck = null;
+		this.held = this.hop = null;
 		this.idle = 0;
 		this.lift.x = 0.5;
 		this.lift.v = 0;
@@ -121,8 +119,7 @@ export class Item implements Loose {
 			carry(this, dt, 30);
 			this.turn = lerp(this.turn, clamp(this.vx * 0.0011, -0.7, 0.7), dt * 10);
 			this.idle = 0;
-		} else if (this.stuck) this.ride();
-		else if (this.hop) this.hopHome(dt);
+		} else if (this.hop) this.hopHome(dt);
 		else this.tumble(dt, world);
 	}
 
@@ -133,14 +130,6 @@ export class Item implements Loose {
 		this.x = spot.x;
 		this.y = spot.y;
 		this.turn = spot.turn;
-	}
-
-	private ride(): void {
-		const { to, angle, far } = this.stuck!;
-		this.x = to.x + Math.cos(angle + to.turn) * far;
-		this.y = to.y + Math.sin(angle + to.turn) * far;
-		this.turn = angle + to.turn + Math.PI / 2;
-		this.idle = 0;
 	}
 
 	private hopHome(dt: number): void {

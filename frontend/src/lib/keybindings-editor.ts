@@ -11,7 +11,7 @@ import { linter, type Diagnostic } from "@codemirror/lint";
 import type { Extension } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 import { comboProblem, formatCombo } from "$lib/combo";
-import { parseKeybindings } from "$lib/keybindings-file";
+import { parseKeybindings, PICKER_ID } from "$lib/keybindings-file";
 import { keys, LEADER_DEFAULT, LEADER_ID } from "$lib/keys.svelte";
 
 /** One open { or [ while scanning, with the key it belongs to. */
@@ -147,7 +147,7 @@ function comboOptions(id: string): Completion[] {
   const seen = new Set<string>();
   const out: Completion[] = [];
   const add = (combo: string, boost: number, detail?: string) => {
-    if (seen.has(combo) || comboProblem(combo, { leader })) return;
+    if (seen.has(combo) || comboProblem(combo, { leader, global: id === PICKER_ID })) return;
     seen.add(combo);
     const taken = holder(combo, id);
     out.push({
@@ -163,6 +163,7 @@ function comboOptions(id: string): Completion[] {
     for (const k of ["o", "b", "a", "space"]) add(`ctrl+${k}`, 10);
     return out;
   }
+  if (id === PICKER_ID) add("ctrl+alt+space", 10);
   for (const l of LETTERS) add(`ctrl+shift+${l}`, 0);
   for (const f of FKEYS) add(f, -5);
   for (const f of FKEYS) add(`ctrl+${f}`, -10);

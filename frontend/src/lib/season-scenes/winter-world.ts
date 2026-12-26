@@ -26,8 +26,6 @@ export interface Ball extends Loose {
 	top: Ball | null;
 	/** Which way it leans on the ball under it. */
 	sway: Spring;
-	/** Direction of a ball that grew too big to hold, 0 for all others. */
-	run: number;
 	/** Seconds until a ball aimed at someone arrives, and who threw it. */
 	fuse: number;
 	by: object | null;
@@ -57,8 +55,6 @@ export class World {
 	powder = new Bits({ gravity: 260, drag: 1.6, max: 260 });
 	/** Every head there is to put something on. */
 	wearers: Wearer[] = [];
-	/** The runaway ball, for everyone to be afraid of. */
-	peril: Ball | null = null;
 
 	constructor(public stage: Stage) {
 		this.k = sizeFor(stage);
@@ -73,7 +69,7 @@ export class World {
 		return this.k / before;
 	}
 
-	/** Biggest ball a hand can roll before it takes off on its own. */
+	/** Biggest a ball gets, however far it is rolled. */
 	get giant(): number {
 		return 28 * this.k;
 	}
@@ -98,7 +94,6 @@ export class World {
 			on: null,
 			top: null,
 			sway: new Spring(0, 0, 130, 7),
-			run: 0,
 			fuse: 0,
 			by: null,
 			glass: false,

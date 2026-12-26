@@ -430,6 +430,82 @@ export class KeybindingsFile {
 }
 
 /**
+ * LaunchState is what the frontend asks for once it can act on it.
+ */
+export class LaunchState {
+    /**
+     * Hidden is true while the window has not been shown since a start at login.
+     */
+    "hidden": boolean;
+    "open": OpenRequest | null;
+
+    /** Creates a new LaunchState instance. */
+    constructor($$source: Partial<LaunchState> = {}) {
+        if (!("hidden" in $$source)) {
+            this["hidden"] = false;
+        }
+        if (!("open" in $$source)) {
+            this["open"] = null;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new LaunchState instance from a string or object.
+     */
+    static createFrom($$source: any = {}): LaunchState {
+        const $$createField1_0 = $$createType4;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("open" in $$parsedSource) {
+            $$parsedSource["open"] = $$createField1_0($$parsedSource["open"]);
+        }
+        return new LaunchState($$parsedSource as Partial<LaunchState>);
+    }
+}
+
+/**
+ * OpenRequest sends the main window somewhere: to an open tab, or to a host.
+ */
+export class OpenRequest {
+    "alias": string;
+
+    /**
+     * Tab is an open tab's id; "" goes by Alias and Mode.
+     */
+    "tab": string;
+
+    /**
+     * Mode is "shell" for a new shell, "files" for the files, "" for the host's last used tab or,
+     * without one, whatever the host is set to open with.
+     */
+    "mode": string;
+
+    /** Creates a new OpenRequest instance. */
+    constructor($$source: Partial<OpenRequest> = {}) {
+        if (!("alias" in $$source)) {
+            this["alias"] = "";
+        }
+        if (!("tab" in $$source)) {
+            this["tab"] = "";
+        }
+        if (!("mode" in $$source)) {
+            this["mode"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new OpenRequest instance from a string or object.
+     */
+    static createFrom($$source: any = {}): OpenRequest {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new OpenRequest($$parsedSource as Partial<OpenRequest>);
+    }
+}
+
+/**
  * OrderUpdate is a manual-order change; nil fields are left alone.
  */
 export class OrderUpdate {
@@ -469,7 +545,7 @@ export class OrderUpdate {
     static createFrom($$source: any = {}): OrderUpdate {
         const $$createField0_0 = $$createType2;
         const $$createField1_0 = $$createType2;
-        const $$createField2_0 = $$createType3;
+        const $$createField2_0 = $$createType5;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("folders" in $$parsedSource) {
             $$parsedSource["folders"] = $$createField0_0($$parsedSource["folders"]);
@@ -723,7 +799,7 @@ export class TunnelInfo {
      * Creates a new TunnelInfo instance from a string or object.
      */
     static createFrom($$source: any = {}): TunnelInfo {
-        const $$createField1_0 = $$createType4;
+        const $$createField1_0 = $$createType6;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("forward" in $$parsedSource) {
             $$parsedSource["forward"] = $$createField1_0($$parsedSource["forward"]);
@@ -787,5 +863,7 @@ export class UpdateStatus {
 const $$createType0 = PromptQuestion.createFrom;
 const $$createType1 = $Create.Array($$createType0);
 const $$createType2 = $Create.Array($Create.Any);
-const $$createType3 = $Create.Map($Create.Any, $$createType2);
-const $$createType4 = Forward.createFrom;
+const $$createType3 = OpenRequest.createFrom;
+const $$createType4 = $Create.Nullable($$createType3);
+const $$createType5 = $Create.Map($Create.Any, $$createType2);
+const $$createType6 = Forward.createFrom;

@@ -131,6 +131,10 @@ export interface Settings {
   tunnelMeta: TunnelMetaMap;
   /** Save files in the built-in editor shortly after typing stops. */
   autoSave: boolean;
+  /** Bring back the tabs and splits of the last run when hui starts. */
+  restoreTabs: boolean;
+  /** Closing the window leaves hui running behind a tray icon. */
+  keepRunning: boolean;
   /** How much a glass terminal lets the background through, 0 to GLASS_MAX percent. */
   glassTransparency: number;
   /** A font installed on this machine; empty for the bundled Atkinson Hyperlegible Mono. */
@@ -184,6 +188,8 @@ export const settingsDefaults: Settings = {
   folderColor: {},
   tunnelMeta: {},
   autoSave: false,
+  restoreTabs: false,
+  keepRunning: false,
   glassTransparency: 70,
   fontFamily: "",
   lineHeight: 1,
@@ -358,6 +364,8 @@ const rules: { [K in keyof FileSettings]-?: Rule<K> } = {
   folderColor: colorMapRule("folderColor"),
   tunnelMeta: tunnelMetaRule,
   autoSave: bool,
+  restoreTabs: bool,
+  keepRunning: bool,
   glassTransparency: num(0, GLASS_MAX, true),
   fontFamily: (v) => {
     if (typeof v !== "string") throw new Error("expected text");

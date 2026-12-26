@@ -14,7 +14,16 @@
 	import Segmented from "$lib/components/common/Segmented.svelte";
 	import CodeEditor from "$lib/components/files/CodeEditor.svelte";
 	import { keybindingsEditing } from "$lib/keybindings-editor";
+	import { PICKER_ID } from "$lib/keybindings-file";
 	import { chordKeyFromEvent, comboFromEvent, comboProblem, formatCombo } from "$lib/combo";
+
+	/** Another page asks for a shortcut of this action to be recorded. */
+	let { recordId = $bindable(null) }: { recordId?: string | null } = $props();
+	$effect(() => {
+		if (!recordId) return;
+		start(recordId, "keys");
+		recordId = null;
+	});
 
 	type Kind = "keys" | "chord";
 
@@ -132,7 +141,7 @@
 		if (!k) return; // a modifier on its own: keep listening for the rest of the combo
 		const label = l.kind === "keys" ? formatCombo(k) : k;
 
-		const why = l.kind === "keys" ? comboProblem(k, { leader: l.id === LEADER_ID }) : null;
+		const why = l.kind === "keys" ? comboProblem(k, { leader: l.id === LEADER_ID, global: l.id === PICKER_ID }) : null;
 		const other = why ? null : takenBy(l.id, l.kind, k);
 		stop();
 		if (why) {
@@ -339,7 +348,8 @@
 
 		<p class="px-1 text-[12px] leading-snug text-muted-foreground">
 			Shortcuts work inside a terminal too, so they need Ctrl, Alt or a function key; plain Ctrl+letter stays with the
-			shell. Copy, paste, Alt+1…9 and the list keys are fixed. Everything here is kept in keybindings.json; switch to
+			shell. “Pick a host from any app” works system-wide while hui runs, so choose a key no other app needs. Copy,
+			paste, Alt+1…9 and the list keys are fixed. Everything here is kept in keybindings.json; switch to
 			JSON to edit it directly.
 		</p>
 	{/if}

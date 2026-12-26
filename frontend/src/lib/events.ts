@@ -5,12 +5,15 @@ import type {
   ConnEvent,
   FilesDropped,
   KeybindingsFile,
+  OpenRequest,
   SettingsFile,
   ShellData,
   ShellExit,
   Transfer,
   TunnelInfo,
 } from "$bindings/hui/services/models";
+
+import type { PickerData } from "$lib/picker";
 
 export const EV = {
   shellData: "shell:data",
@@ -22,6 +25,11 @@ export const EV = {
   filesDropped: "files:dropped",
   keybindings: "keybindings:changed",
   settings: "settings:changed",
+  desktopOpen: "desktop:open",
+  desktopShown: "desktop:shown",
+  pickerShown: "picker:shown",
+  pickerAsk: "picker:ask",
+  pickerData: "picker:data",
 } as const;
 
 type Unsub = () => void;
@@ -48,6 +56,29 @@ export function onTransfer(fn: (e: Transfer) => void): Unsub {
 /** Local files dropped from the OS onto a data-file-drop-target element. */
 export function onFilesDropped(fn: (e: FilesDropped) => void): Unsub {
   return Events.On(EV.filesDropped, (ev: { data: FilesDropped }) => fn(ev.data));
+}
+
+/** Go to a host or tab: picked in the picker, or named on the command line. */
+export function onDesktopOpen(fn: (e: OpenRequest) => void): Unsub {
+  return Events.On(EV.desktopOpen, (ev: { data: OpenRequest }) => fn(ev.data));
+}
+/** The window is shown for the first time after a start at login. */
+export function onDesktopShown(fn: () => void): Unsub {
+  return Events.On(EV.desktopShown, () => fn());
+}
+export function onPickerShown(fn: () => void): Unsub {
+  return Events.On(EV.pickerShown, () => fn());
+}
+/** The picker asks the main window, which knows the hosts and tabs, what to show. */
+export function askPickerData(): void {
+  // Wails refuses an event without data.
+  void Events.Emit(EV.pickerAsk, true);
+}
+export function onPickerAsk(answer: () => PickerData): Unsub {
+  return Events.On(EV.pickerAsk, () => void Events.Emit(EV.pickerData, answer()));
+}
+export function onPickerData(fn: (e: PickerData) => void): Unsub {
+  return Events.On(EV.pickerData, (ev: { data: PickerData }) => fn(ev.data));
 }
 
 /** Decode a base64 shell:data payload to bytes for xterm.write(Uint8Array). */

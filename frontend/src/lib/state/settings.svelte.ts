@@ -104,6 +104,8 @@ class SettingsState implements Settings {
   folderColor = $state<Record<string, TabColor>>({});
   tunnelMeta = $state<TunnelMetaMap>({});
   autoSave = $state(settingsDefaults.autoSave);
+  restoreTabs = $state(settingsDefaults.restoreTabs);
+  keepRunning = $state(settingsDefaults.keepRunning);
   glassTransparency = $state(settingsDefaults.glassTransparency);
   fontFamily = $state(settingsDefaults.fontFamily);
   lineHeight = $state(settingsDefaults.lineHeight);

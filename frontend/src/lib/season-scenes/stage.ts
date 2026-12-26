@@ -54,11 +54,24 @@ export type SceneFactory = (stage: Stage) => Scene;
 
 export const STEP = 1 / 60;
 const IDLE_FRAME_MS = 1000 / 31;
-/**
- * How much of a step may be taken ahead of time. WebKit rounds frame times to whole milliseconds, so
- * without it a frame now and then gets no step and the next one two, which shows as a stutter.
- */
+/** How much of a step may be taken ahead of time, so that a frame which comes early still gets its step. */
 const EARLY = 0.4;
+/**
+ * A frame this close to a whole number of steps counts as exactly that. WebKit rounds frame times to
+ * whole milliseconds, and once what is owed happens to lie on the edge of a step, that alone gives
+ * one frame no step and the next one two, for minutes on end.
+ */
+const ROUNDING_MS = 3;
+
+/** How many steps to take in a frame that came ms after the last one, and what is owed after it. */
+export function stepsDue(owed: number, ms: number): { steps: number; owed: number } {
+	const whole = Math.round(ms / 1000 / STEP) * STEP;
+	const passed = Math.abs(whole * 1000 - ms) <= ROUNDING_MS ? whole : ms / 1000;
+	// A pause (a hidden window) is skipped, not caught up on.
+	const due = Math.min(owed + passed, 0.1);
+	const steps = Math.max(0, Math.floor(due / STEP + EARLY));
+	return { steps, owed: due - steps * STEP };
+}
 /** The pointer keeps the stage at full rate for this long after it last moved over it. */
 const ACTIVE_MS = 1500;
 /** After these a scene has made its entrance; with reduced motion it is shown as it is then. */
@@ -207,14 +220,12 @@ export function runStage(
 		frame = requestAnimationFrame(tick);
 		const active = pressed || (stage.pointer.inside && now - lastMove < ACTIVE_MS) || !!scene.busy?.();
 		if (!active && now - last < IDLE_FRAME_MS) return;
-		// A pause (a hidden window) is skipped, not caught up on.
-		owed = Math.min(owed + (now - last) / 1000, 0.1);
+		const next = stepsDue(owed, now - last);
+		owed = next.owed;
 		last = now;
 		if (now - lastMove > 90) stage.pointer.vx = stage.pointer.vy = 0;
-		const steps = Math.floor(owed / STEP + EARLY);
-		if (steps <= 0) return;
-		owed -= steps * STEP;
-		for (let i = 0; i < steps; i++) advance();
+		if (!next.steps) return;
+		for (let i = 0; i < next.steps; i++) advance();
 		paint();
 	}
 	function schedule(): void {

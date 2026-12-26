@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from "svelte";
+	import { onMount, untrack } from "svelte";
 	import * as Resizable from "$lib/components/ui/resizable";
 	import * as Tooltip from "$lib/components/ui/tooltip";
 	import { Toaster } from "$lib/components/ui/sonner";
@@ -22,6 +22,7 @@
 	import { updater } from "$lib/state/updater.svelte";
 	import { keybindings } from "$lib/state/keybindings.svelte";
 	import { settingsFile } from "$lib/state/settings-file.svelte";
+	import { startDesktop } from "$lib/state/desktop.svelte";
 	import LeaderMenu from "$lib/components/workspace/LeaderMenu.svelte";
 	import Bunny from "$lib/components/easter/Bunny.svelte";
 	import { bunny } from "$lib/state/bunny.svelte";
@@ -41,6 +42,13 @@
 	onMount(() => void keybindings.init());
 	// The window waits for settings.json (or its wait limit) so the first frame has the saved theme and photo.
 	onMount(() => void settingsFile.init());
+
+	let desktopStarted = false;
+	$effect(() => {
+		if (desktopStarted || !settingsFile.ready || !ws.hostsLoaded) return;
+		desktopStarted = true;
+		untrack(() => void startDesktop());
+	});
 
 	// The sidebar pane follows ws.sidebarOpen; dragging it closed writes back through onCollapse.
 	let sidebarPane = $state<ReturnType<typeof Resizable.Pane> | null>(null);
@@ -93,11 +101,13 @@
 	<!-- overflow-clip, not hidden: the art is wider than a small window, and a hidden box can
 	     still be scrolled by focus or scrollIntoView (a Select opening did), shifting the app. -->
 	{#if settingsFile.ready}
-	<div class="app-root relative isolate flex h-screen w-screen flex-col overflow-clip bg-chrome text-sm text-foreground">
+	<div class="app-root relative isolate flex h-screen w-screen flex-col overflow-clip bg-chrome text-sm text-foreground select-none">
 		{#if appearance.shownBackground !== "none"}
 			<!-- The art twice: crisp behind the title bar and sidebar, and huge and blurred behind the
-			     whole window, so its light runs on under the panels instead of stopping at an edge. -->
-			<div class="backdrop pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
+			     whole window, so its light runs on under the panels instead of stopping at an edge.
+			     Its own cursor: the seasonal scene sets one on the root, and inheriting that makes WebKit
+			     draw and blur the art again, 60 ms each time the pointer comes over a figure. -->
+			<div class="backdrop pointer-events-none absolute inset-0 -z-10 cursor-default" aria-hidden="true">
 				<BackdropArt
 					variant={appearance.shownBackground}
 					class="ambient-art absolute top-0 left-0 h-[640px] w-[1100px]"

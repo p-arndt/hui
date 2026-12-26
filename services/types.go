@@ -144,6 +144,12 @@ const (
 	EventFilesDropped = "files:dropped"
 	EventKeybindings  = "keybindings:changed"
 	EventSettings     = "settings:changed"
+	EventDesktopOpen  = "desktop:open"
+	EventDesktopShown = "desktop:shown"
+	EventPickerShown  = "picker:shown"
+	// Between the picker's window and the main one; Go only passes them on.
+	EventPickerAsk  = "picker:ask"
+	EventPickerData = "picker:data"
 )
 
 func init() {
@@ -156,4 +162,9 @@ func init() {
 	application.RegisterEvent[FilesDropped](EventFilesDropped)
 	application.RegisterEvent[KeybindingsFile](EventKeybindings)
 	application.RegisterEvent[SettingsFile](EventSettings)
+	application.RegisterEvent[OpenRequest](EventDesktopOpen)
+	application.RegisterEvent[bool](EventDesktopShown)
+	application.RegisterEvent[bool](EventPickerShown)
+	application.RegisterEvent[bool](EventPickerAsk)
+	application.RegisterEvent[any](EventPickerData)
 }

@@ -3,11 +3,12 @@
 // sidebar (the first Esc still reaches the shell). Everything is handled in the window's
 // capture phase, so the terminal never sees a key the app took.
 import { toast } from "svelte-sonner";
-import { ConnStatus } from "$bindings/hui/services/index";
+import { ConnStatus, DesktopService } from "$bindings/hui/services/index";
 import { ws } from "$lib/state/workspace.svelte";
 import { tunnels } from "$lib/state/tunnels.svelte";
 import { settings } from "$lib/state/settings.svelte";
 import { chordKeyFromEvent, comboFromEvent, formatCombo } from "$lib/combo";
+import { PICKER_ID } from "$lib/keybindings-file";
 
 export interface Chord {
   keys: string[];
@@ -113,6 +114,8 @@ class Keys {
   /** Every rebindable action, in the order Settings and the key card list them. */
   readonly actions: Action[] = [
     { id: "app.palette", label: "Command palette", group: "App", keys: ["ctrl+shift+p", "ctrl+shift+k"], chord: ["p"], run: () => (ws.paletteOpen = true) },
+    // No default: hui does not take a key from every other app unasked.
+    { id: PICKER_ID, label: "Pick a host from any app", group: "App", keys: [], chord: [], run: () => void DesktopService.TogglePicker() },
     { id: "app.settings", label: "Settings", group: "App", keys: ["ctrl+comma"], chord: [","], run: () => (ws.settingsOpen = true) },
     { id: "app.keys", label: "All keys", group: "App", keys: [], chord: ["?"], run: () => (this.cardOpen = true) },
     {

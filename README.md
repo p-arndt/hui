@@ -80,6 +80,8 @@ a tmux pane and hui on the desktop.
 | ⇄ **Tunnels** | Local and remote forwards saved with the host, each named and set to start when it connects. **Tunnels** in the status bar lists them all to add, edit, start and stop; a host row shows the ports that are up. |
 | 🔑 **2FA and passwords** | A dialog appears the moment the server asks. Nothing is stored. |
 | 🔐 **Honest host keys** | An unknown key stops the connection and shows the fingerprint. A mismatch is always an error. |
+| ⚡ **From anywhere** | A system-wide shortcut opens a small picker over whatever app you're in: type, `Enter`, and you're on that server. `hui prod-web-1` does the same from a script or a launcher. See [From outside the window](#from-outside-the-window). |
+| 🗂️ **Picks up where you left off** | Optional: the tabs and splits you quit with come back on the next start, and each connects when you first look at it. |
 | 🔁 **Reconnect** | A dropped connection is noticed, its tabs say so, and one click (or `Ctrl+Shift+R`) puts the shells and tunnels back. |
 | 🛰️ **ProxyJump & ProxyCommand** | Bastions and brokers work exactly as in your SSH config, through hop's engine. |
 | 📍 **Always know where you are** | The status bar shows the host, the directory the shell is in (tracked over OSC 7), the tunnels, the latency, and **where your keys are going**. |
@@ -200,12 +202,37 @@ rewrites the file without them when you change a binding there.
 | Key | |
 | --- | --- |
 | `Ctrl+Shift+P` | command palette: hosts, tabs and actions by name |
+| *not set* | pick a host from any app, see [below](#from-outside-the-window) |
 | `Ctrl+Shift+T` · `Ctrl+Shift+W` | new shell on this host · close the tab |
 | `Ctrl+Shift+F` | the files tab, at the shell's directory |
 | `Ctrl+Shift+R` | reconnect a dropped host |
 | `Ctrl+Shift+B` | hide / show the sidebar |
 | `Ctrl+Tab` · `Alt+1…9` | next tab · tab *n* |
 | `Ctrl+,` | settings |
+
+### From outside the window
+
+**Settings → General → Overlay shortcut** takes a shortcut that works system-wide while hui
+runs. It has no default, so hui never takes a key from another app unasked. On Wayland the desktop
+has the last word on the key.
+
+| In the picker | |
+| --- | --- |
+| `Enter` | the tab you last used on that host, or a new one if none is open |
+| `Shift+Enter` · `Ctrl+Enter` | a new shell · the files |
+| `Esc` | back to the app you were in |
+
+For the shortcut to work with the window closed, turn on **Settings → General → Keep running in the
+background**: closing the window then leaves hui in the tray or menu bar only, not in the taskbar or
+the Dock, connections included. **Start at login** starts it there.
+
+The command line takes a host too, and hands it to the hui that is already running:
+
+```bash
+hui prod-web-1                          # as Enter in the picker
+hui --files prod-web-1                  # its files
+open -na hui --args prod-web-1          # macOS, where hui is not on the PATH
+```
 
 ### The leader: `Ctrl+O`
 
@@ -261,6 +288,7 @@ The status bar always shows where your keys go: `HOSTS`, `FILES`, `EDITOR`, `TER
 
 | Tab | |
 | --- | --- |
+| **General** | reopen tabs on start · keep running in the background · start at login |
 | **Appearance** | dark or light · backdrop art (or your own photo, or none) · how much of it shows through the panels; the accent colour follows the backdrop |
 | **Terminal** | font size · cursor style and blink · scrollback · the editor run *on the server* (`vim`, `nano`, `hx` …) · the leader (`Ctrl+O`, `Ctrl+Space`, `Ctrl+B` or off) |
 | **Files** | vim mode: vim in the built-in editor and vim motions in lists, off by default · auto save |
@@ -277,7 +305,7 @@ just          # every recipe
 
 | Path | |
 | --- | --- |
-| `services/` | what the frontend calls: `HostService`, `SessionService` (connections, shells, tunnels, files), `UpdateService`. Wails generates TypeScript bindings from these (`just bindings`) |
+| `services/` | what the frontend calls: `HostService`, `SessionService` (connections, shells, tunnels, files), `DesktopService` (picker, tray, command line), `UpdateService`. Wails generates TypeScript bindings from these (`just bindings`) |
 | `frontend/` | Svelte 5 + Tailwind v4 + shadcn-svelte. `src/lib/state/` holds the workspace store, `src/lib/keys.svelte.ts` the keyboard grammar |
 | `internal/`, `tools/` | build info and release config; the release helpers `checksums`, `sign`, `wininfo` |
 | `build/` | Wails packaging: icons, manifests, `config.yml` (whose dev commands call back into `just`) |
