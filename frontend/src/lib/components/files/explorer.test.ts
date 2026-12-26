@@ -52,6 +52,17 @@ describe("Explorer listings", () => {
     expect(names(e, "/srv/app")).toEqual(["compose.yml", ".env"]);
   });
 
+  it("keeps a known folder when the connection fails", async () => {
+    const e = await opened();
+    await e.toggle("/srv/app");
+    await e.toggle("/srv/app");
+    vi.advanceTimersByTime(5000);
+    session.ListDir.mockRejectedValueOnce(new Error('not connected to "web"'));
+    await e.toggle("/srv/app");
+    expect(names(e, "/srv/app")).toEqual(["compose.yml"]);
+    expect(e.errors.has("/srv/app")).toBe(false);
+  });
+
   it("re-roots at a known folder without waiting, and says when it is gone", async () => {
     const e = await opened();
     await e.toggle("/srv/app");

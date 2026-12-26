@@ -57,6 +57,8 @@ const transferError = (e: unknown) => {
 
 /** A listing older than this is shown at once all the same, but read again in the background. */
 const FRESH_MS = 2000;
+/** The server's own no to a folder. Any other failure is the connection's and says nothing about it. */
+const GONE = /not exist|no such|permission denied/i;
 
 export class Explorer {
   /** Absolute path of the explorer root. "" until the first listing resolves home. */
@@ -161,10 +163,15 @@ export class Explorer {
     this.ahead.set(dir, this.list(dir).finally(() => this.ahead.delete(dir)));
   }
 
-  /** Reads a folder already on screen again when its listing is old; one that is gone shows why. */
+  /**
+   * Reads a folder already on screen again when its listing is old. One that is gone shows why; when
+   * the connection failed, the old listing stays.
+   */
   private async freshen(dir: string): Promise<void> {
     if (this.loading.has(dir) || Date.now() - (this.listedAt.get(dir) ?? 0) < FRESH_MS) return;
-    if ((await this.list(dir)) === null) this.children.delete(dir);
+    if ((await this.list(dir)) !== null) return;
+    if (GONE.test(this.errors.get(dir) ?? "")) this.children.delete(dir);
+    else this.errors.delete(dir);
   }
 
   /** Re-roots the explorer at dir ("" = home). */
