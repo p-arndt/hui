@@ -3,7 +3,6 @@
   // then the file in the editor, with "Open externally".
   import FileJsonIcon from "@lucide/svelte/icons/file-json";
   import { Button } from "$lib/components/ui/button";
-  import CodeEditor from "$lib/components/files/CodeEditor.svelte";
   import { settings } from "$lib/state/settings.svelte";
   import { settingsFile } from "$lib/state/settings-file.svelte";
 
@@ -44,14 +43,16 @@
   </div>
   <div class="min-h-0 min-w-0 flex-1">
     <!-- .jsonc for the highlighting: comments are fine in this file. -->
-    <CodeEditor
-      value={jsonText}
-      filename="settings.jsonc"
-      vimMode={settings.vimMode}
-      fontSize={settings.fontSize}
-      lineWrap
-      ondirty={(d) => (dirty = d)}
-      onsave={(text) => settingsFile.saveText(text)}
-    />
+    {#await import("$lib/components/files/CodeEditor.svelte") then { default: CodeEditor }}
+      <CodeEditor
+        value={jsonText}
+        filename="settings.jsonc"
+        vimMode={settings.vimMode}
+        fontSize={settings.fontSize}
+        lineWrap
+        ondirty={(d) => (dirty = d)}
+        onsave={(text) => settingsFile.saveText(text)}
+      />
+    {/await}
   </div>
 </div>

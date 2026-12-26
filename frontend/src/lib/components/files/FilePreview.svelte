@@ -14,7 +14,7 @@
   import { Skeleton } from "$lib/components/ui/skeleton";
   import IconButton from "$lib/components/common/IconButton.svelte";
   import { settings } from "$lib/state/settings.svelte";
-  import CodeEditor from "./CodeEditor.svelte";
+  import type CodeEditor from "./CodeEditor.svelte";
   import FollowView from "./FollowView.svelte";
   import { absTime, humanSize, parentPath, relTime, type TreeNode } from "./format";
   import { fileIcon } from "./icons";
@@ -55,6 +55,8 @@
     onpopout: () => void;
   } = $props();
 
+  // Loaded while the first file is still on its way.
+  const editorModule = import("./CodeEditor.svelte");
   let editor = $state<ReturnType<typeof CodeEditor> | null>(null);
 
   /** Saves the editor's text; rejects when saving failed. */
@@ -147,17 +149,19 @@
     </div>
   {:else if text !== null}
     <div class="absolute inset-0" in:fade={{ duration: 120 }}>
-      <CodeEditor
-        bind:this={editor}
-        value={text}
-        filename={node.name}
-        vimMode={settings.vimMode}
-        autoSave={settings.autoSave}
-        fontSize={settings.fontSize}
-        readOnly={truncated}
-        ondirty={(d) => (dirty = d)}
-        {onsave}
-      />
+      {#await editorModule then { default: Editor }}
+        <Editor
+          bind:this={editor}
+          value={text}
+          filename={node.name}
+          vimMode={settings.vimMode}
+          autoSave={settings.autoSave}
+          fontSize={settings.fontSize}
+          readOnly={truncated}
+          ondirty={(d) => (dirty = d)}
+          {onsave}
+        />
+      {/await}
     </div>
   {/if}
 </div>

@@ -5,12 +5,13 @@
   import { onDestroy, untrack } from "svelte";
   import { SessionService } from "$bindings/hui/services";
   import { Button } from "$lib/components/ui/button";
-  import Terminal from "$lib/components/terminal/Terminal.svelte";
   import { ws, type Tab } from "$lib/state/workspace.svelte";
   import { errMsg } from "$lib/utils";
   import { followCommandFor } from "$lib/remote";
 
   let { alias, path }: { alias: string; path: string } = $props();
+
+  const terminal = import("$lib/components/terminal/Terminal.svelte");
 
   /** The running command, shaped like a tab so Terminal can show it; null while it starts. */
   let session = $state<Tab | null>(null);
@@ -68,12 +69,14 @@
   </div>
 {:else if session}
   {#key session.id}
-    <Terminal
-      tab={session}
-      active={focusNow}
-      onready={() => (focusNow = false)}
-      onexit={() => session && (session.exited = true)}
-      onrestart={restart}
-    />
+    {#await terminal then { default: Terminal }}
+      <Terminal
+        tab={session}
+        active={focusNow}
+        onready={() => (focusNow = false)}
+        onexit={() => session && (session.exited = true)}
+        onrestart={restart}
+      />
+    {/await}
   {/key}
 {/if}

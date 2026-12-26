@@ -9,7 +9,7 @@
 	import HostList from "$lib/components/hosts/HostList.svelte";
 	import HostDialog from "$lib/components/hosts/HostDialog.svelte";
 	import CommandPalette from "$lib/components/palette/CommandPalette.svelte";
-	import SettingsDialog from "$lib/components/settings/SettingsDialog.svelte";
+	import Lazy from "$lib/components/common/Lazy.svelte";
 	import AuthPromptDialog from "$lib/components/auth/AuthPromptDialog.svelte";
 	import HostKeyDialog from "$lib/components/auth/HostKeyDialog.svelte";
 	import TopBar from "$lib/components/workspace/TopBar.svelte";
@@ -25,9 +25,7 @@
 	import { settingsFile } from "$lib/state/settings-file.svelte";
 	import { startDesktop } from "$lib/state/desktop.svelte";
 	import { whatsNew } from "$lib/state/whats-new.svelte";
-	import WhatsNew from "$lib/components/workspace/WhatsNew.svelte";
 	import LeaderMenu from "$lib/components/workspace/LeaderMenu.svelte";
-	import Bunny from "$lib/components/easter/Bunny.svelte";
 	import { bunny } from "$lib/state/bunny.svelte";
 	import Drift from "$lib/components/season/Drift.svelte";
 	import Playground from "$lib/components/season/Playground.svelte";
@@ -183,10 +181,10 @@
 
 	<HostDialog />
 	<CommandPalette />
-	<SettingsDialog />
+	<Lazy wanted={ws.settingsOpen} load={() => import("$lib/components/settings/SettingsDialog.svelte")} />
 	<AuthPromptDialog />
 	<HostKeyDialog />
-	<WhatsNew />
+	<Lazy wanted={whatsNew.open} load={() => import("$lib/components/workspace/WhatsNew.svelte")} />
 
 	<ConfirmDialog
 		open={ws.confirmDelete !== null}
@@ -203,5 +201,7 @@
 
 	<Toaster position="bottom-right" offset={40} />
 
-	{#if bunny.out}<Bunny />{/if}
+	{#if bunny.out}
+		{#await import("$lib/components/easter/Bunny.svelte") then { default: Bunny }}<Bunny />{/await}
+	{/if}
 </Tooltip.Provider>

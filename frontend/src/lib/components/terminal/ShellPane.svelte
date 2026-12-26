@@ -6,10 +6,12 @@
   import type { Tab } from "$lib/state/workspace.svelte";
   import { settings } from "$lib/state/settings.svelte";
   import { cn } from "$lib/utils";
-  import Terminal from "./Terminal.svelte";
   import Connecting from "./Connecting.svelte";
 
   let { tab, active }: { tab: Tab; active: boolean } = $props();
+
+  // Loaded while the host connects, so the shell never waits for it.
+  const terminal = import("./Terminal.svelte");
 
   // Tabs that open without the placeholder (editors, reconnects) have nothing to reveal.
   let revealed = $state(untrack(() => !tab.connecting));
@@ -36,7 +38,9 @@
 <div class="relative h-full w-full overflow-hidden">
   {#if !tab.connecting}
     <div class={cn("shell h-full w-full", !revealed && "concealed")}>
-      <Terminal {tab} {active} onready={() => (revealed = true)} />
+      {#await terminal then { default: Terminal }}
+        <Terminal {tab} {active} onready={() => (revealed = true)} />
+      {/await}
     </div>
   {/if}
 

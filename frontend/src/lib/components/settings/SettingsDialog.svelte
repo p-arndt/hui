@@ -20,7 +20,6 @@
 	import VersionBadge from "./VersionBadge.svelte";
 	import Glide from "$lib/components/common/Glide.svelte";
 	import SettingRow from "./SettingRow.svelte";
-	import TerminalPreview from "./TerminalPreview.svelte";
 	import SettingsJsonEditor from "./SettingsJsonEditor.svelte";
 	import Segmented from "$lib/components/common/Segmented.svelte";
 	import * as Select from "$lib/components/ui/select";
@@ -552,7 +551,10 @@
 								<div class="flex max-w-2xl flex-col gap-9">
 									<section class="flex flex-col gap-4">
 										<h3 class="text-[15px] leading-none font-semibold tracking-[-0.01em] text-foreground">Preview</h3>
-										<TerminalPreview />
+										<!-- Its height is held while xterm loads, so the rows below do not move. -->
+										<div class="h-[140px]">
+											{#await import("./TerminalPreview.svelte") then { default: TerminalPreview }}<TerminalPreview />{/await}
+										</div>
 									</section>
 									{@render pageRows("terminal")}
 								</div>

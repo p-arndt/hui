@@ -12,8 +12,6 @@
 	import { settings, type ShortcutOverride } from "$lib/state/settings.svelte";
 	import { keybindings } from "$lib/state/keybindings.svelte";
 	import Segmented from "$lib/components/common/Segmented.svelte";
-	import CodeEditor from "$lib/components/files/CodeEditor.svelte";
-	import { keybindingsEditing } from "$lib/keybindings-editor";
 	import { PICKER_ID } from "$lib/keybindings-file";
 	import { chordKeyFromEvent, comboFromEvent, comboProblem, formatCombo } from "$lib/combo";
 
@@ -45,8 +43,14 @@
 		{ value: "json", label: "JSON" },
 	];
 	let view = $state<View>("table");
-	/** Completion for ids, keys and fields, and the parser's complaints underlined in place. */
-	const editing = keybindingsEditing();
+	/** The editor, with completion for ids, keys and fields, and the parser's complaints underlined in place. */
+	const loadEditor = async () => {
+		const [{ default: CodeEditor }, { keybindingsEditing }] = await Promise.all([
+			import("$lib/components/files/CodeEditor.svelte"),
+			import("$lib/keybindings-editor"),
+		]);
+		return { CodeEditor, extensions: keybindingsEditing() };
+	};
 	let dirty = $state(false);
 	/** What the JSON editor shows. An outside edit replaces it only while nothing is unsaved. */
 	let jsonText = $state(keybindings.text);
@@ -253,16 +257,18 @@
 			</div>
 			<div class="min-h-0 min-w-0 flex-1">
 				<!-- .jsonc for the highlighting: comments are fine in this file. -->
-				<CodeEditor
-					value={jsonText}
-					filename="keybindings.jsonc"
-					vimMode={settings.vimMode}
-					fontSize={settings.fontSize}
-					lineWrap
-					extensions={editing}
-					ondirty={(d) => (dirty = d)}
-					onsave={(text) => keybindings.saveText(text)}
-				/>
+				{#await loadEditor() then { CodeEditor, extensions }}
+					<CodeEditor
+						value={jsonText}
+						filename="keybindings.jsonc"
+						vimMode={settings.vimMode}
+						fontSize={settings.fontSize}
+						lineWrap
+						{extensions}
+						ondirty={(d) => (dirty = d)}
+						onsave={(text) => keybindings.saveText(text)}
+					/>
+				{/await}
 			</div>
 		</div>
 	{:else}
