@@ -1,0 +1,1 @@
+The sidebar shows a connection as a line from the host to its open tabs instead of a green dot. It lights up when the connection stands and turns red when it is lost. Title bar and tabs only mention the connection when something is wrong with it.

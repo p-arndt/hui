@@ -17,11 +17,11 @@
 	// The "Open" block on top of the host list (sidebar style "activity"): every open tab, under
 	// its host. With split panes this is the one place that shows all of them at once.
 	import { cn } from "$lib/utils";
-	import { asStatus } from "$lib/status";
+	import { asStatus, type Status } from "$lib/status";
 	import { ws, type TabKind } from "$lib/state/workspace.svelte";
 	import { focusContent } from "$lib/keys.svelte";
 	import { Button } from "$lib/components/ui/button";
-	import StatusDot from "$lib/components/common/StatusDot.svelte";
+	import ServerIcon from "@lucide/svelte/icons/server";
 	import SquareTerminalIcon from "@lucide/svelte/icons/square-terminal";
 	import FileCodeIcon from "@lucide/svelte/icons/file-code-2";
 	import FolderTreeIcon from "@lucide/svelte/icons/folder-tree";
@@ -34,6 +34,14 @@
 		editor: FileCodeIcon,
 		files: FolderTreeIcon,
 	} satisfies Record<TabKind, typeof SquareTerminalIcon>;
+
+	/** How a host's connection shows: its icon, the line to its tabs, and a word unless all is well. */
+	const LINE: Record<Status, { icon: string; line: string; says: string }> = {
+		connected: { icon: "text-ok", line: "text-ok", says: "" },
+		connecting: { icon: "text-muted-foreground motion-safe:animate-pulse", line: "text-muted-foreground motion-safe:animate-pulse", says: "Connecting…" },
+		lost: { icon: "text-bad", line: "text-bad", says: "Lost" },
+		idle: { icon: "text-muted-foreground", line: "text-muted-foreground/60", says: "" },
+	};
 
 	let {
 		cursor = null,
@@ -69,6 +77,7 @@
 			<span class="measured ml-auto text-[10px] font-normal tabular-nums normal-case text-muted-foreground/60">{ws.tabs.length}</span>
 		</div>
 		{#each openGroups as g (g.alias)}
+			{@const status = asStatus(ws.statuses[g.alias])}
 			<!-- The whole row opens the host's menu, and the dots say so without having to point at it. -->
 			<Button
 				variant="ghost"
@@ -83,27 +92,37 @@
 				}}
 				oncontextmenu={menuFor(g.alias)}
 			>
-				<StatusDot status={ws.statuses[g.alias]} class={asStatus(ws.statuses[g.alias]) === "idle" ? "opacity-50" : undefined} />
+				<ServerIcon class={["size-3.5 transition-colors duration-500", LINE[status].icon]} />
 				<span class="min-w-0 truncate">{g.alias}</span>
+				{#if LINE[status].says}<span class={["shrink-0 text-xs font-normal", status === "lost" ? "text-bad" : "text-muted-foreground"]}>{LINE[status].says}</span>{/if}
 				{#if ws.colorOf(g.alias)}
 					<span class="size-2 shrink-0 rounded-full" style:background={tabColorValue(ws.colorOf(g.alias)!)} aria-hidden="true"></span>
 				{/if}
 				<EllipsisIcon class="ml-auto size-3.5 shrink-0 text-muted-foreground transition-colors duration-(--dur-micro) group-hover:text-foreground" />
 			</Button>
 			<div class="flex flex-col gap-0.5">
-				{#each g.tabs as t (t.key ?? t.id)}
+				{#each g.tabs as t, i (t.key ?? t.id)}
 					{@const focused = ws.activeTab === t.id}
 					{@const visible = shown.has(t.id)}
 					{@const Icon = TAB_ICON[t.kind]}
 					{@const atCursor = cursor === t.id}
-					<div class="group relative pl-4" data-open-tab={t.id}>
+					<div class="group relative pl-7" data-open-tab={t.id}>
+						<!-- The line from the host to its tabs. It lights up tab by tab when the connection comes up. -->
+						<span
+							class={["pointer-events-none absolute inset-y-0 left-4 w-2.5 opacity-60 transition-colors duration-300 *:absolute *:left-0 *:border-current", LINE[status].line]}
+							style:transition-delay="{i * 90}ms"
+							aria-hidden="true"
+						>
+							<span class={["bottom-1/2 w-full rounded-bl-lg border-b-[1.5px] border-l-[1.5px]", i ? "-top-0.5" : "-top-1.5"]}></span>
+							{#if i < g.tabs.length - 1}<span class="inset-y-0 border-l-[1.5px]"></span>{/if}
+						</span>
 						<Button
 							variant="ghost"
 							size="sm"
 							tabindex={-1}
 							title={t.title}
 							class={cn(
-								"h-8 w-full justify-start gap-2 rounded-md pr-7 pl-6 text-[13px] font-normal text-ink-2 transition-colors duration-(--dur-micro) hover:bg-hover hover:text-foreground",
+								"h-8 w-full justify-start gap-2 rounded-md pr-7 pl-2 text-[13px] font-normal text-ink-2 transition-colors duration-(--dur-micro) hover:bg-hover hover:text-foreground",
 								// No side bar: the tab with the keyboard is raised like the active tab in the tab
 								// bar; one on screen in another split gets the fill without the lift.
 								focused && "bg-foreground/10 font-medium text-foreground shadow-(--shadow-raise) hover:bg-foreground/12",

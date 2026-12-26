@@ -18,6 +18,7 @@
 	import { tunnels } from "$lib/state/tunnels.svelte";
 	import IconButton from "$lib/components/common/IconButton.svelte";
 	import StatusDot from "$lib/components/common/StatusDot.svelte";
+	import { asStatus } from "$lib/status";
 	import { drag } from "./layout.svelte";
 	import { tabColorValue } from "$lib/tab-colors";
 
@@ -171,7 +172,10 @@
 					{:else}
 						<TerminalSquareIcon class="size-3.5 shrink-0" />
 					{/if}
-					<StatusDot status={tab.exited ? undefined : ws.statuses[tab.alias]} />
+					<!-- Only when there is something to say: a working connection is the normal case. -->
+					{#if tab.exited || asStatus(ws.statuses[tab.alias]) !== "connected"}
+						<StatusDot status={tab.exited ? undefined : ws.statuses[tab.alias]} />
+					{/if}
 					<span class={cn("truncate", tab.exited && "text-muted-foreground")}>{tab.title}</span>
 				</button>
 
