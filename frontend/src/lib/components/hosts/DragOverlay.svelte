@@ -4,7 +4,7 @@
 	import { cn } from "$lib/utils";
 	import { ws } from "$lib/state/workspace.svelte";
 	import { settings } from "$lib/state/settings.svelte";
-	import StatusDot from "$lib/components/common/StatusDot.svelte";
+	import HostIcon from "$lib/components/common/HostIcon.svelte";
 	import { slotText } from "./sections";
 
 	interface Props {
@@ -37,7 +37,7 @@
 		)}
 	>
 		{#if h}
-			<span class="flex h-6 shrink-0 items-center"><StatusDot status={ws.statuses[h.alias]} /></span>
+			<span class="flex h-6 shrink-0 items-center"><HostIcon status={ws.statuses[h.alias]} /></span>
 			{@const side = slotText(h, settings.hostRowSide)}
 			{@const second = slotText(h, settings.hostRowSecond)}
 			<!-- Same lines as the row, so it fits the gap it lands in. -->

@@ -21,7 +21,7 @@
 	import { ws, type TabKind } from "$lib/state/workspace.svelte";
 	import { focusContent } from "$lib/keys.svelte";
 	import { Button } from "$lib/components/ui/button";
-	import ServerIcon from "@lucide/svelte/icons/server";
+	import HostIcon from "$lib/components/common/HostIcon.svelte";
 	import SquareTerminalIcon from "@lucide/svelte/icons/square-terminal";
 	import FileCodeIcon from "@lucide/svelte/icons/file-code-2";
 	import FolderTreeIcon from "@lucide/svelte/icons/folder-tree";
@@ -35,12 +35,12 @@
 		files: FolderTreeIcon,
 	} satisfies Record<TabKind, typeof SquareTerminalIcon>;
 
-	/** How a host's connection shows: its icon, the line to its tabs, and a word unless all is well. */
-	const LINE: Record<Status, { icon: string; line: string; says: string }> = {
-		connected: { icon: "text-ok", line: "text-ok", says: "" },
-		connecting: { icon: "text-muted-foreground motion-safe:animate-pulse", line: "text-muted-foreground motion-safe:animate-pulse", says: "Connecting…" },
-		lost: { icon: "text-bad", line: "text-bad", says: "Lost" },
-		idle: { icon: "text-muted-foreground", line: "text-muted-foreground/60", says: "" },
+	/** How a host's connection shows: the line to its tabs, and a word unless all is well. */
+	const LINE: Record<Status, { line: string; says: string }> = {
+		connected: { line: "text-ok", says: "" },
+		connecting: { line: "text-muted-foreground motion-safe:animate-pulse", says: "Connecting…" },
+		lost: { line: "text-bad", says: "Lost" },
+		idle: { line: "text-muted-foreground/60", says: "" },
 	};
 
 	let {
@@ -92,7 +92,7 @@
 				}}
 				oncontextmenu={menuFor(g.alias)}
 			>
-				<ServerIcon class={["size-3.5 transition-colors duration-500", LINE[status].icon]} />
+				<HostIcon {status} />
 				<span class="min-w-0 truncate">{g.alias}</span>
 				{#if LINE[status].says}<span class={["shrink-0 text-xs font-normal", status === "lost" ? "text-bad" : "text-muted-foreground"]}>{LINE[status].says}</span>{/if}
 				{#if ws.colorOf(g.alias)}

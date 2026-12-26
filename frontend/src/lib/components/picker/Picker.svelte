@@ -7,7 +7,7 @@
 	import FolderOpenIcon from "@lucide/svelte/icons/folder-open";
 	import FileTextIcon from "@lucide/svelte/icons/file-text";
 	import { DesktopService } from "$bindings/hui/services/index";
-	import StatusDot from "$lib/components/common/StatusDot.svelte";
+	import HostIcon from "$lib/components/common/HostIcon.svelte";
 	import { Kbd } from "$lib/components/ui/kbd";
 	import { askPickerData, onPickerData, onPickerShown } from "$lib/events";
 	import { pickerResults, type PickerItem } from "$lib/picker";
@@ -108,7 +108,7 @@
 					{@const Icon = TAB_ICONS[item.tabKind]}
 					<Icon class="size-4 shrink-0 text-muted-foreground" />
 				{:else}
-					<StatusDot status={item.status} />
+					<HostIcon status={item.status} class="size-4" />
 				{/if}
 				<span class="min-w-0 shrink truncate">{item.label}</span>
 				<span class="measured min-w-0 flex-1 truncate text-xs text-muted-foreground">{item.detail}</span>

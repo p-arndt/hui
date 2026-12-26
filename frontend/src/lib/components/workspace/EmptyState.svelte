@@ -4,7 +4,7 @@
 	import { Button } from "$lib/components/ui/button";
 	import { ws } from "$lib/state/workspace.svelte";
 	import { Kbd } from "$lib/components/ui/kbd";
-	import StatusDot from "$lib/components/common/StatusDot.svelte";
+	import HostIcon from "$lib/components/common/HostIcon.svelte";
 	import { addressOf } from "$lib/status";
 	import { keys } from "$lib/keys.svelte";
 	import Drift from "$lib/components/season/Drift.svelte";
@@ -58,7 +58,7 @@
 							)}
 							onclick={() => void ws.open(h.alias)}
 						>
-							<StatusDot status={ws.statuses[h.alias]} class={cn(!ws.statuses[h.alias] && "opacity-50")} />
+							<HostIcon status={ws.statuses[h.alias]} />
 							<span class="truncate text-[13px] font-medium text-foreground">{h.alias}</span>
 							<span class="measured min-w-0 truncate text-[11.5px] text-muted-foreground/80">
 								{addressOf(h, false)}

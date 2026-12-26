@@ -604,7 +604,6 @@
 							{#each s.items as { host: h, hit, ghost } (h.alias)}
 								{@const selected = ws.selected === h.alias}
 								{@const connected = asStatus(ws.statuses[h.alias]) === "connected"}
-								{@const idle = asStatus(ws.statuses[h.alias]) === "idle"}
 								<!-- Options take no focus; the listbox handles the keys (arrows, j/k, Enter). -->
 								<!-- svelte-ignore a11y_click_events_have_key_events -->
 								<div
@@ -644,7 +643,6 @@
 										{hit}
 										{selected}
 										{connected}
-										{idle}
 										onmenu={(anchor) => {
 											ws.select(h.alias);
 											openMenuAt(h, anchor);

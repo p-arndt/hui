@@ -5,7 +5,7 @@
 	import PlusIcon from "@lucide/svelte/icons/plus";
 	import * as Popover from "$lib/components/ui/popover";
 	import { Button } from "$lib/components/ui/button";
-	import StatusDot from "$lib/components/common/StatusDot.svelte";
+	import HostIcon from "$lib/components/common/HostIcon.svelte";
 	import HostTunnels, { escapeTunnelForm, focusTunnelForm, tunnelFormDirty } from "./HostTunnels.svelte";
 	import { ws } from "$lib/state/workspace.svelte";
 	import { tunnels } from "$lib/state/tunnels.svelte";
@@ -106,7 +106,7 @@
 			<section aria-label="Tunnels on {h.alias}">
 				<HostTunnels alias={h.alias} autoAdd={h.alias === focus}>
 					{#snippet heading()}
-						<StatusDot status={ws.statuses[h.alias]} />
+						<HostIcon status={ws.statuses[h.alias]} />
 						<h3 class="min-w-0 truncate text-[12.5px] font-medium text-ink" title={addressOf(h)}>{h.alias}</h3>
 						{#if word}<span class="shrink-0 text-[11px] text-muted-foreground">{word}</span>{/if}
 					{/snippet}
@@ -144,7 +144,7 @@
 								class="flex h-7 shrink-0 items-center gap-2.5 rounded-lg px-2 text-left transition-colors duration-(--dur-micro) hover:bg-foreground/5 focus-visible:bg-foreground/7 focus-visible:outline-none"
 								onclick={() => pick(h.alias)}
 							>
-								<StatusDot status={ws.statuses[h.alias]} />
+								<HostIcon status={ws.statuses[h.alias]} />
 								<span class="min-w-0 truncate text-[12.5px] text-ink">{h.alias}</span>
 								<span class="measured ml-auto min-w-0 truncate text-[11px] text-muted-foreground/80">{addressOf(h, false)}</span>
 							</button>

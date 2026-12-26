@@ -8,7 +8,7 @@
 	import { tunnels } from "$lib/state/tunnels.svelte";
 	import { settings } from "$lib/state/settings.svelte";
 	import { Button } from "$lib/components/ui/button";
-	import StatusDot from "$lib/components/common/StatusDot.svelte";
+	import HostIcon from "$lib/components/common/HostIcon.svelte";
 	import { tabColorLabel, tabColorValue } from "$lib/tab-colors";
 	import { runs } from "./match";
 	import { slotText, tunnelPort } from "./sections";
@@ -22,11 +22,10 @@
 		hit: number[];
 		selected: boolean;
 		connected: boolean;
-		idle: boolean;
 		/** The ⋯ button: open the host's menu under it. */
 		onmenu: (anchor: Element) => void;
 	}
-	let { host: h, hit, selected, connected, idle, onmenu }: Props = $props();
+	let { host: h, hit, selected, connected, onmenu }: Props = $props();
 
 	/** Listening ports shown before the rest is folded into "+n". */
 	const MARKER_PORTS = 2;
@@ -53,9 +52,8 @@
 	}
 </script>
 
-<!-- Idle dots stay dim, so only live connections draw the eye. -->
 <span class="flex h-6 shrink-0 items-center">
-	<StatusDot status={ws.statuses[h.alias]} class={idle ? "opacity-50" : undefined} />
+	<HostIcon status={ws.statuses[h.alias]} />
 </span>
 <!-- The second line runs under the whole first line, so it gets the row's full width. -->
 <div class="flex min-w-0 flex-1 flex-col">

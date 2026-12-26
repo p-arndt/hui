@@ -23,7 +23,7 @@
 	import { Button } from "$lib/components/ui/button";
 	import { Kbd } from "$lib/components/ui/kbd";
 	import { keys } from "$lib/keys.svelte";
-	import StatusDot from "$lib/components/common/StatusDot.svelte";
+	import HostIcon from "$lib/components/common/HostIcon.svelte";
 	import { addressOf } from "$lib/status";
 	import { ws, type TabKind } from "$lib/state/workspace.svelte";
 	import { tunnels } from "$lib/state/tunnels.svelte";
@@ -41,7 +41,7 @@
 		/** Keybinding id: the row shows the shortcut that runs the same action. */
 		keyId?: string;
 		icon: typeof SearchIcon;
-		/** Hosts: a status dot for the connection state. */
+		/** Hosts: the connection state, shown by the icon's colour. */
 		status?: string;
 		run: () => void | Promise<void>;
 	}
@@ -323,7 +323,7 @@ const TAB_ICONS: Record<TabKind, typeof SearchIcon> = {
 					onclick={() => choose(item)}
 				>
 					{#if item.kind === "Hosts" && item.key.startsWith("shell:")}
-						<StatusDot status={item.status} />
+						<HostIcon status={item.status} class="size-4" />
 					{:else}
 						<Icon class="size-4 shrink-0 text-muted-foreground" />
 					{/if}
