@@ -29,6 +29,7 @@
 	import { terminalImage } from "$lib/state/terminal-image.svelte";
 	import { keys } from "$lib/keys.svelte";
 	import { formatCombo } from "$lib/combo";
+	import { readImage } from "$lib/image-file";
 	import { PICKER_ID } from "$lib/keybindings-file";
 	import { loginStart } from "$lib/state/login-start.svelte";
 	import { SCHEMES, findScheme } from "$lib/components/terminal/schemes";
@@ -72,6 +73,9 @@
 		keyboard: KeyboardIcon,
 		about: InfoIcon,
 	} as const;
+
+	/** Longest side of the window photo in px: sharp across a 4K screen. */
+	const PHOTO_MAX_SIDE = 3840;
 
 	let section = $state<SectionId>("general");
 	/** The search field's text. While it holds any, the content lists matches from every page. */
@@ -148,23 +152,18 @@
 		if (file) void terminalImage.choose(file);
 	}
 
-	function chooseImage(event: Event) {
+	async function chooseImage(event: Event) {
 		const input = event.currentTarget as HTMLInputElement;
 		const file = input.files?.[0];
 		input.value = "";
 		if (!file) return;
-		if (!["image/png", "image/jpeg", "image/webp"].includes(file.type) || file.size > 2_000_000) {
-			fileError = "Choose a PNG, JPEG or WebP image up to 2 MB.";
-			return;
-		}
-		const reader = new FileReader();
-		reader.onload = () => {
-			if (typeof reader.result !== "string") return;
+		try {
+			const image = await readImage(file, PHOTO_MAX_SIDE);
 			fileError = "";
-			appearance.set({ image: reader.result, background: "custom" });
-		};
-		reader.onerror = () => (fileError = "Could not read the image.");
-		reader.readAsDataURL(file);
+			appearance.set({ image, background: "custom" });
+		} catch (e) {
+			fileError = (e as Error).message;
+		}
 	}
 
 	function setScrollback(e: Event) {

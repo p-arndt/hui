@@ -1,26 +1,10 @@
 // The terminal's background image (Ghostty's background-image). The file name lives in settings.json;
 // the image itself is a file in the images folder, shown here as a data URL.
 import { SettingsService } from "$bindings/hui/services/index";
+import { readImage } from "$lib/image-file";
 
 /** Longest side after downscaling; sharp enough behind text on a large screen. */
 const MAX_SIDE = 2048;
-
-/**
- * Reads an image file and re-encodes it as WebP (JPEG where WebP cannot be encoded), at most
- * maxSide px on its longest side.
- */
-async function shrink(file: File, maxSide: number, quality: number): Promise<string> {
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  const url = canvas.toDataURL("image/webp", quality);
-  // A webview without a WebP encoder falls back to PNG, which can be large; JPEG is smaller.
-  return url.startsWith("data:image/webp") ? url : canvas.toDataURL("image/jpeg", quality);
-}
 
 class TerminalImageState {
   /** The image as a data URL, for display. */
@@ -34,15 +18,11 @@ class TerminalImageState {
   #seq = 0;
 
   async choose(file: File): Promise<void> {
-    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type) || file.size > 20_000_000) {
-      this.error = "Choose a PNG, JPEG or WebP image up to 20 MB.";
-      return;
-    }
     let url: string;
     try {
-      url = await shrink(file, MAX_SIDE, 0.85);
-    } catch {
-      this.error = "Could not read the image.";
+      url = await readImage(file, MAX_SIDE);
+    } catch (e) {
+      this.error = (e as Error).message;
       return;
     }
     const seq = ++this.#seq;

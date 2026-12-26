@@ -1,6 +1,7 @@
 import { SettingsService } from '$bindings/hui/services/index';
 import { WindowService } from '$bindings/hui/services';
 import { canPickBackdrop, defaults, type Appearance, type Background } from '$lib/appearance';
+import { dataUrlToBlob } from '$lib/image-file';
 import type { FileSettings } from '$lib/settings-file';
 
 /**
@@ -18,6 +19,9 @@ export class AppearanceState implements Appearance {
 	backdrop = $state<Appearance['backdrop']>(defaults.backdrop);
 	/** The backdrop last sent to the window, so apply() only calls out when it changes. */
 	#sentBackdrop = '';
+	/** The photo last handed to the stylesheet, and the blob URL it got. */
+	#sentImage = '';
+	#imageUrl = '';
 	/** Counts photo changes, so a save or load that was overtaken by a newer one is dropped. */
 	#seq = 0;
 	/** Set when the photo could not be saved, loaded or removed. */
@@ -130,6 +134,19 @@ export class AppearanceState implements Appearance {
 		this.onChange?.();
 	}
 
+	/**
+	 * Hands the photo to the stylesheet as a blob URL: Chromium silently drops a custom property over
+	 * 2 MB, which a photo's data URL easily is.
+	 */
+	#applyImage(root: HTMLElement) {
+		if (this.image === this.#sentImage) return;
+		const old = this.#imageUrl;
+		this.#sentImage = this.image;
+		this.#imageUrl = this.image ? URL.createObjectURL(dataUrlToBlob(this.image)) : '';
+		root.style.setProperty('--custom-background', this.#imageUrl ? `url("${this.#imageUrl}")` : 'none');
+		if (old) URL.revokeObjectURL(old);
+	}
+
 	/** Mirrors the settings onto <html>, where the stylesheet picks them up. */
 	apply(root: HTMLElement) {
 		root.dataset.background = this.shownBackground;
@@ -142,7 +159,7 @@ export class AppearanceState implements Appearance {
 			this.#sentBackdrop = backdrop;
 			WindowService.SetBackdrop(backdrop).catch(() => {});
 		}
-		root.style.setProperty('--custom-background', this.image ? `url("${this.image}")` : 'none');
+		this.#applyImage(root);
 	}
 }
 
