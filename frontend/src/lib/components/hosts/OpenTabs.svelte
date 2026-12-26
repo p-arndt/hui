@@ -16,6 +16,8 @@
 <script lang="ts">
 	// The "Open" block on top of the host list (sidebar style "activity"): every open tab, under
 	// its host. With split panes this is the one place that shows all of them at once.
+	import { slide } from "svelte/transition";
+	import { prefersReducedMotion } from "svelte/motion";
 	import { cn } from "$lib/utils";
 	import { asStatus, type Status } from "$lib/status";
 	import { ws, type TabKind } from "$lib/state/workspace.svelte";
@@ -65,6 +67,8 @@
 	}
 
 	const openGroups = $derived(groupOpenTabs(ws.tabs));
+	/** A tab's row makes its room gradually, so the hosts below glide instead of jumping. */
+	const rowSlide = $derived({ duration: prefersReducedMotion.current ? 0 : 220 });
 
 	/** Tabs on screen right now: the active one of every split group. */
 	const shown = $derived(new Set(Object.values(ws.groups).map((g) => g.activeId)));
@@ -106,7 +110,7 @@
 					{@const visible = shown.has(t.id)}
 					{@const Icon = TAB_ICON[t.kind]}
 					{@const atCursor = cursor === t.id}
-					<div class="group relative pl-7" data-open-tab={t.id}>
+					<div class="group relative pl-7" data-open-tab={t.id} transition:slide={rowSlide}>
 						<!-- The line from the host to its tabs. It lights up tab by tab when the connection comes up. -->
 						<span
 							class={["pointer-events-none absolute inset-y-0 left-4 w-2.5 opacity-60 transition-colors duration-300 *:absolute *:left-0 *:border-current", LINE[status].line]}

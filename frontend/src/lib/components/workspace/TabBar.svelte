@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { keys } from "$lib/keys.svelte";
-	import { fly, fade } from "svelte/transition";
+	import { cubicOut } from "svelte/easing";
 	import { flip } from "svelte/animate";
 	import { prefersReducedMotion } from "svelte/motion";
 	import { tick } from "svelte";
@@ -35,14 +35,30 @@
 	/** Insertion point shown while a dragged tab hovers this bar. */
 	const dropIndex = $derived(drag.bar?.groupId === groupId ? drag.bar.index : null);
 
-	// Keep the active tab in view when the layout changes.
+	/** Tabs still growing into the strip. */
+	const entering = new WeakSet<Element>();
+
+	/** Makes room for a new tab gradually and gives it back on close, so what comes after the tab
+	 *  glides. A negative margin, not a width: the tab keeps its size and its title is not cut off. */
+	function grow(node: HTMLElement, _: unknown, { direction }: { direction?: string } = {}) {
+		if (direction === "in") entering.add(node);
+		const w = node.offsetWidth + 2; // and the strip's gap
+		return {
+			duration: reduce ? 0 : 220,
+			easing: cubicOut,
+			css: (t: number, u: number) => `opacity: ${t}; margin-right: ${-u * w}px`,
+		};
+	}
+
+	// Keep the active tab in view when the layout changes. A growing one is scrolled to at its end:
+	// before that the strip is too short for it, and scrolling would push the other tabs aside.
 	$effect(() => {
 		void tabs;
 		const id = activeId;
 		if (!id) return;
 		void tick().then(() => {
 			const el = strip?.querySelector<HTMLElement>(`[data-tab-id="${CSS.escape(id)}"]`);
-			el?.scrollIntoView({ block: "nearest", inline: "nearest" });
+			if (el && !entering.has(el)) el.scrollIntoView({ block: "nearest", inline: "nearest" });
 		});
 	});
 
@@ -126,15 +142,21 @@
 				data-tab-id={tab.id}
 				role="presentation"
 				draggable="true"
-				in:fly={{ y: 4, duration: reduce ? 0 : 220 }}
-				out:fade={{ duration: reduce ? 0 : 120 }}
+				in:grow
+				onintroend={(e) => {
+					entering.delete(e.currentTarget);
+					if (tab.id === activeId) e.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" });
+				}}
+				out:grow
 				animate:flip={{ duration: reduce ? 0 : 220 }}
 				ondragstart={(e) => onDragStart(e, tab)}
 				ondragend={endDrag}
 				ondragover={(e) => onTabDragOver(e, index)}
 				onauxclick={(e) => onAuxClick(e, tab)}
 				class={cn(
-					"group relative flex h-7 max-w-64 shrink-0 items-center gap-1.5 rounded-lg pr-0.5 pl-2.5 text-[13px] transition-[background-color,color,box-shadow] duration-(--dur-micro) [--wails-draggable:no-drag]",
+					// relative!: animate:flip makes a closing tab absolute, which in this flex row throws it to the
+					// far left. It stays in its place and closes the gap itself (grow).
+					"group relative! flex h-7 max-w-64 shrink-0 items-center gap-1.5 rounded-lg pr-0.5 pl-2.5 text-[13px] transition-[background-color,color,box-shadow] duration-(--dur-micro) [--wails-draggable:no-drag]",
 					// The lifted pill marks the focused group's tab. An unfocused group keeps its active
 					// tab visible, just quieter, and drops the lift so only one pill reads as current.
 					active && focused && "bg-foreground/9 text-foreground shadow-(--shadow-raise)",
