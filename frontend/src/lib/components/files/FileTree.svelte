@@ -23,11 +23,14 @@
     explorer,
     alias,
     onmenu,
+    onpeek,
   }: {
     explorer: Explorer;
     alias: string;
     /** Right-click on a row, or on the empty space (node = null). */
     onmenu: (node: TreeNode | null, ev: MouseEvent) => void;
+    /** The pointer rests on a row or presses it: a click is likely. */
+    onpeek: (node: TreeNode) => void;
   } = $props();
 
   const ROW_HEIGHT = 24;
@@ -48,6 +51,15 @@
   export function focus(): void {
     treeEl?.focus();
   }
+
+  /** Long enough that moving or scrolling across the rows fetches nothing. */
+  const PEEK_MS = 60;
+  let peekTimer: ReturnType<typeof setTimeout> | undefined;
+  function peek(node: TreeNode | null, wait = PEEK_MS): void {
+    clearTimeout(peekTimer);
+    if (node) peekTimer = setTimeout(() => onpeek(node), wait);
+  }
+  $effect(() => () => clearTimeout(peekTimer));
 
   /**
    * Where a row drag would drop right now and what it would do, or null (not a row drag, or not
@@ -301,6 +313,9 @@
       if (node.isDir) void explorer.toggle(node.path);
     }}
     ondblclick={() => !node.isDir && open(node)}
+    onpointerenter={() => peek(node)}
+    onpointerleave={() => peek(null)}
+    onpointerdown={() => peek(node, 0)}
     oncontextmenu={(e) => onmenu(node, e)}
     ondragstart={(e) => ondragstart(e, node)}
     ondragend={ondragend}
@@ -324,7 +339,7 @@
       {@render nameInput("New name")}
     {:else}
       <span class={["truncate", node.name.startsWith(".") && "text-muted-foreground"]}>{node.name}</span>
-      {#if explorer.loading.has(node.path)}
+      {#if isOpen && explorer.loading.has(node.path) && !explorer.children.has(node.path)}
         <RefreshCw class="ml-1.5 size-3 shrink-0 animate-spin text-muted-foreground" />
       {/if}
       {#if !node.isDir}

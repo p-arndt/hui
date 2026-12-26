@@ -25,6 +25,52 @@ func (r *slowReader) Read(p []byte) (int, error) {
 	return n, nil
 }
 
+// blockReader is a remote file on a server that sends at most block bytes per request. Like the
+// SFTP client's parallel reads, it reports a short answer as the end of the file.
+type blockReader struct {
+	data  []byte
+	block int
+	reads int
+}
+
+func (r *blockReader) Read(p []byte) (int, error) {
+	r.reads++
+	n := copy(p[:min(len(p), r.block)], r.data)
+	r.data = r.data[n:]
+	if n < len(p) {
+		return n, io.EOF
+	}
+	return n, nil
+}
+
+func TestReadRemote(t *testing.T) {
+	const limit = 100_000
+	content := bytes.Repeat([]byte("0123456789"), 20_000)
+	for _, tc := range []struct {
+		name        string
+		actual      int
+		size        int64
+		want, reads int
+	}{
+		{"a small file in one read", 3000, 3000, 3000, 1},
+		{"a large file in one read", 90_000, 90_000, 90_000, 1},
+		{"no size reported", 3000, 0, 3000, 2},
+		{"grown since it was opened", 60_000, 40_000, 60_000, 0},
+		{"shrunk since it was opened", 2000, 3000, 2000, 2},
+		{"over the limit", 200_000, limit - 1, limit, 1},
+		{"empty", 0, 0, 0, 2},
+	} {
+		src := &blockReader{data: content[:tc.actual], block: len(content)}
+		got, err := readRemote(src, tc.size, limit)
+		if err != nil || !bytes.Equal(got, content[:tc.want]) {
+			t.Errorf("%s: read %d bytes, %v; want %d", tc.name, len(got), err, tc.want)
+		}
+		if tc.reads > 0 && src.reads > tc.reads {
+			t.Errorf("%s: %d reads, want at most %d", tc.name, src.reads, tc.reads)
+		}
+	}
+}
+
 func TestProgressCopyReportsMonotonicAndFinalTotal(t *testing.T) {
 	const size = 5000
 	src := bytes.NewReader(bytes.Repeat([]byte("x"), size))

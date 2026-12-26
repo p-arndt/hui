@@ -1,6 +1,7 @@
 package services
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"errors"
@@ -20,6 +21,8 @@ import (
 const (
 	maxPreviewSize   = 512 * 1024
 	progressInterval = 100 * time.Millisecond
+	// sftpPacket is the largest block the SFTP client asks for in one request.
+	sftpPacket = 32 * 1024
 )
 
 var (
@@ -204,23 +207,21 @@ func (s *SessionService) ReadText(alias, path string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	info, err := sc.Stat(path)
+	src, size, err := sc.Open(path)
 	if err != nil {
+		// Asked only now, so that a file that opens does not pay for it.
+		if info, serr := sc.Stat(path); serr == nil && info.IsDir {
+			return "", fmt.Errorf("read %s: is a folder", path)
+		}
 		return "", fmt.Errorf("read %s: %w", path, err)
 	}
-	if info.IsDir {
-		return "", fmt.Errorf("read %s: is a folder", path)
-	}
-	if info.Size > maxPreviewSize {
+	// Closing takes a round trip too, and nothing here depends on its outcome.
+	defer func() { go closeQuietly(src) }()
+	if size > maxPreviewSize {
 		return "", errPreviewTooBig
 	}
-	src, _, err := sc.Open(path)
-	if err != nil {
-		return "", fmt.Errorf("read %s: %w", path, err)
-	}
-	defer src.Close()
-	// Read one byte past the limit: the file may have grown since Stat.
-	data, err := io.ReadAll(io.LimitReader(src, maxPreviewSize+1))
+	// Read one byte past the limit: the file may have grown since it was opened.
+	data, err := readRemote(src, size, maxPreviewSize+1)
 	if err != nil {
 		return "", fmt.Errorf("read %s: %w", path, err)
 	}
@@ -231,6 +232,28 @@ func (s *SessionService) ReadText(alias, path string) (string, error) {
 		return "", errBinary
 	}
 	return string(data), nil
+}
+
+// readRemote reads src to its end, but at most limit bytes; size is how many are expected.
+// Every Read of an SFTP file waits for at least one round trip, so io.ReadAll, which starts at
+// 512 bytes, needs about ten for a few KiB. A buffer larger than one SFTP packet makes the
+// client request all blocks, and with them the end of the file, at once.
+func readRemote(src io.Reader, size, limit int64) ([]byte, error) {
+	buf := make([]byte, min(max(size, sftpPacket)+1, limit))
+	n, err := readFull(src, buf)
+	if err != nil {
+		return nil, err
+	}
+	if size > 0 && int64(n) == size {
+		return buf[:n], nil
+	}
+	// The size was wrong (files in /proc report 0, a log grows) or the server answers with short
+	// blocks: go on until the real end, or a save would cut the file down.
+	rest, err := io.ReadAll(io.LimitReader(bufio.NewReaderSize(src, sftpPacket), limit-int64(n)))
+	if err != nil {
+		return nil, err
+	}
+	return append(buf[:n], rest...), nil
 }
 
 // TailText is the end of a file. Truncated is false when the file was small enough to read whole.
@@ -272,7 +295,7 @@ func (s *SessionService) ReadTail(alias, path string) (TailText, error) {
 			return TailText{}, fmt.Errorf("read %s: %w", path, err)
 		}
 	}
-	data, err := io.ReadAll(io.LimitReader(src, maxPreviewSize))
+	data, err := readRemote(src, min(size, maxPreviewSize), maxPreviewSize)
 	if err != nil {
 		return TailText{}, fmt.Errorf("read %s: %w", path, err)
 	}

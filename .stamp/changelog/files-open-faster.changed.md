@@ -1,0 +1,1 @@
+Files and folders open much faster in the explorer, above all on servers far away: a small file takes three round trips to the server instead of ten or more, what the pointer rests on is fetched before the click, and a folder seen before shows at once while it is read again.

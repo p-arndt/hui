@@ -7,8 +7,13 @@ import { fileKind, type TreeNode } from "./format";
 import { fromBase64, SVG, svgSource, type ShownImage } from "./image";
 import { isDenied, SudoCancelled, SudoSave } from "./sudo-save.svelte";
 
-/** Small debounce so arrowing through a folder doesn't fetch every file. */
+/** While files are opened faster than this, as when arrowing through a folder, only the last is fetched. */
 const LOAD_DELAY_MS = 120;
+
+/** Larger files are not fetched before they are clicked. */
+const AHEAD_MAX_SIZE = 128 * 1024;
+/** A file fetched ahead is used only this long, so the editor never starts from old content. */
+const AHEAD_MS = 2000;
 
 export class OpenFile {
   node = $state<TreeNode | null>(null);
@@ -35,6 +40,9 @@ export class OpenFile {
   private followPending = false;
 
   private seq = 0;
+  private lastLoad = -Infinity;
+  /** The file under the pointer, fetched before it is clicked. */
+  private ahead: { path: string; at: number; text: Promise<string> } | null = null;
 
   constructor(
     private readonly alias: string,
@@ -88,6 +96,19 @@ export class OpenFile {
     this.source = on;
   }
 
+  /** Fetches a file the user is about to open. */
+  prefetch(node: TreeNode): void {
+    const { mode, size } = node.entry;
+    // Regular files with content only: reading a pipe, a device or some of /proc blocks the server.
+    if (!mode.startsWith("-") || size === 0 || size > AHEAD_MAX_SIZE) return;
+    if (node.path === this.node?.path || fileKind(node.name, false) === "image") return;
+    if (this.ahead?.path === node.path && Date.now() - this.ahead.at < AHEAD_MS) return;
+    const text = SessionService.ReadText(this.alias, node.path);
+    // load() reports the failure, if it comes to that.
+    text.catch(() => {});
+    this.ahead = { path: node.path, at: Date.now(), text };
+  }
+
   load(node: TreeNode): void {
     const seq = ++this.seq;
     this.dirty = false;
@@ -100,13 +121,18 @@ export class OpenFile {
     this.denied = false;
     this.following = false;
     this.loading = true;
+    const now = Date.now();
+    const ahead = this.ahead?.path === node.path && now - this.ahead.at < AHEAD_MS ? this.ahead.text : null;
+    this.ahead = null;
+    const wait = !ahead && now - this.lastLoad < LOAD_DELAY_MS ? LOAD_DELAY_MS : 0;
+    this.lastLoad = now;
     setTimeout(async () => {
       if (seq !== this.seq) return;
       // The name only decides what is tried first; the content decides what is shown.
       const named = fileKind(node.name, false) === "image";
       try {
         if (named && (await this.loadImage(seq, node))) return;
-        const text = await SessionService.ReadText(this.alias, node.path);
+        const text = await (ahead ?? SessionService.ReadText(this.alias, node.path));
         if (seq === this.seq) this.text = text;
       } catch (e) {
         if (seq !== this.seq) return;
@@ -133,7 +159,7 @@ export class OpenFile {
       } finally {
         if (seq === this.seq) this.loading = false;
       }
-    }, LOAD_DELAY_MS);
+    }, wait);
   }
 
   /** Shows node as a picture. False when it is none; true also when another file has taken over. */

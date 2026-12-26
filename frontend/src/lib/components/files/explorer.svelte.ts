@@ -55,6 +55,9 @@ const transferError = (e: unknown) => {
   if (!/cancelled/i.test(msg)) toast.error("Transfer failed", { description: msg });
 };
 
+/** A listing older than this is shown at once all the same, but read again in the background. */
+const FRESH_MS = 2000;
+
 export class Explorer {
   /** Absolute path of the explorer root. "" until the first listing resolves home. */
   root = $state("");
@@ -67,6 +70,10 @@ export class Explorer {
   selected = $state<string | null>(null);
   /** When the tree was last listed, to refresh it on return after a while. */
   loadedAt = 0;
+  /** When each folder was last listed. */
+  private readonly listedAt = new Map<string, number>();
+  /** Listings started ahead of a click, for toggle() to join. */
+  private readonly ahead = new Map<string, Promise<string | null>>();
 
   /** Inline edits: rename of an existing path, or a new file or folder inside a directory. */
   renaming = $state<string | null>(null);
@@ -138,6 +145,7 @@ export class Explorer {
       const key = dir === "" ? resolved : dir;
       this.children.set(key, entries ?? []);
       this.errors.delete(key);
+      this.listedAt.set(key, Date.now());
       return resolved;
     } catch (e) {
       this.errors.set(dir, errMsg(e));
@@ -147,9 +155,22 @@ export class Explorer {
     }
   }
 
+  /** Lists a folder the user is about to open, unless that is done or under way. */
+  prefetch(dir: string): void {
+    if (this.children.has(dir) || this.loading.has(dir)) return;
+    this.ahead.set(dir, this.list(dir).finally(() => this.ahead.delete(dir)));
+  }
+
+  /** Reads a folder already on screen again when its listing is old; one that is gone shows why. */
+  private async freshen(dir: string): Promise<void> {
+    if (this.loading.has(dir) || Date.now() - (this.listedAt.get(dir) ?? 0) < FRESH_MS) return;
+    if ((await this.list(dir)) === null) this.children.delete(dir);
+  }
+
   /** Re-roots the explorer at dir ("" = home). */
   async openRoot(dir: string): Promise<void> {
-    const resolved = await this.list(dir);
+    const known = this.children.has(dir);
+    const resolved = known ? dir : await (this.ahead.get(dir) ?? this.list(dir));
     if (resolved === null) {
       if (dir !== "") toast.error(this.errors.get(dir) ?? `Cannot open ${dir}`);
       if (!this.root) this.root = dir || "/";
@@ -160,6 +181,7 @@ export class Explorer {
     this.select(null);
     this.loadedAt = Date.now();
     this.hooks.onroot(resolved);
+    if (known) await this.freshen(dir);
   }
 
   goUp(): void {
@@ -175,7 +197,8 @@ export class Explorer {
   async toggle(path: string, open = !this.expanded.has(path)): Promise<void> {
     if (!open) return void this.expanded.delete(path);
     this.expanded.add(path);
-    if (!this.children.has(path)) await this.list(path);
+    if (this.children.has(path)) await this.freshen(path);
+    else await (this.ahead.get(path) ?? this.list(path));
   }
 
   collapseAll(): void {

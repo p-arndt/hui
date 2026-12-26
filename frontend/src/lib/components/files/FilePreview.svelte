@@ -179,7 +179,8 @@
       <FollowView {alias} path={node.path} />
     </div>
   {:else if loading}
-    <div class="space-y-1.5 p-4" aria-hidden="true">
+    <!-- Delayed, so a file that arrives quickly does not flash a skeleton first. -->
+    <div class="space-y-1.5 p-4" aria-hidden="true" in:fade={{ delay: 150, duration: 120 }}>
       {#each [60, 82, 40, 70, 55, 90, 35] as w, i (i)}
         <Skeleton class="h-3" style="width: {w}%" />
       {/each}

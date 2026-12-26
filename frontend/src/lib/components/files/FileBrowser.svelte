@@ -33,6 +33,9 @@
     onselect: (node) => file.follow(node),
   });
 
+  // Fetched ahead, so the first file does not wait for the editor's code.
+  void import("./CodeEditor.svelte");
+
   // Releases the picture on show.
   onDestroy(() => file.close());
 
@@ -103,7 +106,13 @@
   <Resizable.PaneGroup direction="horizontal" class="min-h-0 flex-1">
     <Resizable.Pane defaultSize={34} minSize={20} maxSize={60} class="flex min-w-0 flex-col bg-chrome/40">
       <ExplorerHeader {explorer} {alias} />
-      <FileTree bind:this={tree} {explorer} {alias} onmenu={openMenu} />
+      <FileTree
+        bind:this={tree}
+        {explorer}
+        {alias}
+        onmenu={openMenu}
+        onpeek={(node) => (node.isDir ? explorer.prefetch(node.path) : file.prefetch(node))}
+      />
     </Resizable.Pane>
 
     <Resizable.Handle />

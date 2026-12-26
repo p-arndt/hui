@@ -109,6 +109,51 @@ describe("OpenFile images", () => {
   });
 });
 
+describe("OpenFile loading", () => {
+  it("fetches a clicked file at once, and only the last while moving on quickly", async () => {
+    session.ReadText.mockResolvedValue("text");
+    const file = open();
+    file.load(node("/a.yml"));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(file.text).toBe("text");
+    for (const p of ["/b.yml", "/c.yml", "/d.yml"]) {
+      file.load(node(p));
+      await vi.advanceTimersByTimeAsync(30);
+    }
+    await vi.runAllTimersAsync();
+    expect(session.ReadText.mock.calls.map((c) => c[1])).toEqual(["/a.yml", "/d.yml"]);
+  });
+});
+
+describe("OpenFile fetching ahead", () => {
+  const listed = (path: string, mode = "-rw-r--r--", size = 100) => ({ ...node(path), entry: { mode, size } }) as TreeNode;
+
+  it("uses the text fetched before the click, once and only while it is fresh", async () => {
+    session.ReadText.mockResolvedValue("text");
+    const file = open();
+    file.prefetch(listed("/a.yml"));
+    await load(file, "/a.yml");
+    expect(file.text).toBe("text");
+    expect(session.ReadText).toHaveBeenCalledTimes(1);
+    await load(file, "/a.yml");
+    expect(session.ReadText).toHaveBeenCalledTimes(2);
+
+    file.prefetch(listed("/b.yml"));
+    await vi.advanceTimersByTimeAsync(5000);
+    await load(file, "/b.yml");
+    expect(session.ReadText).toHaveBeenCalledTimes(4);
+  });
+
+  it("leaves alone what could block the server or is large", () => {
+    const file = open();
+    file.prefetch(listed("/pipe", "prw-r--r--"));
+    file.prefetch(listed("/link", "Lrwxrwxrwx"));
+    file.prefetch(listed("/proc/kmsg", "-r--------", 0));
+    file.prefetch(listed("/big.log", "-rw-r--r--", 400_000));
+    expect(session.ReadText).not.toHaveBeenCalled();
+  });
+});
+
 describe("OpenFile saving with sudo", () => {
   const denied = new Error("save /etc/a.conf: sftpx: create /etc/a.conf: permission denied");
   const sudoCalls = () => session.WriteTextSudo.mock.calls.map((c) => c[3]);
