@@ -16,6 +16,7 @@
 	import TextSearchIcon from "@lucide/svelte/icons/text-search";
 	import SunMoonIcon from "@lucide/svelte/icons/sun-moon";
 	import FileTextIcon from "@lucide/svelte/icons/file-text";
+	import ContainerIcon from "@lucide/svelte/icons/container";
 	import ArrowDownToLineIcon from "@lucide/svelte/icons/arrow-down-to-line";
 	import SparklesIcon from "@lucide/svelte/icons/sparkles";
 	import { updater } from "$lib/state/updater.svelte";
@@ -64,6 +65,7 @@ const ACTION_KEY_IDS: Partial<Record<string, string>> = {
 	sidebar: "layout.sidebar",
 	"shell-here": "tab.new-shell",
 	"files-here": "tab.files",
+	"docker-here": "tab.docker",
 	search: "tab.search",
 	"close-tab": "tab.close",
 	disconnect: "host.disconnect",
@@ -74,6 +76,7 @@ const TAB_ICONS: Record<TabKind, typeof SearchIcon> = {
 		shell: SquareTerminalIcon,
 		files: FolderOpenIcon,
 		editor: FileTextIcon,
+		docker: ContainerIcon,
 	};
 
 	let query = $state("");
@@ -195,6 +198,7 @@ const TAB_ICONS: Record<TabKind, typeof SearchIcon> = {
 				active?.kind === "files" ? active.path : active?.kind === "shell" ? active.cwd : undefined;
 			action("shell-here", "New shell here", SquareTerminalIcon, () => void ws.openShell(alias, dir), alias);
 			action("files-here", "Open files here", FolderOpenIcon, () => void ws.openFiles(alias, dir), alias);
+			action("docker-here", "Docker containers", ContainerIcon, () => void ws.openDocker(alias), alias);
 			const status = ws.statuses[alias];
 			if (status === ConnStatus.StatusConnected) {
 				action("disconnect", `Disconnect ${alias}`, UnplugIcon, () => void ws.disconnect(alias));

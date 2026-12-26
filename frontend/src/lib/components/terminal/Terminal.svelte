@@ -54,6 +54,7 @@
   let pendingPaste = $state<string | null>(null);
   /** Lines in the waiting paste, any line ending counted; a trailing newline adds none. */
   const pasteLines = $derived(pendingPaste?.split(/\r\n|\r|\n/).filter(Boolean).length ?? 0);
+  const reconnecting = $derived(ws.returning(tab));
   const imageSize = $derived(
     { cover: "cover", contain: "contain", stretch: "100% 100%", tile: "auto" }[settings.imageFit],
   );
@@ -368,13 +369,15 @@
       role="status"
     >
       <span class="text-xs text-muted-foreground">
-        {tab.lost ? (ws.statuses[tab.alias] === "reconnecting" ? "Reconnecting…" : "Connection lost") : "Session ended"}
+        {tab.once ? (tab.lost ? "Interrupted, it may not have finished" : "Finished") : reconnecting ? "Reconnecting…" : tab.lost ? "Connection lost" : "Session ended"}
       </span>
-      {#if tab.lost && ws.statuses[tab.alias] === "reconnecting"}
+      {#if reconnecting}
         <Button variant="ghost" size="xs" onclick={() => ws.stopReconnecting(tab.alias)}>Cancel</Button>
         <Button variant="outline" size="xs" onclick={() => void ws.reconnect(tab.alias)}>Reconnect now</Button>
       {:else if onrestart}
         <Button variant="outline" size="xs" onclick={onrestart}>Restart</Button>
+      {:else if tab.once}
+        <Button variant="outline" size="xs" onclick={() => ws.closeTab(tab.id)}>Close</Button>
       {:else}
         <Button variant="outline" size="xs" onclick={() => void ws.reconnect(tab.alias)}>Reconnect</Button>
       {/if}

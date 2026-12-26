@@ -183,6 +183,8 @@
 		<Switch id="setting-vimMode" checked={settings.vimMode} onCheckedChange={(vimMode) => settings.set({ vimMode })} />
 	{:else if id === "autoSave"}
 		<Switch id="setting-autoSave" checked={settings.autoSave} onCheckedChange={(autoSave) => settings.set({ autoSave })} />
+	{:else if id === "wrapLogs"}
+		<Switch id="setting-wrapLogs" checked={settings.wrapLogs} onCheckedChange={(wrapLogs) => settings.set({ wrapLogs })} />
 	{:else if id === "openWith"}
 		<Segmented
 			class="w-48"

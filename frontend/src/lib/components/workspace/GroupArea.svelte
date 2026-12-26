@@ -2,6 +2,7 @@
 	import { tick } from "svelte";
 	import ShellPane from "$lib/components/terminal/ShellPane.svelte";
 	import FileBrowser from "$lib/components/files/FileBrowser.svelte";
+	import DockerView from "$lib/components/docker/DockerView.svelte";
 	import { ws } from "$lib/state/workspace.svelte";
 	import { cn } from "$lib/utils";
 	import SleepingPane from "./SleepingPane.svelte";
@@ -76,6 +77,8 @@
 				{:else if tab.kind === "files"}
 					<!-- Files only refresh when shown; focus stays with the focused group. -->
 					<FileBrowser {tab} active={shown} />
+				{:else if tab.kind === "docker"}
+					<DockerView {tab} active={shown} />
 				{:else}
 					<!-- The terminal's active also focuses it, so only the focused group's tab gets it. -->
 					<ShellPane {tab} active={here} />

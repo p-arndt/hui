@@ -78,6 +78,7 @@ a tmux pane and hui on the desktop.
 | ✎ **An editor that saves to the server** | Select a file and edit it in place: syntax highlighting for YAML, JSON, shell, Dockerfile, nginx, `.env`, Go, Python, SQL and many more. Optional vim mode (`:w` saves). Writes are atomic and keep the file's permissions, a file only root may write can be saved with sudo, and switching files never drops unsaved edits without asking. |
 | 🧑‍💻 **…or your own editor** | One click runs `vim` (or whatever you set) *on the server* in a tab, for files too large or too binary for the built-in one. |
 | 🖼 **Images, shown in place** | PNG, JPEG, GIF, WebP, AVIF, SVG, BMP and ICO up to 20 MiB, fitted or at 100 %, with their size. An SVG switches between picture and source, so it stays editable. |
+| 🐳 **Docker** | A host's Compose projects, the ones in trouble first, each with its containers, ports, CPU, memory and live logs in colour. Open a shell inside, start, stop and restart, edit the compose file, pull and update a project, or click a port to open it in your browser through a tunnel. It uses the `docker` command on the server; nothing is installed there. |
 | ⇄ **Tunnels** | Local and remote forwards saved with the host, each named and set to start when it connects. **Tunnels** in the status bar lists them all to add, edit, start and stop; a host row shows the ports that are up. |
 | 🔑 **2FA and passwords** | A dialog appears the moment the server asks. Nothing is stored. |
 | 🔐 **Honest host keys** | An unknown key stops the connection and shows the fingerprint. A mismatch is always an error. |
@@ -187,6 +188,7 @@ rewrites the file without them when you change a binding there.
 | *not set* | pick a host from any app, see [below](#from-outside-the-window) |
 | `Ctrl+Shift+T` · `Ctrl+Shift+W` | new shell on this host · close the tab |
 | `Ctrl+Shift+E` | the files tab, at the shell's directory |
+| `Ctrl+Shift+D` | the host's Docker containers |
 | `Ctrl+Shift+F` | find in the terminal and its scrollback, see [below](#in-a-terminal) |
 | `Ctrl+Shift+R` | reconnect a dropped host |
 | `Ctrl+Shift+B` | hide / show the sidebar |
@@ -229,6 +231,7 @@ stays vim's jump back.
 | `o` | the host list |
 | `n` | another shell on this host |
 | `f` | files, at the shell's directory |
+| `c` | Docker containers |
 | `w` / `q` | close the tab |
 | `h` `l` · `←` `→` | previous / next tab |
 | `1` … `9` | tab *n* |
@@ -264,7 +267,7 @@ The arrow keys always work. `j` `k` `l` `h`, `gg` `G` and `Ctrl+D` `Ctrl+U` need
 | `/` · `Esc` | filter · back to the tab | · back to the hosts |
 | `F2` · `Del` | | rename · delete |
 
-The status bar always shows where your keys go: `Hosts`, `Files`, `Editor`, `Terminal`,
+The status bar always shows where your keys go: `Hosts`, `Files`, `Docker`, `Editor`, `Terminal`,
 `Search`, `Palette`, or `Leader` while it waits.
 
 ## ⚙️ Settings

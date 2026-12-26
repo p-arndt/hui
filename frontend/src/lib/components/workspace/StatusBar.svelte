@@ -24,6 +24,7 @@
 	const HINT: Record<NonNullable<Zone>, string> = {
 		hosts: "j k move · Enter open · l go to tab · / filter",
 		files: "j k move · h l fold · Enter edit · F2 rename",
+		docker: "↑ ↓ move · Enter open · s shell · / filter",
 		editor: "Ctrl+S save",
 		terminal: "Esc Esc hosts",
 		search: "Enter next · Shift+Enter previous · Esc close",

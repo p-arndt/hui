@@ -51,6 +51,25 @@ describe("session", () => {
     expect(Object.keys(s.groups)).toContain(s.focusedId);
   });
 
+  it("leaves out a command that must not run twice, and keeps the active tab active", () => {
+    const s: Session = {
+      tabs: [
+        tab("1", "web", { kind: "editor", title: "shop · update", command: "docker compose up -d", once: true }),
+        tab("2", "web", { kind: "editor", title: "api · logs", command: "docker logs -f api" }),
+        tab("3", "web", { kind: "docker" }),
+      ],
+      groups: { a: { id: "a", tabIds: ["1", "2", "3"], activeId: "3" } },
+      layout: { kind: "group", id: "a" },
+      focusedId: "a",
+    };
+    const back = restore(["web"], JSON.parse(JSON.stringify(packSession(s))))!;
+    expect(back.tabs.map((t) => [t.kind, t.command])).toEqual([
+      ["editor", "docker logs -f api"],
+      ["docker", undefined],
+    ]);
+    expect(back.groups[back.focusedId].activeId).toBe(back.tabs[1].id);
+  });
+
   it("is null when nothing usable is left", () => {
     expect(restore([])).toBeNull();
     for (const raw of [null, 3, "x", {}, { tabs: "x" }, { children: [] }, { tabs: [null, { alias: "web", kind: "nope" }] }]) {

@@ -2,6 +2,7 @@
   // A VS Code style explorer for one host: the tree on the left, the selected file in an
   // editor on the right. State and file operations live in Explorer and OpenFile.
   import { onDestroy, untrack } from "svelte";
+  import { toast } from "svelte-sonner";
   import * as Dialog from "$lib/components/ui/dialog";
   import * as Resizable from "$lib/components/ui/resizable";
   import { Button } from "$lib/components/ui/button";
@@ -51,7 +52,8 @@
     untrack(() => {
       if (!started) {
         started = true;
-        void explorer.openRoot(tab.path ?? "");
+        // With a file to show, that opens the folder.
+        if (!tab.reveal) void explorer.openRoot(tab.path ?? "");
       } else if (Date.now() - explorer.loadedAt > STALE_MS) {
         void explorer.refresh();
       }
@@ -63,6 +65,23 @@
       if (started && p && p !== explorer.root) void explorer.openRoot(p);
     });
   });
+
+  // A file named from outside (a compose file from the Docker tab) is selected in its folder.
+  $effect(() => {
+    const path = tab.reveal;
+    if (!path || !active) return;
+    untrack(() => {
+      ws.revealed(tab.id);
+      void show(path);
+    });
+  });
+
+  async function show(path: string): Promise<void> {
+    const dir = parentPath(path);
+    if (explorer.root !== dir) await explorer.openRoot(dir);
+    explorer.select(path);
+    if (!explorer.selectedNode) toast.error(`${path} is not there`);
+  }
 
   let menu = $state<{ open: boolean; x: number; y: number; node: TreeNode | null }>({
     open: false,

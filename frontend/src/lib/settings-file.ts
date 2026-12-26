@@ -131,6 +131,8 @@ export interface Settings {
   tunnelMeta: TunnelMetaMap;
   /** Save files in the built-in editor shortly after typing stops. */
   autoSave: boolean;
+  /** Long lines of a container's logs wrap in the Docker tab; off, they scroll sideways. */
+  wrapLogs: boolean;
   /** Bring back the tabs and splits of the last run when hui starts. */
   restoreTabs: boolean;
   /** A lost connection is brought back without asking (state/reconnect.ts). */
@@ -194,6 +196,7 @@ export const settingsDefaults: Settings = {
   folderColor: {},
   tunnelMeta: {},
   autoSave: false,
+  wrapLogs: true,
   restoreTabs: false,
   autoReconnect: true,
   serverPulse: true,
@@ -373,6 +376,7 @@ const rules: { [K in keyof FileSettings]-?: Rule<K> } = {
   folderColor: colorMapRule("folderColor"),
   tunnelMeta: tunnelMetaRule,
   autoSave: bool,
+  wrapLogs: bool,
   restoreTabs: bool,
   autoReconnect: bool,
   serverPulse: bool,

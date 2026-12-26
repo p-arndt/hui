@@ -32,7 +32,7 @@ export function focusContent(): void {
   requestAnimationFrame(() => {
     const pane = document.querySelector<HTMLElement>("[data-tab-active]");
     const target =
-      pane?.querySelector<HTMLElement>(".xterm-helper-textarea") ?? pane?.querySelector<HTMLElement>("[role='tree']");
+      pane?.querySelector<HTMLElement>(".xterm-helper-textarea") ?? pane?.querySelector<HTMLElement>("[role='tree'], [data-docker-list]");
     target?.focus();
   });
 }
@@ -71,13 +71,14 @@ export const LEADER_ID = "leader";
 export const LEADER_DEFAULT = ["ctrl+o"];
 
 /** Where keystrokes go right now, for the status bar. */
-export type Zone = "hosts" | "files" | "editor" | "terminal" | "search" | "palette" | null;
+export type Zone = "hosts" | "files" | "docker" | "editor" | "terminal" | "search" | "palette" | null;
 
 function zoneOf(el: Element | null): Zone {
   if (!el || el === document.body) return null;
   if (el.closest("[data-palette-input], .palette")) return "palette";
   if (el.closest("[data-host-list], [data-host-search]")) return "hosts";
   if (el.closest(".cm-editor")) return "editor";
+  if (el.closest("[data-docker-list]")) return "docker";
   if (el.closest("[role='tree']")) return "files";
   if (el.closest(".xterm")) return "terminal";
   if (el.closest("[data-terminal-search]")) return "search";
@@ -138,6 +139,15 @@ class Keys {
       chord: ["f"],
       // From a shell, the browser opens at the directory the shell is standing in.
       run: needHost((a) => void ws.openFiles(a, ws.active?.kind === "shell" ? ws.active.cwd : undefined)),
+      when: () => !!current(),
+    },
+    {
+      id: "tab.docker",
+      label: "Docker",
+      group: "Tabs",
+      keys: ["ctrl+shift+d"],
+      chord: ["c"],
+      run: needHost((a) => void ws.openDocker(a).then(focusContent)),
       when: () => !!current(),
     },
     {

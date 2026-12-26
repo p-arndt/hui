@@ -192,6 +192,19 @@ it("tries at once when the machine wakes or is online again", async () => {
   expect(session.Retry).toHaveBeenCalledTimes(before + 2);
 });
 
+it("never runs a command again that changes something on the server", async () => {
+  show(tab("up", { kind: "editor", command: "docker compose up -d", once: true }), tab("logs", { kind: "editor", command: "docker logs -f api" }));
+  session.Retry.mockResolvedValue({ kind: "ok", error: "" });
+  conn("web", "lost", { shells: ["up", "logs"] });
+  await pass(2_000);
+  expect(session.OpenCommand.mock.calls.map((c) => c[1])).toEqual(["docker logs -f api"]);
+
+  ws.statuses = { web: "lost" };
+  session.Reconnect.mockResolvedValue({ kind: "ok" });
+  await ws.reconnect("web");
+  expect(session.OpenCommand.mock.calls.map((c) => c[1])).not.toContain("docker compose up -d");
+});
+
 /** What the backend does when a lost host cannot be reached: it counts as lost again. */
 const unreachable = async () => {
   conn("web", "connecting");
@@ -239,4 +252,20 @@ it("reports a failed reconnect once when the setting is off", async () => {
   await ws.reconnect("web");
   expect(toast.error).toHaveBeenCalledTimes(1);
   expect(ws.statuses.web).toBe("lost");
+});
+
+it("says that a command that changes something was cut off", async () => {
+  const up = (more: Partial<Tab> = {}) => tab("up", { kind: "editor", command: "docker compose up -d", once: true, ...more });
+  show(up());
+  conn("web", "lost", { shells: ["up"] });
+  expect(ws.tabs[0]).toMatchObject({ exited: true, lost: true });
+  expect(ws.returning(ws.tabs[0])).toBe(false);
+  expect(ws.statuses.web).toBe("lost");
+
+  show(up());
+  await ws.disconnect("web");
+  expect(ws.tabs[0].lost).toBe(true);
+  show(up({ exited: true }));
+  await ws.disconnect("web");
+  expect(ws.tabs[0].lost).toBeFalsy();
 });

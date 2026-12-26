@@ -17,6 +17,7 @@
 	import PinOffIcon from "@lucide/svelte/icons/pin-off";
 	import SquareTerminalIcon from "@lucide/svelte/icons/square-terminal";
 	import FolderTreeIcon from "@lucide/svelte/icons/folder-tree";
+	import ContainerIcon from "@lucide/svelte/icons/container";
 	import FolderInputIcon from "@lucide/svelte/icons/folder-input";
 	import ArrowLeftRightIcon from "@lucide/svelte/icons/arrow-left-right";
 	import CodeIcon from "@lucide/svelte/icons/code";
@@ -67,6 +68,10 @@
 			<DropdownMenu.Item onSelect={() => void ws.openFiles(h.alias)}>
 				<FolderTreeIcon />
 				Open files
+			</DropdownMenu.Item>
+			<DropdownMenu.Item onSelect={() => void ws.openDocker(h.alias)}>
+				<ContainerIcon />
+				Docker
 			</DropdownMenu.Item>
 			<DropdownMenu.Item onSelect={() => tunnels.show(h.alias)}>
 				<ArrowLeftRightIcon />

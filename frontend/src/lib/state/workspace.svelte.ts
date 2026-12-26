@@ -32,7 +32,7 @@ import {
   type Side,
 } from "$lib/state/layout-tree";
 
-export type TabKind = "shell" | "editor" | "files";
+export type TabKind = "shell" | "editor" | "files" | "docker";
 
 export interface Tab {
   /** Backend shell id for shell/editor tabs; a local id for files tabs. */
@@ -43,7 +43,7 @@ export interface Tab {
   alias: string;
   title: string;
   exited: boolean;
-  /** Exited because the connection was lost, not by itself: an automatic reconnect brings it back. */
+  /** Exited because the connection went, not by itself: a reconnect brings it back, unless it is a once tab. */
   lost?: boolean;
   /** Shell tabs: shown before the shell exists, while the host connects; id is still local. */
   connecting?: boolean;
@@ -53,9 +53,16 @@ export interface Tab {
   cwd?: string;
   /** Editor tabs: the file; files tabs: the directory shown. */
   path?: string;
-  /** Editor tabs: the command run on the file, rerun on reconnect; the editor when unset. */
+  /** Files tabs: a file to select, asked for from outside; gone once the browser has taken it. */
+  reveal?: string;
+  /** Editor tabs: the command run (on the file, if any), rerun on reconnect; the editor when unset. */
   command?: string;
+  /** The command changes something on the server: it never runs a second time by itself. */
+  once?: boolean;
 }
+
+/** Whether a tab is a program on the server; the others only read and draw. */
+const runs = (t: Tab) => t.kind === "shell" || t.kind === "editor";
 
 export interface HostKeyPrompt {
   alias: string;
@@ -505,10 +512,12 @@ class Workspace {
 
   async disconnect(alias: string): Promise<void> {
     this.giveUp(alias);
+    // Noted before the call: the event that a shell ended arrives before it returns.
+    const cut = new Set(this.tabs.filter((t) => t.alias === alias && t.once && !t.exited).map((t) => t.id));
     try {
       await SessionService.Disconnect(alias);
       this.endShells(alias);
-      this.tabs = this.tabs.map((t) => (t.alias === alias && t.lost ? { ...t, lost: false } : t));
+      this.tabs = this.tabs.map((t) => (cut.has(t.id) ? { ...t, lost: true } : t.alias === alias && t.lost && !t.once ? { ...t, lost: false } : t));
     } catch (e) {
       toast.error(`Could not disconnect from ${alias}`, { description: errMsg(e) });
     }
@@ -517,7 +526,7 @@ class Workspace {
   /** The host's connection is gone, and every shell on it with it. */
   private endShells(alias: string): void {
     this.tabs = this.tabs.map((t) =>
-      t.alias === alias && t.kind !== "files" && !t.connecting && !t.asleep ? { ...t, exited: true } : t,
+      t.alias === alias && runs(t) && !t.connecting && !t.asleep ? { ...t, exited: true } : t,
     );
   }
 
@@ -531,7 +540,7 @@ class Workspace {
     // after the last `exit` must not get that shell opened again.
     // One already being brought back stays so: its attempt has to learn that the connection went again.
     const inUse =
-      this.reconnector.has(alias) || !!e.tunnels || this.tabs.some((t) => t.alias === alias && (t.lost || (t.kind === "files" && !t.asleep)));
+      this.reconnector.has(alias) || !!e.tunnels || this.tabs.some((t) => t.alias === alias && ((t.lost && !t.once) || (!runs(t) && !t.asleep)));
     if (settings.autoReconnect && inUse) {
       this.reconnector.start(alias);
       return;
@@ -557,6 +566,11 @@ class Workspace {
       action: { label: "Reconnect", onClick: () => void this.reconnect(alias) },
       duration: 30000,
     });
+  }
+
+  /** Whether a tab's program is about to come back, with the connection it was lost with. */
+  returning(t: Tab): boolean {
+    return !!t.lost && !t.once && this.statuses[t.alias] === "reconnecting";
   }
 
   /** Gives up on a lost connection that is being brought back; it stays lost. */
@@ -590,7 +604,7 @@ class Workspace {
     // Only the first shell gets the startup command: N tabs attaching one tmux session would mirror it.
     // A new shell opening on the same connection types it itself.
     let startupTyped = lostOnly && this.tabs.some((t) => t.alias === alias && t.kind === "shell" && t.connecting);
-    for (const tab of this.tabs.filter((t) => t.alias === alias && t.exited && t.kind !== "files" && !t.connecting)) {
+    for (const tab of this.tabs.filter((t) => t.alias === alias && t.exited && runs(t) && !t.once && !t.connecting)) {
       if ((lostOnly && !tab.lost) || this.reviving.has(tab.id)) continue;
       const startup = tab.kind === "shell" && !startupTyped;
       if (startup) startupTyped = true;
@@ -611,8 +625,8 @@ class Workspace {
   private async revive(tab: Tab, startup: boolean): Promise<void> {
     const { alias } = tab;
     const id =
-      tab.kind === "editor" && tab.path
-        ? await SessionService.OpenCommand(alias, tab.command ?? `${settings.editor} ${shq(tab.path)}`, 120, 32)
+      tab.kind === "editor" && (tab.command || tab.path)
+        ? await SessionService.OpenCommand(alias, tab.command ?? `${settings.editor} ${shq(tab.path ?? "")}`, 120, 32)
         : await SessionService.OpenShell(alias, 120, 32);
     // Closed while it was connecting: the shell has nowhere to go.
     if (!this.tabs.some((t) => t.id === tab.id)) {
@@ -652,7 +666,7 @@ class Workspace {
       this.patch(id, { connecting: false });
       return;
     }
-    if (tab.kind === "files") {
+    if (!runs(tab)) {
       this.patch(id, { asleep: false, connecting: false });
       return;
     }
@@ -668,7 +682,7 @@ class Workspace {
 
   private title(alias: string, kind: TabKind, path?: string): string {
     if (kind === "editor" && path) return basename(path);
-    if (kind === "files") return `${alias} · files`;
+    if (kind === "files" || kind === "docker") return `${alias} · ${kind}`;
     // The lowest free number, not a count: after closing a middle tab a count is already taken.
     const taken = new Set(this.tabs.filter((t) => t.alias === alias && t.kind === "shell").map((t) => t.title));
     if (!taken.has(alias)) return alias;
@@ -774,6 +788,48 @@ class Workspace {
     this.selected = alias;
   }
 
+  /** Opens path's folder in the file browser with path selected, so it opens in the built-in editor. */
+  async openFileAt(alias: string, path: string): Promise<void> {
+    const existing = this.tabs.find((t) => t.alias === alias && t.kind === "files");
+    if (existing) {
+      this.patch(existing.id, { reveal: path });
+      this.activate(existing.id);
+      return;
+    }
+    if (!(await this.ensureConnected(alias, () => this.openFileAt(alias, path)))) return;
+    const dir = path.slice(0, path.lastIndexOf("/")) || "/";
+    this.push({ id: localId(), kind: "files", alias, title: this.title(alias, "files"), exited: false, path: dir, reveal: path });
+    this.selected = alias;
+  }
+
+  /** The file browser has taken a tab's reveal. */
+  revealed(id: string): void {
+    this.patch(id, { reveal: undefined });
+  }
+
+  /** Opens alias's Docker tab, or goes to the one that is open. */
+  async openDocker(alias: string): Promise<void> {
+    const existing = this.tabs.find((t) => t.alias === alias && t.kind === "docker");
+    if (existing) {
+      this.activate(existing.id);
+      return;
+    }
+    if (!(await this.ensureConnected(alias, () => this.openDocker(alias)))) return;
+    this.push({ id: localId(), kind: "docker", alias, title: this.title(alias, "docker"), exited: false });
+    this.selected = alias;
+  }
+
+  /** Runs a command on the server in a tab. once: it changes something there (see Tab.once). */
+  async openCommand(alias: string, title: string, command: string, once = false): Promise<void> {
+    if (!(await this.ensureConnected(alias, () => this.openCommand(alias, title, command, once)))) return;
+    try {
+      const id = await SessionService.OpenCommand(alias, command, 120, 32);
+      this.push({ id, kind: "editor", alias, title, exited: false, command, once });
+    } catch (e) {
+      toast.error(`Could not open ${title}`, { description: errMsg(e) });
+    }
+  }
+
   /** Opens path in the configured editor, running on the server, in a tab. */
   async openEditor(alias: string, path: string): Promise<void> {
     if (!(await this.ensureConnected(alias, () => this.openEditor(alias, path)))) return;
@@ -821,7 +877,7 @@ class Workspace {
   closeTab(id: string): void {
     const tab = this.tabs.find((t) => t.id === id);
     if (!tab) return;
-    if (tab.kind !== "files" && !tab.exited && !tab.connecting && !tab.asleep) SessionService.CloseShell(id).catch(() => {});
+    if (runs(tab) && !tab.exited && !tab.connecting && !tab.asleep) SessionService.CloseShell(id).catch(() => {});
     this.removeTab(id);
     if (!this.lostTunnels.has(tab.alias) && !this.tabs.some((t) => t.alias === tab.alias)) this.giveUp(tab.alias);
   }

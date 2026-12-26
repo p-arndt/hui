@@ -90,6 +90,49 @@ export function Disconnect(alias: string): $CancellablePromise<void> {
 }
 
 /**
+ * Docker lists alias's containers. An error means the connection; whatever is wrong with Docker
+ * itself is in State.
+ */
+export function Docker(alias: string): $CancellablePromise<$models.DockerView> {
+    return $Call.ByID(1614344215, alias).then(($result: any) => {
+        return $$createType1($result);
+    });
+}
+
+/**
+ * DockerAction runs "start", "stop" or "restart" on a container and waits until docker is done.
+ */
+export function DockerAction(alias: string, id: string, action: string): $CancellablePromise<void> {
+    return $Call.ByID(1383850477, alias, id, action);
+}
+
+/**
+ * DockerCommand returns the command line, for OpenCommand, that shows a container's "logs" live or
+ * opens a "shell" in it.
+ */
+export function DockerCommand(alias: string, kind: string, name: string): $CancellablePromise<string> {
+    return $Call.ByID(923180388, alias, kind, name);
+}
+
+/**
+ * DockerComposeCommand returns the command line, for OpenCommand, for a whole project: "logs",
+ * "feed" (logs with docker's timestamps, to put the services in order), "restart", "update" (pull,
+ * then up -d), "up" or "stop".
+ */
+export function DockerComposeCommand(alias: string, kind: string, p: $models.DockerProject): $CancellablePromise<string> {
+    return $Call.ByID(2447080774, alias, kind, p);
+}
+
+/**
+ * DockerStats reads what alias's running containers use. It takes docker a second or two.
+ */
+export function DockerStats(alias: string): $CancellablePromise<$models.DockerUsage[]> {
+    return $Call.ByID(250446170, alias).then(($result: any) => {
+        return $$createType3($result);
+    });
+}
+
+/**
  * Download copies a remote file (native save dialog) or folder (native folder dialog; the
  * folder is recreated inside the chosen one) to this machine, emitting transfer:progress.
  * Returns the local path, or "" if the dialog was cancelled.
@@ -111,7 +154,7 @@ export function DownloadArchive(alias: string, remotePath: string): $Cancellable
  */
 export function Existing(alias: string, remoteDir: string, names: string[]): $CancellablePromise<string[]> {
     return $Call.ByID(3765602362, alias, remoteDir, names).then(($result: any) => {
-        return $$createType1($result);
+        return $$createType4($result);
     });
 }
 
@@ -128,7 +171,7 @@ export function Latency(alias: string): $CancellablePromise<number> {
  */
 export function ListDir(alias: string, dir: string): $CancellablePromise<[string, $models.FileEntry[]]> {
     return $Call.ByID(2293735814, alias, dir).then(($result: any) => {
-        $result[1] = $$createType3($result[1]);
+        $result[1] = $$createType6($result[1]);
         return $result;
     });
 }
@@ -170,7 +213,7 @@ export function OpenShell(alias: string, cols: number, rows: number): $Cancellab
  */
 export function PickUploadFiles(remoteDir: string): $CancellablePromise<string[]> {
     return $Call.ByID(1975770942, remoteDir).then(($result: any) => {
-        return $$createType1($result);
+        return $$createType4($result);
     });
 }
 
@@ -187,7 +230,7 @@ export function PickUploadFolder(remoteDir: string): $CancellablePromise<string>
  */
 export function Pulse(alias: string): $CancellablePromise<$models.Pulse> {
     return $Call.ByID(3918831560, alias).then(($result: any) => {
-        return $$createType4($result);
+        return $$createType7($result);
     });
 }
 
@@ -197,7 +240,7 @@ export function Pulse(alias: string): $CancellablePromise<$models.Pulse> {
  */
 export function ReadImage(alias: string, path: string): $CancellablePromise<$models.ImageFile> {
     return $Call.ByID(3820937624, alias, path).then(($result: any) => {
-        return $$createType5($result);
+        return $$createType8($result);
     });
 }
 
@@ -209,7 +252,7 @@ export function ReadImage(alias: string, path: string): $CancellablePromise<$mod
  */
 export function ReadTail(alias: string, path: string): $CancellablePromise<$models.TailText> {
     return $Call.ByID(424816601, alias, path).then(($result: any) => {
-        return $$createType6($result);
+        return $$createType9($result);
     });
 }
 
@@ -259,7 +302,7 @@ export function Resize(id: string, cols: number, rows: number): $CancellableProm
  */
 export function Retry(alias: string): $CancellablePromise<$models.RetryResult> {
     return $Call.ByID(3001282207, alias).then(($result: any) => {
-        return $$createType7($result);
+        return $$createType10($result);
     });
 }
 
@@ -275,7 +318,7 @@ export function StartTunnel(alias: string, id: number): $CancellablePromise<void
  */
 export function Status(): $CancellablePromise<{ [_ in string]?: $models.ConnStatus }> {
     return $Call.ByID(3329755657).then(($result: any) => {
-        return $$createType8($result);
+        return $$createType11($result);
     });
 }
 
@@ -291,7 +334,7 @@ export function StopTunnel(alias: string, id: number): $CancellablePromise<void>
  */
 export function Tunnels(alias: string): $CancellablePromise<$models.TunnelInfo[]> {
     return $Call.ByID(2840400646, alias).then(($result: any) => {
-        return $$createType10($result);
+        return $$createType13($result);
     });
 }
 
@@ -326,20 +369,23 @@ export function WriteText(alias: string, path: string, content: string): $Cancel
  */
 export function WriteTextSudo(alias: string, target: string, content: string, password: string): $CancellablePromise<$models.SudoSave> {
     return $Call.ByID(2311339824, alias, target, content, password).then(($result: any) => {
-        return $$createType11($result);
+        return $$createType14($result);
     });
 }
 
 // Private type creation functions
 const $$createType0 = $models.ConnectResult.createFrom;
-const $$createType1 = $Create.Array($Create.Any);
-const $$createType2 = $models.FileEntry.createFrom;
+const $$createType1 = $models.DockerView.createFrom;
+const $$createType2 = $models.DockerUsage.createFrom;
 const $$createType3 = $Create.Array($$createType2);
-const $$createType4 = $models.Pulse.createFrom;
-const $$createType5 = $models.ImageFile.createFrom;
-const $$createType6 = $models.TailText.createFrom;
-const $$createType7 = $models.RetryResult.createFrom;
-const $$createType8 = $Create.Map($Create.Any, $Create.Any);
-const $$createType9 = $models.TunnelInfo.createFrom;
-const $$createType10 = $Create.Array($$createType9);
-const $$createType11 = $models.SudoSave.createFrom;
+const $$createType4 = $Create.Array($Create.Any);
+const $$createType5 = $models.FileEntry.createFrom;
+const $$createType6 = $Create.Array($$createType5);
+const $$createType7 = $models.Pulse.createFrom;
+const $$createType8 = $models.ImageFile.createFrom;
+const $$createType9 = $models.TailText.createFrom;
+const $$createType10 = $models.RetryResult.createFrom;
+const $$createType11 = $Create.Map($Create.Any, $Create.Any);
+const $$createType12 = $models.TunnelInfo.createFrom;
+const $$createType13 = $Create.Array($$createType12);
+const $$createType14 = $models.SudoSave.createFrom;

@@ -6,13 +6,14 @@
 	import SquareTerminalIcon from "@lucide/svelte/icons/square-terminal";
 	import FolderOpenIcon from "@lucide/svelte/icons/folder-open";
 	import FileTextIcon from "@lucide/svelte/icons/file-text";
+	import ContainerIcon from "@lucide/svelte/icons/container";
 	import { DesktopService } from "$bindings/hui/services/index";
 	import HostIcon from "$lib/components/common/HostIcon.svelte";
 	import { Kbd } from "$lib/components/ui/kbd";
 	import { askPickerData, onPickerData, onPickerShown } from "$lib/events";
 	import { pickerResults, type PickerItem } from "$lib/picker";
 
-	const TAB_ICONS = { shell: SquareTerminalIcon, files: FolderOpenIcon, editor: FileTextIcon };
+	const TAB_ICONS = { shell: SquareTerminalIcon, files: FolderOpenIcon, editor: FileTextIcon, docker: ContainerIcon };
 
 	let items = $state.raw<PickerItem[]>([]);
 	let query = $state("");

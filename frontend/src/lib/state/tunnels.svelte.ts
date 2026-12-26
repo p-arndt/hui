@@ -28,6 +28,9 @@ export class Tunnels {
   /** Bumped whenever a host's list changes, so an older bulk load does not overwrite it. */
   private version = new Map<string, number>();
 
+  /** Tunnels being tried out: whoever does that tells the user how it went. */
+  private trying = new Set<string>();
+
   private ws: TunnelHost | null = null;
 
   /** Connects the store to the workspace it serves; called once by the workspace. */
@@ -69,6 +72,14 @@ export class Tunnels {
     await this.load(alias);
   }
 
+  /** Keeps a failure of alias's forward id quiet until the returned function is called. */
+  tryOut(alias: string, id: number): () => void {
+    const key = `${alias}:${id}`;
+    this.trying.add(key);
+    // The event with the failure can arrive after the call that caused it has returned.
+    return () => setTimeout(() => this.trying.delete(key), 1000);
+  }
+
   /** A tunnel:status event: puts the new state in place and toasts a failure. */
   update(t: TunnelInfo): void {
     this.touch(t.alias);
@@ -76,7 +87,7 @@ export class Tunnels {
     const i = list.findIndex((x) => x.forward.id === t.forward.id);
     const next = i < 0 ? [...list, t] : list.map((x, j) => (j === i ? t : x));
     this.byHost = { ...this.byHost, [t.alias]: next };
-    if (t.error) toast.error(`Tunnel on ${t.alias} failed`, { description: t.error });
+    if (t.error && !this.trying.has(`${t.alias}:${t.forward.id}`)) toast.error(`Tunnel on ${t.alias} failed`, { description: t.error });
   }
 
   /**

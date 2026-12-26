@@ -16,16 +16,17 @@ export interface Session {
   focusedId: string;
 }
 
-const KINDS: TabKind[] = ["shell", "editor", "files"];
+const KINDS: TabKind[] = ["shell", "editor", "files", "docker"];
 
 export function packSession(s: Session): SavedNode {
   const pack = (n: LayoutNode): SavedNode => {
     if (n.kind === "split") return { dir: n.dir, children: n.children.map(pack) };
     const g = s.groups[n.id];
-    const tabs = g.tabIds.flatMap((id) => s.tabs.find((t) => t.id === id) ?? []);
+    // A command that changes something on the server must not run again because hui was restarted.
+    const tabs = g.tabIds.flatMap((id) => s.tabs.find((t) => t.id === id && !t.once) ?? []);
     return {
       tabs: tabs.map(({ kind, alias, title, cwd, path, command }) => ({ kind, alias, title, cwd, path, command })),
-      active: g.tabIds.indexOf(g.activeId ?? ""),
+      active: tabs.findIndex((t) => t.id === g.activeId),
       focused: n.id === s.focusedId,
     };
   };

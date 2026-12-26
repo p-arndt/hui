@@ -85,7 +85,7 @@ export class ConnEvent {
 
     /**
      * Shells and Tunnels are what a lost connection took down: the ids of the shells still running on
-     * it, and the number of tunnels.
+     * it, and the number of tunnels, counting those still to be brought back.
      */
     "shells": string[];
     "tunnels": number;
@@ -176,6 +176,313 @@ export class ConnectResult {
     static createFrom($$source: any = {}): ConnectResult {
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         return new ConnectResult($$parsedSource as Partial<ConnectResult>);
+    }
+}
+
+/**
+ * DockerContainer is one container, running or not.
+ */
+export class DockerContainer {
+    "id": string;
+    "name": string;
+    "image": string;
+
+    /**
+     * State is docker's: "running", "exited", "paused", "restarting", "created", "removing" or "dead".
+     */
+    "state": string;
+
+    /**
+     * Health is "healthy", "unhealthy", "starting" or "" without a health check.
+     */
+    "health": string;
+    "exitCode": number;
+
+    /**
+     * StartedAt and FinishedAt are Unix seconds, 0 when it never did.
+     */
+    "startedAt": number;
+    "finishedAt": number;
+    "ports": DockerPort[];
+
+    /**
+     * Project and what follows are Compose's labels, empty for a container started on its own.
+     */
+    "project": string;
+    "service": string;
+    "workingDir": string;
+    "configFiles": string[];
+
+    /**
+     * EnvFiles were given to Compose with --env-file; without them it would fill in other values.
+     */
+    "envFiles": string[];
+
+    /** Creates a new DockerContainer instance. */
+    constructor($$source: Partial<DockerContainer> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("image" in $$source)) {
+            this["image"] = "";
+        }
+        if (!("state" in $$source)) {
+            this["state"] = "";
+        }
+        if (!("health" in $$source)) {
+            this["health"] = "";
+        }
+        if (!("exitCode" in $$source)) {
+            this["exitCode"] = 0;
+        }
+        if (!("startedAt" in $$source)) {
+            this["startedAt"] = 0;
+        }
+        if (!("finishedAt" in $$source)) {
+            this["finishedAt"] = 0;
+        }
+        if (!("ports" in $$source)) {
+            this["ports"] = [];
+        }
+        if (!("project" in $$source)) {
+            this["project"] = "";
+        }
+        if (!("service" in $$source)) {
+            this["service"] = "";
+        }
+        if (!("workingDir" in $$source)) {
+            this["workingDir"] = "";
+        }
+        if (!("configFiles" in $$source)) {
+            this["configFiles"] = [];
+        }
+        if (!("envFiles" in $$source)) {
+            this["envFiles"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new DockerContainer instance from a string or object.
+     */
+    static createFrom($$source: any = {}): DockerContainer {
+        const $$createField8_0 = $$createType4;
+        const $$createField12_0 = $$createType2;
+        const $$createField13_0 = $$createType2;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("ports" in $$parsedSource) {
+            $$parsedSource["ports"] = $$createField8_0($$parsedSource["ports"]);
+        }
+        if ("configFiles" in $$parsedSource) {
+            $$parsedSource["configFiles"] = $$createField12_0($$parsedSource["configFiles"]);
+        }
+        if ("envFiles" in $$parsedSource) {
+            $$parsedSource["envFiles"] = $$createField13_0($$parsedSource["envFiles"]);
+        }
+        return new DockerContainer($$parsedSource as Partial<DockerContainer>);
+    }
+}
+
+/**
+ * DockerPort is a container port published on the host.
+ */
+export class DockerPort {
+    "hostIp": string;
+    "hostPort": number;
+    "containerPort": number;
+
+    /**
+     * "tcp" | "udp" | "sctp"
+     */
+    "protocol": string;
+
+    /** Creates a new DockerPort instance. */
+    constructor($$source: Partial<DockerPort> = {}) {
+        if (!("hostIp" in $$source)) {
+            this["hostIp"] = "";
+        }
+        if (!("hostPort" in $$source)) {
+            this["hostPort"] = 0;
+        }
+        if (!("containerPort" in $$source)) {
+            this["containerPort"] = 0;
+        }
+        if (!("protocol" in $$source)) {
+            this["protocol"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new DockerPort instance from a string or object.
+     */
+    static createFrom($$source: any = {}): DockerPort {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new DockerPort($$parsedSource as Partial<DockerPort>);
+    }
+}
+
+/**
+ * DockerProject names a Compose project for DockerComposeCommand.
+ */
+export class DockerProject {
+    "name": string;
+    "workingDir": string;
+    "configFiles": string[];
+    "envFiles": string[];
+
+    /** Creates a new DockerProject instance. */
+    constructor($$source: Partial<DockerProject> = {}) {
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("workingDir" in $$source)) {
+            this["workingDir"] = "";
+        }
+        if (!("configFiles" in $$source)) {
+            this["configFiles"] = [];
+        }
+        if (!("envFiles" in $$source)) {
+            this["envFiles"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new DockerProject instance from a string or object.
+     */
+    static createFrom($$source: any = {}): DockerProject {
+        const $$createField2_0 = $$createType2;
+        const $$createField3_0 = $$createType2;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("configFiles" in $$parsedSource) {
+            $$parsedSource["configFiles"] = $$createField2_0($$parsedSource["configFiles"]);
+        }
+        if ("envFiles" in $$parsedSource) {
+            $$parsedSource["envFiles"] = $$createField3_0($$parsedSource["envFiles"]);
+        }
+        return new DockerProject($$parsedSource as Partial<DockerProject>);
+    }
+}
+
+/**
+ * DockerState says whether a host's Docker can be used.
+ */
+export enum DockerState {
+    /**
+     * The Go zero value for the underlying type of the enum.
+     */
+    $zero = "",
+
+    DockerOK = "ok",
+
+    /**
+     * DockerMissing: there is no docker command on the host.
+     */
+    DockerMissing = "missing",
+
+    /**
+     * DockerDenied: the login may not talk to the daemon, and sudo wants a password or refuses.
+     */
+    DockerDenied = "denied",
+
+    /**
+     * DockerDown: the command is there, the daemon does not answer.
+     */
+    DockerDown = "down",
+};
+
+/**
+ * DockerUsage is what a running container uses right now.
+ */
+export class DockerUsage {
+    "id": string;
+
+    /**
+     * CPU is in percent of one core, as docker counts it: 200 is two full cores.
+     */
+    "cpu": number;
+    "memUsed": number;
+    "memLimit": number;
+
+    /** Creates a new DockerUsage instance. */
+    constructor($$source: Partial<DockerUsage> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("cpu" in $$source)) {
+            this["cpu"] = 0;
+        }
+        if (!("memUsed" in $$source)) {
+            this["memUsed"] = 0;
+        }
+        if (!("memLimit" in $$source)) {
+            this["memLimit"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new DockerUsage instance from a string or object.
+     */
+    static createFrom($$source: any = {}): DockerUsage {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new DockerUsage($$parsedSource as Partial<DockerUsage>);
+    }
+}
+
+/**
+ * DockerView is what a host's Docker runs. Containers is never nil.
+ */
+export class DockerView {
+    "state": DockerState;
+
+    /**
+     * Message is docker's own words when State is not "ok".
+     */
+    "message": string;
+
+    /**
+     * Now is the server's clock in Unix seconds, for the times below.
+     */
+    "now": number;
+    "containers": DockerContainer[];
+
+    /** Creates a new DockerView instance. */
+    constructor($$source: Partial<DockerView> = {}) {
+        if (!("state" in $$source)) {
+            this["state"] = DockerState.$zero;
+        }
+        if (!("message" in $$source)) {
+            this["message"] = "";
+        }
+        if (!("now" in $$source)) {
+            this["now"] = 0;
+        }
+        if (!("containers" in $$source)) {
+            this["containers"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new DockerView instance from a string or object.
+     */
+    static createFrom($$source: any = {}): DockerView {
+        const $$createField3_0 = $$createType6;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("containers" in $$parsedSource) {
+            $$parsedSource["containers"] = $$createField3_0($$parsedSource["containers"]);
+        }
+        return new DockerView($$parsedSource as Partial<DockerView>);
     }
 }
 
@@ -505,7 +812,7 @@ export class LaunchState {
      * Creates a new LaunchState instance from a string or object.
      */
     static createFrom($$source: any = {}): LaunchState {
-        const $$createField1_0 = $$createType4;
+        const $$createField1_0 = $$createType8;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("open" in $$parsedSource) {
             $$parsedSource["open"] = $$createField1_0($$parsedSource["open"]);
@@ -595,7 +902,7 @@ export class OrderUpdate {
     static createFrom($$source: any = {}): OrderUpdate {
         const $$createField0_0 = $$createType2;
         const $$createField1_0 = $$createType2;
-        const $$createField2_0 = $$createType5;
+        const $$createField2_0 = $$createType9;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("folders" in $$parsedSource) {
             $$parsedSource["folders"] = $$createField0_0($$parsedSource["folders"]);
@@ -1035,7 +1342,7 @@ export class TunnelInfo {
      * Creates a new TunnelInfo instance from a string or object.
      */
     static createFrom($$source: any = {}): TunnelInfo {
-        const $$createField1_0 = $$createType6;
+        const $$createField1_0 = $$createType10;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("forward" in $$parsedSource) {
             $$parsedSource["forward"] = $$createField1_0($$parsedSource["forward"]);
@@ -1099,7 +1406,11 @@ export class UpdateStatus {
 const $$createType0 = PromptQuestion.createFrom;
 const $$createType1 = $Create.Array($$createType0);
 const $$createType2 = $Create.Array($Create.Any);
-const $$createType3 = OpenRequest.createFrom;
-const $$createType4 = $Create.Nullable($$createType3);
-const $$createType5 = $Create.Map($Create.Any, $$createType2);
-const $$createType6 = Forward.createFrom;
+const $$createType3 = DockerPort.createFrom;
+const $$createType4 = $Create.Array($$createType3);
+const $$createType5 = DockerContainer.createFrom;
+const $$createType6 = $Create.Array($$createType5);
+const $$createType7 = OpenRequest.createFrom;
+const $$createType8 = $Create.Nullable($$createType7);
+const $$createType9 = $Create.Map($Create.Any, $$createType2);
+const $$createType10 = Forward.createFrom;

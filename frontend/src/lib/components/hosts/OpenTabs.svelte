@@ -27,6 +27,7 @@
 	import SquareTerminalIcon from "@lucide/svelte/icons/square-terminal";
 	import FileCodeIcon from "@lucide/svelte/icons/file-code-2";
 	import FolderTreeIcon from "@lucide/svelte/icons/folder-tree";
+	import ContainerIcon from "@lucide/svelte/icons/container";
 	import XIcon from "@lucide/svelte/icons/x";
 	import EllipsisIcon from "@lucide/svelte/icons/ellipsis";
 	import { tabColorValue } from "$lib/tab-colors";
@@ -35,6 +36,7 @@
 		shell: SquareTerminalIcon,
 		editor: FileCodeIcon,
 		files: FolderTreeIcon,
+		docker: ContainerIcon,
 	} satisfies Record<TabKind, typeof SquareTerminalIcon>;
 
 	/** How a host's connection shows: the line to its tabs, and a word unless all is well. */
@@ -151,7 +153,7 @@
 						>
 							<Icon class="size-3.5 shrink-0" />
 							<span class="min-w-0 flex-1 truncate text-left">{t.title}</span>
-							{#if t.exited && !(t.lost && status === "reconnecting")}
+							{#if t.exited && !ws.returning(t)}
 								<span class="shrink-0 text-[10px] not-italic group-hover:hidden">exited</span>
 							{/if}
 						</Button>

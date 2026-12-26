@@ -7,6 +7,7 @@
 	import TerminalSquareIcon from "@lucide/svelte/icons/terminal-square";
 	import FileCode2Icon from "@lucide/svelte/icons/file-code-2";
 	import FolderTreeIcon from "@lucide/svelte/icons/folder-tree";
+	import ContainerIcon from "@lucide/svelte/icons/container";
 	import XIcon from "@lucide/svelte/icons/x";
 	import PlusIcon from "@lucide/svelte/icons/plus";
 	import ChevronDownIcon from "@lucide/svelte/icons/chevron-down";
@@ -189,6 +190,8 @@
 				>
 					{#if tab.kind === "files"}
 						<FolderTreeIcon class="size-3.5 shrink-0" />
+					{:else if tab.kind === "docker"}
+						<ContainerIcon class="size-3.5 shrink-0" />
 					{:else if tab.kind === "editor"}
 						<FileCode2Icon class="size-3.5 shrink-0" />
 					{:else}
@@ -196,12 +199,12 @@
 					{/if}
 					<!-- Only when there is something to say: a working connection is the normal case. -->
 					{#if tab.exited || asStatus(ws.statuses[tab.alias]) !== "connected"}
-						<StatusDot status={tab.exited && !(tab.lost && ws.statuses[tab.alias] === "reconnecting") ? undefined : ws.statuses[tab.alias]} />
+						<StatusDot status={tab.exited && !ws.returning(tab) ? undefined : ws.statuses[tab.alias]} />
 					{/if}
 					<span class={cn("truncate", tab.exited && "text-muted-foreground")}>{tab.title}</span>
 				</button>
 
-				{#if tab.exited && tab.kind !== "files"}
+				{#if tab.exited && !tab.once}
 					<button
 						type="button"
 						class="flex size-5 shrink-0 items-center justify-center rounded-md text-signal-text transition-[background-color] duration-(--dur-micro) hover:bg-hover"
@@ -264,6 +267,9 @@
 				</DropdownMenu.Item>
 				<DropdownMenu.Item disabled={!current} onSelect={() => current && ws.openFiles(current)}>
 					Open files
+				</DropdownMenu.Item>
+				<DropdownMenu.Item disabled={!current} onSelect={() => current && ws.openDocker(current)}>
+					Docker
 				</DropdownMenu.Item>
 				<DropdownMenu.Separator />
 				<DropdownMenu.Item disabled={!current} onSelect={() => current && tunnels.show(current)}>

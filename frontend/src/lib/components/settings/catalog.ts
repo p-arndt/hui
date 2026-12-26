@@ -205,6 +205,15 @@ export const SETTINGS: SettingDef[] = [
 		...fromSettings("autoSave"),
 	},
 	{
+		id: "wrapLogs",
+		section: "general",
+		group: "Docker",
+		title: "Wrap log lines",
+		hint: "Breaks long lines of a container's logs. Off: they scroll sideways.",
+		forId: "setting-wrapLogs",
+		...fromSettings("wrapLogs"),
+	},
+	{
 		id: "openWith",
 		section: "general",
 		group: "Hosts",

@@ -105,6 +105,7 @@ class SettingsState implements Settings {
   folderColor = $state<Record<string, TabColor>>({});
   tunnelMeta = $state<TunnelMetaMap>({});
   autoSave = $state(settingsDefaults.autoSave);
+  wrapLogs = $state(settingsDefaults.wrapLogs);
   restoreTabs = $state(settingsDefaults.restoreTabs);
   autoReconnect = $state(settingsDefaults.autoReconnect);
   serverPulse = $state(settingsDefaults.serverPulse);
