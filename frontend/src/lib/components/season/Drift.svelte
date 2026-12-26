@@ -147,6 +147,10 @@
 		overflow: hidden;
 		pointer-events: none;
 	}
+	/* One layer for all that lies over the drift; else WebKit gives every row in it a layer of its own. */
+	.drift ~ :global(*) {
+		will-change: opacity;
+	}
 	canvas {
 		display: block;
 		width: 100%;
