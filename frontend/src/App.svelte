@@ -56,7 +56,7 @@
 	$effect(() => {
 		if (greeted || !settingsFile.ready || !updater.version) return;
 		greeted = true;
-		untrack(() => whatsNew.greet(updater.version, settingsFile.content !== ""));
+		untrack(() => whatsNew.greet(updater.version, settingsFile.content !== "", settings.showWhatsNew));
 	});
 
 	// The sidebar pane follows ws.sidebarOpen; dragging it closed writes back through onCollapse.

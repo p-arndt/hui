@@ -444,6 +444,16 @@ export const SETTINGS: SettingDef[] = [
 		forId: "terminal-follow",
 		...fromSettings("followCommand"),
 	},
+	// About
+	{
+		id: "showWhatsNew",
+		section: "about",
+		group: "hui",
+		title: "Show what's new after an update",
+		hint: "Opens the changelog once when a new version starts.",
+		forId: "setting-showWhatsNew",
+		...fromSettings("showWhatsNew"),
+	},
 ];
 
 /** The rows of a section, in order, whether or not they apply right now. */

@@ -197,6 +197,8 @@
 		</Button>
 	{:else if id === "restoreTabs"}
 		<Switch id="setting-restoreTabs" checked={settings.restoreTabs} onCheckedChange={(restoreTabs) => settings.set({ restoreTabs })} />
+	{:else if id === "showWhatsNew"}
+		<Switch id="setting-showWhatsNew" checked={settings.showWhatsNew} onCheckedChange={(showWhatsNew) => settings.set({ showWhatsNew })} />
 	{:else if id === "keepRunning"}
 		<Switch id="setting-keepRunning" checked={settings.keepRunning} onCheckedChange={(keepRunning) => settings.set({ keepRunning })} />
 	{:else if id === "startAtLogin"}
@@ -595,6 +597,7 @@
 													<Button variant="secondary" size="sm" onclick={() => (whatsNew.open = true)}>Show changes</Button>
 												{/snippet}
 											</SettingRow>
+											{#each rowsIn("about") as r (r.id)}{@render rowView(r)}{/each}
 											<SettingRow title="Hosts" hint="Shared with hop: a host added in one shows up in the other.">
 												{#snippet control()}<span class="measured text-xs text-muted-foreground">~/.ssh/hop.config</span>{/snippet}
 											</SettingRow>

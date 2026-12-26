@@ -6,10 +6,13 @@
 	import { ARTS } from "$lib/components/settings/catalog";
 	import { fade } from "svelte/transition";
 	import Glide from "$lib/components/common/Glide.svelte";
+	import { Checkbox } from "$lib/components/ui/checkbox";
 	import * as Dialog from "$lib/components/ui/dialog";
 	import * as Tabs from "$lib/components/ui/tabs";
 	import { headline, newerThan, parseChangelog, type Piece, type Release } from "$lib/changelog";
+	import { settings } from "$lib/state/settings.svelte";
 	import { whatsNew } from "$lib/state/whats-new.svelte";
+	import { ws } from "$lib/state/workspace.svelte";
 
 	const long = new Intl.DateTimeFormat("en", { dateStyle: "long", timeZone: "UTC" });
 	const short = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", timeZone: "UTC" });
@@ -17,6 +20,9 @@
 	/** Counted from the oldest, so a release keeps its cover when newer ones follow. */
 	const cover = (total: number, i: number) => ARTS[(total - 1 - i) % ARTS.length].value;
 	const label = (group: string) => (group === "Added" ? "New" : group);
+
+	/** A tab restored after an update may ask for a password: the changelog waits until that is answered. */
+	const asking = $derived(ws.authQueue.length > 0 || ws.hostKey !== null);
 
 	/** The version on show, "" for the newest. */
 	let picked = $state("");
@@ -29,7 +35,7 @@
 {/snippet}
 
 <!-- One layer above the settings, which open it too (see UpdateButton). -->
-<Dialog.Root bind:open={whatsNew.open}>
+<Dialog.Root bind:open={() => whatsNew.open && !asking, (o) => (whatsNew.open = o)}>
 	<Dialog.Content
 		class="z-60 h-[min(660px,calc(100vh-4rem))] grid-rows-[minmax(0,1fr)] gap-0 overflow-hidden p-0 sm:max-w-[min(840px,calc(100vw-2rem))]"
 		overlayClass="z-60"
@@ -62,6 +68,10 @@
 							</Tabs.Trigger>
 						{/each}
 					</Tabs.List>
+					<label class="mt-3 flex items-center gap-2.5 px-3 py-1 text-xs text-foreground/70 transition-colors duration-(--dur-micro) hover:text-foreground">
+						<Checkbox bind:checked={() => !settings.showWhatsNew, (off) => settings.set({ showWhatsNew: !off })} />
+						Don't show again
+					</label>
 				</nav>
 
 				{#each releases as r, i (r.version)}
