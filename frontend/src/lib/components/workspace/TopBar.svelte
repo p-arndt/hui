@@ -1,15 +1,16 @@
 <script lang="ts">
+	import { fade } from "svelte/transition";
 	import { keys } from "$lib/keys.svelte";
 	import { Window } from "@wailsio/runtime";
 	import PanelLeftIcon from "@lucide/svelte/icons/panel-left";
 	import Settings2Icon from "@lucide/svelte/icons/settings-2";
 	import SearchIcon from "@lucide/svelte/icons/search";
-	import ChevronRightIcon from "@lucide/svelte/icons/chevron-right";
 	import { Kbd } from "$lib/components/ui/kbd";
 	import IconButton from "$lib/components/common/IconButton.svelte";
 	import StatusDot from "$lib/components/common/StatusDot.svelte";
 	import WindowControls from "$lib/components/common/WindowControls.svelte";
 	import { updater } from "$lib/state/updater.svelte";
+	import { whatsNew } from "$lib/state/whats-new.svelte";
 	import { ws } from "$lib/state/workspace.svelte";
 	import UpdateButton from "./UpdateButton.svelte";
 
@@ -46,30 +47,36 @@
 		<PanelLeftIcon />
 	</IconButton>
 
-	<div class="flex shrink-0 items-baseline gap-1.5">
-		<span class="text-[15px] font-semibold tracking-tight">hui</span>
-		{#if updater.version}
-			<span class="measured text-[11px] text-muted-foreground/80">{updater.isDev ? "dev" : `v${updater.version}`}</span>
-		{/if}
-	</div>
-
-	<!-- Breadcrumb: where you are. The path truncates from the left so its deepest part stays visible. -->
-	<nav aria-label="Location" class="flex min-w-0 flex-1 basis-0 items-center gap-1.5 text-sm">
-		{#if alias}
-			<StatusDot status={ws.statuses[alias]} />
-			<span class="shrink-0 truncate font-medium text-foreground">{alias}</span>
-			{#if ws.active}
-				<ChevronRightIcon class="size-3 shrink-0 text-muted-foreground/50" aria-hidden="true" />
-				<span class="shrink-0 text-[12px] text-muted-foreground">{ws.active.kind}</span>
-			{/if}
-			{#if ws.where}
-				<ChevronRightIcon class="size-3 shrink-0 text-muted-foreground/50" aria-hidden="true" />
-				<span class="measured min-w-0 truncate text-left text-[12px] text-muted-foreground [direction:rtl]" title={ws.where}>
-					<bdo dir="ltr">{ws.where}</bdo>
+	<div class="flex min-w-0 flex-1 basis-0 items-center gap-2.5">
+		<button
+			type="button"
+			class="group/brand flex h-7 shrink-0 items-baseline gap-1.5 rounded-lg px-1.5 leading-7 [--wails-draggable:no-drag]"
+			title="What's new"
+			onclick={() => (whatsNew.open = true)}
+		>
+			<span class="text-[15px] font-semibold tracking-[-0.02em]">hui</span>
+			{#if updater.version && !alias}
+				<span class="text-xs text-muted-foreground transition-colors duration-(--dur-micro) group-hover/brand:text-foreground">
+					{updater.isDev ? "dev" : updater.version}
 				</span>
 			{/if}
-		{/if}
-	</nav>
+		</button>
+
+		<!-- Where you are. The path truncates from the left so its deepest part stays visible. -->
+		<nav aria-label="Location" class="flex min-w-0 text-[13px]">
+			{#if alias}
+				<div class="flex h-7 min-w-0 items-center gap-2 rounded-lg bg-foreground/6 pr-3 pl-2.5" in:fade={{ duration: 150 }}>
+					<StatusDot status={ws.statuses[alias]} class="ring-3 ring-current/20" />
+					<span class="shrink-0 truncate font-medium text-foreground">{alias}</span>
+					{#if ws.active}
+						<span class="min-w-0 truncate text-left text-muted-foreground [direction:rtl]" title={ws.where}>
+							<bdo dir="ltr">{ws.where || ws.active.kind}</bdo>
+						</span>
+					{/if}
+				</div>
+			{/if}
+		</nav>
+	</div>
 
 	<UpdateButton />
 
