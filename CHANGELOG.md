@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.11.0 - 2026-12-26
+
+### Added
+
+- Linux builds (x86-64): every release now ships one, install.sh installs it into your user folder with a menu entry, and hui updates itself there too.
+- Seasonal scenes at the bottom of the window. Playful turns the start screen into a playground: roll snowballs in winter, grow a garden in spring, splash about at the beach in summer, whirl up leaves in autumn. Subtle keeps to one small vignette in the corner. With tabs open both move behind the host list. Settings → Appearance → Seasonal touches picks the style, turns them off or pins a season.
+- Sixteen new illustrated backgrounds, each for dark and light mode with its own accent colour: Sakura, Forest, Synthwave, Eclipse, Dunes, Orbit, City, Snow, Abyss, Lanterns, Galaxy, Koi, Matrix, Lighthouse, Balloons and Prism.
+
+### Changed
+
+- Settings → Appearance shows all backgrounds in one compact grid next to a large preview, instead of a long list to scroll through.
+
 ## 0.10.0 - 2026-12-18
 
 ### Added

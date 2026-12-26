@@ -1,1 +1,0 @@
-Sixteen new illustrated backgrounds, each for dark and light mode with its own accent colour: Sakura, Forest, Synthwave, Eclipse, Dunes, Orbit, City, Snow, Abyss, Lanterns, Galaxy, Koi, Matrix, Lighthouse, Balloons and Prism.
