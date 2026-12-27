@@ -9,17 +9,17 @@
   </head>
   <body>
     {{top}}
-    <div class="wrap guide">
-      <nav aria-label="On this page">
+    <div class="wrap page">
+      <nav class="toc" aria-label="On this page">
         <a href="#start">First steps</a>
         <a href="#docker">Docker</a>
         <a href="#tunnels">Tunnels</a>
         <a href="#outside">From other apps</a>
         <a href="#files">Where things are</a>
       </nav>
-      <main>
+      <main id="main">
         <h1>Guide</h1>
-        <p>hui isn't installed yet? <a href="./download.html">Download it</a> first.</p>
+        <p class="lead">hui isn't installed yet? <a href="./download.html">Download it</a> first.</p>
 
         <h2 id="start">First steps</h2>
         <ol>
@@ -38,15 +38,16 @@
         <p>Choose <b>Tunnels</b> in the status bar, or the arrows beside a server in the list. Enter the port to open on this machine and the port it leads to on the server. Turn on <b>Start on connect</b> to have it every time.</p>
 
         <h2 id="outside">From other apps</h2>
-        <p>Set a shortcut under <b>Settings, General, Overlay shortcut</b> to pick a server from any app. Turn on <b>Keep running in the background</b> to use it with the window closed.</p>
-        <p>The command line works too:</p>
-        <div class="command"><code tabindex="0">hui prod-web-1</code><button type="button" data-copy hidden>Copy</button></div>
-        <div class="command"><code tabindex="0">hui --files prod-web-1</code><button type="button" data-copy hidden>Copy</button></div>
-        <p>On macOS:</p>
-        <div class="command"><code tabindex="0">open -na hui --args prod-web-1</code><button type="button" data-copy hidden>Copy</button></div>
+        <p>Set a shortcut under <b>Settings › General › Overlay shortcut</b> to pick a server from any app. Turn on <b>Keep running in the background</b> to use it with the window closed.</p>
+        <p>The command line works too. To open a shell on a server:</p>
+        <div class="command"><code>hui prod-web-1</code><button type="button" data-copy hidden>Copy</button></div>
+        <p>To open its files:</p>
+        <div class="command"><code>hui --files prod-web-1</code><button type="button" data-copy hidden>Copy</button></div>
+        <p>On macOS, where hui is not on the PATH:</p>
+        <div class="command"><code>open -na hui --args prod-web-1</code><button type="button" data-copy hidden>Copy</button></div>
 
         <h2 id="files">Where things are</h2>
-        <table>
+        <table class="places">
           <tr><th scope="row">Hosts and tunnels</th><td><code>~/.ssh/hop.config</code>, shared with hop</td></tr>
           <tr><th scope="row">Host keys</th><td><code>~/.ssh/known_hosts</code></td></tr>
           <tr><th scope="row">Settings on Windows</th><td><code>%APPDATA%\hui</code></td></tr>

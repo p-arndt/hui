@@ -9,10 +9,8 @@
   </head>
   <body>
     {{top}}
-    <main class="wrap sub">
-      <h1>Features</h1>
-      <p class="lead">Everything hui does, by topic.</p>
-      <nav class="jump" aria-label="Topics">
+    <div class="wrap page">
+      <nav class="toc" aria-label="On this page">
         <a href="#shells">Shells</a>
         <a href="#files">Files</a>
         <a href="#docker">Docker</a>
@@ -20,86 +18,90 @@
         <a href="#around">Getting around</a>
         <a href="#looks">Looks</a>
       </nav>
+      <main id="main">
+        <h1>Features</h1>
+        <p class="lead">Everything hui does, by topic. The <a href="./guide.html">guide</a> shows how to use it.</p>
 
-      <section class="topic" id="shells">
-        <h2>Shells</h2>
-        <picture class="shot">
-          <source srcset="./src/shots/shell-light.webp" media="(prefers-color-scheme: light)" />
-          <img src="./src/shots/shell-dark.webp" alt="hui with a shell open on prod-web-1 and the list of servers beside it" width="2400" height="1480" />
-        </picture>
-        <div class="list">
-          <div><h3>Tabs and splits</h3><p>Several shells on one server share a connection: no second login, no second 2FA prompt.</p></div>
-          <div><h3>Find</h3><p>Search everything the terminal has printed.</p></div>
-          <div><h3>Copy and paste</h3><p><kbd>Ctrl+C</kbd> copies a selection and is ^C otherwise. <kbd>Ctrl+V</kbd> pastes.</p></div>
-          <div><h3>Your terminal</h3><p>Any installed font, its size, the cursor, the colours and the scrollback.</p></div>
-        </div>
-      </section>
+        <section class="topic" id="shells">
+          <h2>Shells</h2>
+          <picture class="shot">
+            <source srcset="./src/shots/shell-light.webp" media="(prefers-color-scheme: light)" />
+            <img src="./src/shots/shell-dark.webp" alt="hui with a shell open on prod-web-1 and the list of servers beside it" width="2400" height="1480" />
+          </picture>
+          <dl class="specs">
+            <div><dt>Tabs and splits</dt><dd>Several shells on one server share a connection: no second login, no second 2FA prompt.</dd></div>
+            <div><dt>Find</dt><dd>Search everything the terminal has printed.</dd></div>
+            <div><dt>Copy and paste</dt><dd><kbd>Ctrl+C</kbd> copies a selection and is ^C otherwise. <kbd>Ctrl+V</kbd> pastes.</dd></div>
+            <div><dt>Your terminal</dt><dd>Any installed font, its size, the cursor, the colours and the scrollback.</dd></div>
+          </dl>
+        </section>
 
-      <section class="topic" id="files">
-        <h2>Files</h2>
-        <picture class="shot">
-          <source srcset="./src/shots/files-light.webp" media="(prefers-color-scheme: light)" />
-          <img src="./src/shots/files-dark.webp" alt="The file tree of a server with docker-compose.yml open in the editor" width="2400" height="1480" loading="lazy" />
-        </picture>
-        <div class="list">
-          <div><h3>File tree</h3><p>Rename in place, make folders, delete, upload and download, by mouse or keyboard.</p></div>
-          <div><h3>Editor</h3><p>Highlights YAML, JSON, shell, Dockerfile, nginx, .env, Go, Python, SQL and many more.</p></div>
-          <div><h3>Safe saving</h3><p>A file is replaced in one step and keeps its permissions. Unsaved changes are never dropped without asking.</p></div>
-          <div><h3>Save with sudo</h3><p>For files only root may write.</p></div>
-          <div><h3>Your own editor</h3><p>Runs vim, nano or hx on the server, in a tab. Good for very large files.</p></div>
-          <div><h3>Pictures</h3><p>PNG, JPEG, WebP, SVG and others open right there.</p></div>
-        </div>
-      </section>
+        <section class="topic" id="files">
+          <h2>Files</h2>
+          <picture class="shot">
+            <source srcset="./src/shots/files-light.webp" media="(prefers-color-scheme: light)" />
+            <img src="./src/shots/files-dark.webp" alt="The file tree of a server with docker-compose.yml open in the editor" width="2400" height="1480" loading="lazy" />
+          </picture>
+          <dl class="specs">
+            <div><dt>File tree</dt><dd>Rename in place, make folders, delete, upload and download, by mouse or keyboard.</dd></div>
+            <div><dt>Editor</dt><dd>Highlights YAML, JSON, shell, Dockerfile, nginx, .env, Go, Python, SQL and many more.</dd></div>
+            <div><dt>Safe saving</dt><dd>A file is replaced in one step and keeps its permissions. Unsaved changes are never dropped without asking.</dd></div>
+            <div><dt>Save with sudo</dt><dd>For files only root may write.</dd></div>
+            <div><dt>Your own editor</dt><dd>Runs vim, nano or hx on the server, in a tab. Good for very large files.</dd></div>
+            <div><dt>Pictures</dt><dd>PNG, JPEG, WebP, SVG and others open right there.</dd></div>
+          </dl>
+        </section>
 
-      <section class="topic" id="docker">
-        <h2>Docker</h2>
-        <picture class="shot">
-          <source srcset="./src/shots/docker-light.webp" media="(prefers-color-scheme: light)" />
-          <img src="./src/shots/docker-dark.webp" alt="A Compose project with three containers and the live logs of one" width="2400" height="1480" loading="lazy" />
-        </picture>
-        <div class="list">
-          <div><h3>Projects</h3><p>Compose projects with containers, ports, CPU and memory. The ones in trouble come first.</p></div>
-          <div><h3>Live logs</h3><p>In colour and searchable, for one container or the whole project.</p></div>
-          <div><h3>Actions</h3><p>Start, stop and restart, edit the compose file, pull and update, or open a shell inside.</p></div>
-          <div><h3>Ports</h3><p>Click one to open it in your browser, through a tunnel.</p></div>
-          <div><h3>Nothing to install</h3><p>hui uses the docker command the server already has.</p></div>
-        </div>
-      </section>
+        <section class="topic" id="docker">
+          <h2>Docker</h2>
+          <picture class="shot">
+            <source srcset="./src/shots/docker-light.webp" media="(prefers-color-scheme: light)" />
+            <img src="./src/shots/docker-dark.webp" alt="A Compose project with three containers and the live logs of one" width="2400" height="1480" loading="lazy" />
+          </picture>
+          <dl class="specs">
+            <div><dt>Projects</dt><dd>Compose projects with containers, ports, CPU and memory. The ones in trouble come first.</dd></div>
+            <div><dt>Live logs</dt><dd>In colour and searchable, for one container or the whole project.</dd></div>
+            <div><dt>Actions</dt><dd>Start, stop and restart, edit the compose file, pull and update, or open a shell inside.</dd></div>
+            <div><dt>Ports</dt><dd>Click one to open it in your browser, through a tunnel.</dd></div>
+            <div><dt>Nothing to install</dt><dd>hui uses the docker command the server already has.</dd></div>
+          </dl>
+        </section>
 
-      <section class="topic" id="connections">
-        <h2>Connections</h2>
-        <div class="list">
-          <div><h3>Reconnects by itself</h3><p>After sleep, another Wi-Fi or a reboot, with its shells and tunnels.</p></div>
-          <div><h3>Tunnels</h3><p>Local and remote, named, saved with the host and started when it connects.</p></div>
-          <div><h3>Jump hosts</h3><p>ProxyJump and ProxyCommand work as in your SSH config.</p></div>
-          <div><h3>2FA and passwords</h3><p>hui asks when the server asks, and stores nothing.</p></div>
-          <div><h3>Host keys</h3><p>An unknown key shows its fingerprint first. A changed one is always an error.</p></div>
-          <div><h3>SSH config import</h3><p>Takes your hosts from <code>~/.ssh/config</code> and leaves the ones you added alone.</p></div>
-        </div>
-      </section>
+        <section class="topic" id="connections">
+          <h2>Connections</h2>
+          <dl class="specs">
+            <div><dt>Reconnects by itself</dt><dd>After sleep, another Wi-Fi or a reboot, with its shells and tunnels.</dd></div>
+            <div><dt>Tunnels</dt><dd>Local and remote, named, saved with the host and started when it connects.</dd></div>
+            <div><dt>Jump hosts</dt><dd>ProxyJump and ProxyCommand work as in your SSH config.</dd></div>
+            <div><dt>2FA and passwords</dt><dd>hui asks when the server asks, and stores nothing.</dd></div>
+            <div><dt>Host keys</dt><dd>An unknown key shows its fingerprint first. A changed one is always an error.</dd></div>
+            <div><dt>SSH config import</dt><dd>Takes your hosts from <code>~/.ssh/config</code> and leaves the ones you added alone.</dd></div>
+          </dl>
+        </section>
 
-      <section class="topic" id="around">
-        <h2>Getting around</h2>
-        <div class="list">
-          <div><h3>Command palette</h3><p><kbd>Ctrl+Shift+P</kbd> finds every host and action by name.</p></div>
-          <div><h3>Leader key</h3><p><kbd>Ctrl+O</kbd>, then one letter. The same keys as hop, and <a href="./keys.html">you can change them</a>.</p></div>
-          <div><h3>From any app</h3><p>A shortcut you choose picks a host, wherever you are.</p></div>
-          <div><h3>Command line</h3><p><code>hui prod-web-1</code> opens a server from a script or launcher.</p></div>
-          <div><h3>Status bar</h3><p>Host, folder, tunnels and latency, and the server's CPU and memory.</p></div>
-          <div><h3>Where you left off</h3><p>Tabs and splits can come back the next time you start hui.</p></div>
-          <div><h3>Vim mode</h3><p>In the editor and in lists. Off until you want it.</p></div>
-        </div>
-      </section>
+        <section class="topic" id="around">
+          <h2>Getting around</h2>
+          <dl class="specs">
+            <div><dt>Command palette</dt><dd><kbd>Ctrl+Shift+P</kbd> finds every host and action by name.</dd></div>
+            <div><dt>Leader key</dt><dd><kbd>Ctrl+O</kbd>, then one letter. The same keys as hop, and <a href="./keys.html">you can change them</a>.</dd></div>
+            <div><dt>From any app</dt><dd>A shortcut you choose picks a host, wherever you are.</dd></div>
+            <div><dt>Command line</dt><dd><code>hui prod-web-1</code> opens a server from a script or launcher.</dd></div>
+            <div><dt>Status bar</dt><dd>Host, folder, tunnels and latency, and the server's CPU and memory.</dd></div>
+            <div><dt>Where you left off</dt><dd>Tabs and splits can come back the next time you start hui.</dd></div>
+            <div><dt>Vim mode</dt><dd>In the editor and in lists. Off until you want it.</dd></div>
+          </dl>
+        </section>
 
-      <section class="topic" id="looks">
-        <h2>Looks</h2>
-        <div class="list">
-          <div><h3>Light and dark</h3><p>The accent colour follows the backdrop.</p></div>
-          <div><h3>Backdrops</h3><p>22 of them, or a photo of your own, or none.</p></div>
-          <div><h3>Glass</h3><p>On Windows and macOS your desktop can show through the window.</p></div>
-        </div>
-      </section>
-    </main>
+        <section class="topic" id="looks">
+          <h2>Looks</h2>
+          <dl class="specs">
+            <div><dt>Light and dark</dt><dd>The accent colour follows the backdrop.</dd></div>
+            <div><dt>Backdrops</dt><dd>22 of them, or a photo of your own, or none.</dd></div>
+            <div><dt>Glass</dt><dd>On Windows and macOS your desktop can show through the window.</dd></div>
+          </dl>
+        </section>
+      </main>
+    </div>
     {{foot}}
   </body>
 </html>

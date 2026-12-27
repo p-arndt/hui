@@ -2,62 +2,81 @@
 <html lang="en">
   <head>
     <title>Keys: hui</title>
-    <meta name="description" content="Every shortcut in hui, and how to change them." />
+    <meta name="description" content="The shortcuts in hui, and how to change them." />
     <meta property="og:title" content="Keys: hui" />
-    <meta property="og:description" content="Every shortcut in hui, and how to change them." />
+    <meta property="og:description" content="The shortcuts in hui, and how to change them." />
     {{head}}
   </head>
   <body>
     {{top}}
-    <div class="wrap guide">
-      <nav aria-label="On this page">
-        <a href="#any">At any time</a>
-        <a href="#copy">Copy and paste</a>
-        <a href="#leader">After Ctrl+O</a>
+    <div class="wrap page">
+      <nav class="toc" aria-label="On this page">
+        <a href="#any">Shortcuts</a>
+        <a href="#lists">In lists</a>
+        <a href="#copy">Copy, paste, save</a>
         <a href="#rebind">Change the keys</a>
       </nav>
-      <main>
+      <main id="main">
         <h1>Keys</h1>
-        <p>The shell gets every key except these, so vim and tmux on the server work as usual.</p>
-        <h2 id="any">At any time</h2>
-        <table>
-          <tr><th scope="row"><kbd>Ctrl+Shift+P</kbd></th><td>Find a host or an action by name</td></tr>
-          <tr><th scope="row"><kbd>Ctrl+Shift+T</kbd></th><td>New shell on this host</td></tr>
-          <tr><th scope="row"><kbd>Ctrl+Shift+E</kbd></th><td>Files</td></tr>
-          <tr><th scope="row"><kbd>Ctrl+Shift+D</kbd></th><td>Docker</td></tr>
-          <tr><th scope="row"><kbd>Ctrl+Shift+F</kbd></th><td>Find in the terminal</td></tr>
-          <tr><th scope="row"><kbd>Ctrl+Shift+W</kbd></th><td>Close the tab</td></tr>
-          <tr><th scope="row"><kbd>Ctrl+Shift+R</kbd></th><td>Reconnect</td></tr>
-          <tr><th scope="row"><kbd>Ctrl+Shift+B</kbd></th><td>Show or hide the sidebar</td></tr>
-          <tr><th scope="row"><kbd>Ctrl+Tab</kbd></th><td>Next tab</td></tr>
-          <tr><th scope="row"><kbd>Alt+1…9</kbd></th><td>Tab by number</td></tr>
-          <tr><th scope="row"><kbd>Ctrl+,</kbd></th><td>Settings</td></tr>
-          <tr><th scope="row"><kbd>Esc</kbd> <kbd>Esc</kbd></th><td>Back to the hosts</td></tr>
+        <p class="lead">The shell gets every key except these, so vim and tmux on the server work as usual.</p>
+
+        <h2 id="any">Shortcuts</h2>
+        <p id="leader">Most actions have two ways: a shortcut, or the leader key <kbd>Ctrl+O</kbd> and then one more key, as in hop.</p>
+        <table class="keys">
+          <thead>
+            <tr><th scope="col">Action</th><th scope="col">Shortcut</th><th scope="col">After Ctrl+O</th></tr>
+          </thead>
+          <tbody>
+            <tr><th class="group" scope="rowgroup" colspan="3">Getting around</th></tr>
+            <tr><th scope="row">Find a host or an action by name</th><td><kbd>Ctrl+Shift+P</kbd></td><td><kbd>p</kbd></td></tr>
+            <tr><th scope="row">Back to the hosts</th><td><kbd>Esc</kbd> <kbd>Esc</kbd></td><td><kbd>o</kbd></td></tr>
+            <tr><th scope="row">Show or hide the sidebar</th><td><kbd>Ctrl+Shift+B</kbd></td><td><kbd>b</kbd></td></tr>
+            <tr><th scope="row">Settings</th><td><kbd>Ctrl+,</kbd></td><td><kbd>,</kbd></td></tr>
+            <tr><th scope="row">Every key</th><td></td><td><kbd>?</kbd></td></tr>
+          </tbody>
+          <tbody>
+            <tr><th class="group" scope="rowgroup" colspan="3">Tabs</th></tr>
+            <tr><th scope="row">New shell on this host</th><td><kbd>Ctrl+Shift+T</kbd></td><td><kbd>n</kbd></td></tr>
+            <tr><th scope="row">Close the tab</th><td><kbd>Ctrl+Shift+W</kbd></td><td><kbd>w</kbd></td></tr>
+            <tr><th scope="row">Next tab</th><td><kbd>Ctrl+Tab</kbd></td><td><kbd>l</kbd></td></tr>
+            <tr><th scope="row">Previous tab</th><td></td><td><kbd>h</kbd></td></tr>
+            <tr><th scope="row">Tab by number</th><td><kbd>Alt+1…9</kbd></td><td><kbd>1…9</kbd></td></tr>
+            <tr><th scope="row">The tab you were on before</th><td></td><td><kbd>Tab</kbd></td></tr>
+          </tbody>
+          <tbody>
+            <tr><th class="group" scope="rowgroup" colspan="3">On this server</th></tr>
+            <tr><th scope="row">Files</th><td><kbd>Ctrl+Shift+E</kbd></td><td><kbd>f</kbd></td></tr>
+            <tr><th scope="row">Docker</th><td><kbd>Ctrl+Shift+D</kbd></td><td><kbd>c</kbd></td></tr>
+            <tr><th scope="row">Tunnels</th><td></td><td><kbd>t</kbd></td></tr>
+            <tr><th scope="row">Find in the terminal</th><td><kbd>Ctrl+Shift+F</kbd></td><td><kbd>/</kbd></td></tr>
+            <tr><th scope="row">Reconnect</th><td><kbd>Ctrl+Shift+R</kbd></td><td><kbd>r</kbd></td></tr>
+            <tr><th scope="row">Disconnect</th><td></td><td><kbd>d</kbd></td></tr>
+          </tbody>
         </table>
-        <h2 id="copy">Copy and paste</h2>
-        <table>
-          <tr><th scope="row"><kbd>Ctrl+C</kbd></th><td>Copies the selection. With nothing selected it is ^C</td></tr>
-          <tr><th scope="row"><kbd>Ctrl+V</kbd></th><td>Pastes</td></tr>
-          <tr><th scope="row"><kbd>Right-click</kbd></th><td>Copies the selection, or pastes</td></tr>
+
+        <h2 id="lists">In lists</h2>
+        <p>The arrow keys move. Turn on <b>Settings › Files › Vim mode</b> to use <kbd>j</kbd> and <kbd>k</kbd> as well.</p>
+        <table class="keys">
+          <tbody>
+            <tr><th scope="row">Open the host</th><td><kbd>Enter</kbd></td></tr>
+            <tr><th scope="row">Filter the hosts</th><td><kbd>/</kbd></td></tr>
+            <tr><th scope="row">Rename a file</th><td><kbd>F2</kbd></td></tr>
+            <tr><th scope="row">Delete a file</th><td><kbd>Del</kbd></td></tr>
+          </tbody>
         </table>
-        <h2 id="leader">After Ctrl+O</h2>
-        <p><kbd>Ctrl+O</kbd> is the leader key, as in hop. Press it, then one of these.</p>
-        <table>
-          <tr><th scope="row"><kbd>o</kbd></th><td>Hosts</td></tr>
-          <tr><th scope="row"><kbd>n</kbd></th><td>New shell on this host</td></tr>
-          <tr><th scope="row"><kbd>f</kbd></th><td>Files</td></tr>
-          <tr><th scope="row"><kbd>c</kbd></th><td>Docker</td></tr>
-          <tr><th scope="row"><kbd>t</kbd></th><td>Tunnels</td></tr>
-          <tr><th scope="row"><kbd>w</kbd></th><td>Close the tab</td></tr>
-          <tr><th scope="row"><kbd>h</kbd> <kbd>l</kbd></th><td>Previous and next tab</td></tr>
-          <tr><th scope="row"><kbd>Tab</kbd></th><td>The tab you were on before</td></tr>
-          <tr><th scope="row"><kbd>r</kbd> <kbd>d</kbd></th><td>Reconnect, disconnect</td></tr>
-          <tr><th scope="row"><kbd>/</kbd></th><td>Find in the terminal</td></tr>
-          <tr><th scope="row"><kbd>?</kbd></th><td>Every key</td></tr>
+
+        <h2 id="copy">Copy, paste, save</h2>
+        <table class="keys">
+          <tbody>
+            <tr><th scope="row">Copy the selection, or ^C with none</th><td><kbd>Ctrl+C</kbd></td></tr>
+            <tr><th scope="row">Paste</th><td><kbd>Ctrl+V</kbd></td></tr>
+            <tr><th scope="row">Copy the selection, or paste</th><td><kbd>Right-click</kbd></td></tr>
+            <tr><th scope="row">Save the open file</th><td><kbd>Ctrl+S</kbd></td></tr>
+          </tbody>
         </table>
 
         <h2 id="rebind">Change the keys</h2>
-        <p>Open <b>Settings, Keyboard</b>, choose an action and press the new keys. They are kept in <code>keybindings.json</code>, which you can also edit by hand:</p>
+        <p>Open <b>Settings › Keyboard</b>, choose an action and press the new keys. They are kept in <code>keybindings.json</code>, which you can also edit by hand:</p>
         <pre tabindex="0">{
   "leader": "ctrl+b",
   "tab.new-shell": "ctrl+shift+y",

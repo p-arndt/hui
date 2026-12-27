@@ -9,7 +9,7 @@
   </head>
   <body>
     {{top}}
-    <main class="wrap">
+    <main class="wrap" id="main">
       <section class="hero">
         <h1>All your servers in one window</h1>
         <p class="lead">hui is an SSH client for Windows, macOS and Linux. Open a shell, edit files on the server and look after your containers, each in a tab.</p>
@@ -17,9 +17,10 @@
           <a class="button" href="./download.html" data-download data-windows="{{windows.url}}" data-macos="{{macos.url}}" data-linux="{{linux.url}}">Download</a>
           <a href="./features.html">See all features</a>
         </div>
+        <p class="note">Free and open source. <span data-needs></span> <a href="./download.html">Other systems and install commands</a></p>
         <picture class="shot">
           <source srcset="./src/shots/shell-light.webp" media="(prefers-color-scheme: light)" />
-          <img src="./src/shots/shell-dark.webp" alt="hui with a shell open on prod-web-1 and the list of servers beside it" width="2400" height="1480" />
+          <img src="./src/shots/shell-dark.webp" alt="hui with a shell open on prod-web-1 and the list of servers beside it" width="2400" height="1480" fetchpriority="high" />
         </picture>
       </section>
 
@@ -45,31 +46,36 @@
         </picture>
       </section>
 
-      <section class="block">
-        <h2>Make it look like yours</h2>
-        <p>Light or dark, 22 backdrops or a photo of your own, and any monospaced font you have installed. Try a backdrop:</p>
+      <section class="feature look">
+        <div>
+          <h2>Make it look like yours</h2>
+          <p>Light or dark, 22 backdrops or a photo of your own, and any monospaced font you have installed.</p>
+          <fieldset class="looks" data-looks hidden>
+            <legend>Try a backdrop: <b data-look-name>Balloons</b></legend>
+          </fieldset>
+        </div>
         <div class="stage" data-look>
           <picture>
-            <source srcset="./src/looks/aurora-light.webp" media="(prefers-color-scheme: light)" />
-            <img src="./src/looks/aurora-dark.webp" alt="hui with the backdrop aurora" width="1440" height="888" loading="lazy" />
+            <source srcset="./src/looks/balloons-light.webp" media="(prefers-color-scheme: light)" />
+            <img src="./src/looks/balloons-dark.webp" alt="hui with the backdrop balloons" width="1440" height="888" loading="lazy" />
           </picture>
         </div>
-        <div class="looks" role="group" aria-label="Backdrops" data-looks></div>
       </section>
 
-      <section class="block">
-        <h2>Already using hop?</h2>
-        <p>hui is <a href="https://github.com/p-arndt/hop">hop</a> with a ui. Both share one host list, the same SSH engine and the same keys, so your servers are there the first time you open it. Use hop in the terminal and hui on the desktop.</p>
-      </section>
-
-      <section class="block">
-        <h2>Get hui</h2>
-        <p>Free and open source, for Windows, macOS and Linux.</p>
-        <div class="actions">
-          <a class="button" href="./download.html">Download</a>
-          <a href="./guide.html">Read the guide</a>
-        </div>
-      </section>
+      <div class="ending">
+        <section>
+          <h2>Get hui</h2>
+          <p>Free and open source, for Windows, macOS and Linux. Once installed, it keeps itself up to date.</p>
+          <div class="actions">
+            <a class="button" href="./download.html" data-download data-windows="{{windows.url}}" data-macos="{{macos.url}}" data-linux="{{linux.url}}">Download</a>
+            <a href="./guide.html">Read the guide</a>
+          </div>
+        </section>
+        <section>
+          <h2>Already using hop?</h2>
+          <p>hui is <a href="https://github.com/p-arndt/hop">hop</a> with a ui. Both share one host list, the same SSH engine and the same keys, so your servers are there the first time you open it. Use hop in the terminal and hui on the desktop.</p>
+        </section>
+      </div>
     </main>
     {{foot}}
   </body>

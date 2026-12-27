@@ -1,8 +1,17 @@
 <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f6f8fb" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0a0e14" media="(prefers-color-scheme: dark)" />
     <meta property="og:type" content="website" />
     <meta property="og:image" content="https://p-arndt.github.io/hui/og.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/png" href="./icon.png" />
+    <script>
+      // The visitor's system, known before anything is drawn. Phones have none.
+      const ua = navigator.userAgent;
+      const phone = /Android|iPhone|iPad/.test(ua) || (/Mac/.test(ua) && navigator.maxTouchPoints > 1);
+      const os = phone ? "" : /Windows/.test(ua) ? "windows" : /Mac/.test(ua) ? "macos" : /Linux/.test(ua) ? "linux" : "";
+      document.documentElement.dataset.os = os;
+    </script>
     <link rel="stylesheet" href="./src/site.css" />
     <script type="module" src="./src/main.js"></script>
