@@ -106,8 +106,7 @@
     align-items: center;
     justify-content: center;
     gap: 12px;
-    background: var(--panel);
-    box-shadow: var(--panel-edge);
+    background: var(--color-hover);
     color: var(--color-ink);
     font-size: 16px;
     font-weight: 600;

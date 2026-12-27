@@ -16,6 +16,7 @@
     demo.save();
   }
   // Also when the tour saves: the note follows the file, not the button.
+  // svelte-ignore non_reactive_update
   let was = false;
   $effect(() => {
     const dirty = demo.dirty;

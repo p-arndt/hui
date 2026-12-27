@@ -1,16 +1,18 @@
-// The state of the demo window, and the tour that plays in it until someone takes over.
+// The state of the window: the site's own pages and the invented servers, each in a tab.
 import { FILES, HOSTS, answer, webTag, type Host, type Line } from "./server";
 
 export type Kind = "shell" | "files" | "docker";
+export const PAGES = ["hui", "download", "backdrops", "keys"] as const;
+export type Page = (typeof PAGES)[number];
 export interface Tab {
   id: number;
+  /** A page of the site has no server behind it. */
   host: Host;
   kind: Kind;
+  page?: Page;
   lines: Line[];
   input: string;
 }
-class Stopped extends Error {}
-
 const WELCOME: Line[] = [
   { text: "Welcome to Ubuntu 24.04.2 LTS (GNU/Linux 6.8.0-45-generic x86_64)" },
   { text: "" },
@@ -32,8 +34,6 @@ export class Demo {
   sidebar = $state(true);
   leader = $state(false);
   palette = $state(false);
-  /** The tour is playing; the first touch ends it. */
-  touring = $state(false);
 
   saved = $state<Record<string, string>>({ ...FILES });
   draft = $state<Record<string, string>>({ ...FILES });
@@ -44,33 +44,27 @@ export class Demo {
 
   #ids = 0;
   #last = 0;
-  #tour = 0;
 
   tab = $derived(this.tabs.find((t) => t.id === this.active));
   dirty = $derived(!!this.file && this.draft[this.file] !== this.saved[this.file]);
 
   constructor() {
-    this.reset();
+    for (const page of ["hui", "download", "backdrops"] as const) this.show(page);
+    this.show("hui");
   }
 
-  reset(): void {
-    this.tabs = [];
-    this.saved = { ...FILES };
-    this.draft = { ...FILES };
-    this.file = null;
-    this.web = { tag: "1.8.2", up: "Up 2 hours" };
-    this.logs = LOGS.slice(0, 5);
-    this.updating = false;
-    this.leader = this.palette = false;
-    this.sidebar = true;
-    const tab = this.open("prod-web-1", "shell");
-    this.#run(tab, "uptime");
+  /** Opens a page of the site, or goes to its tab. */
+  show(page: Page): void {
+    const there = this.tabs.find((t) => t.page === page);
+    if (there) return this.activate(there.id);
+    this.tabs.push({ id: ++this.#ids, host: HOSTS[0], kind: "shell", page, lines: [], input: "" });
+    this.activate(this.#ids);
   }
 
-  isOpen = (name: string) => this.tabs.some((t) => t.host.name === name);
+  isOpen = (name: string) => this.tabs.some((t) => !t.page && t.host.name === name);
 
   open(name: string, kind: Kind, fresh = false): Tab {
-    const there = !fresh && this.tabs.find((t) => t.host.name === name && t.kind === kind);
+    const there = !fresh && this.tabs.find((t) => !t.page && t.host.name === name && t.kind === kind);
     if (there) {
       this.activate(there.id);
       return there;
@@ -82,7 +76,7 @@ export class Demo {
   }
   /** Another tab on the host in front, as the leader's keys open them. */
   here(kind: Kind, fresh = false): void {
-    this.open(this.tab?.host.name ?? "prod-web-1", kind, fresh);
+    this.open(this.tab && !this.tab.page ? this.tab.host.name : "prod-web-1", kind, fresh);
   }
   activate(id: number): void {
     if (id !== this.active) this.#last = this.active;
@@ -134,62 +128,6 @@ export class Demo {
     this.logs = [...this.logs.slice(-40), line];
   }
 
-  stop(): void {
-    this.#tour++;
-    this.touring = false;
-  }
-
-  async tour(): Promise<void> {
-    const turn = ++this.#tour;
-    this.touring = true;
-    const wait = async (ms: number) => {
-      await pause(ms);
-      if (turn !== this.#tour) throw new Stopped();
-    };
-    const type = async (tab: Tab, text: string) => {
-      for (const letter of text) {
-        tab.input += letter;
-        await wait(45 + Math.random() * 55);
-      }
-      await wait(260);
-      this.enter(tab);
-    };
-    try {
-      for (;;) {
-        const shell = this.open("prod-web-1", "shell");
-        await wait(1200);
-        await type(shell, "docker compose ps");
-        await wait(2200);
-
-        this.here("files");
-        await wait(1100);
-        const name = "docker-compose.yml";
-        this.file = name;
-        await wait(1300);
-        // web 1.8.2 becomes 1.8.3, one key at a time.
-        const edit = (tag: string) => (this.draft[name] = this.saved[name].replace(/(example\/web:)\S+/, `$1${tag}`));
-        edit("1.8.");
-        await wait(420);
-        edit("1.8.3");
-        await wait(1200);
-        this.save();
-        await wait(1500);
-
-        this.here("docker");
-        await wait(1500);
-        await this.update();
-        await wait(2600);
-
-        this.activate(shell.id);
-        await wait(700);
-        await type(shell, "docker compose ps");
-        await wait(4500);
-        this.reset();
-      }
-    } catch (e) {
-      if (!(e instanceof Stopped)) throw e;
-    }
-  }
 }
 
 export const prompt = (h: Host) => `${h.user}@${h.name}`;

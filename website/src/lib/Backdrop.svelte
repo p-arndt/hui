@@ -1,35 +1,17 @@
 <script lang="ts">
-  // The scene behind the page: sharp behind the hero and the picker, elsewhere only its light.
-  import { AMBIENT, paintAmbient } from "$lib/components/art/ambient";
+  // The scene behind the window. It moves only while the page in front lets it through.
   import ArtCanvas from "./ArtCanvas.svelte";
   import { live } from "./life";
   import { calm, scene } from "./scene.svelte";
 
+  let { clear }: { clear: boolean } = $props();
   let layer = $state<HTMLElement>();
-  let clear = $state(true);
   let size = $state(0);
-
-  const light = (image: HTMLImageElement | null, dark: boolean) => (canvas: HTMLCanvasElement) => {
-    if (image) paintAmbient(canvas, image, dark ? 1.5 : 1.4);
-  };
 
   /** Only while it can be seen, and only where motion is welcome. */
   const life = (on: boolean, _size: number) => (canvas: HTMLCanvasElement) => {
     if (on && scene.image && !calm()) return live(canvas, scene.art, scene.dark);
   };
-
-  $effect(() => {
-    const shown = new Set<Element>();
-    const watch = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) shown[e.isIntersecting ? "add" : "delete"](e.target);
-        clear = shown.size > 0;
-      },
-      { rootMargin: "-35% 0px -35% 0px" },
-    );
-    for (const el of document.querySelectorAll("[data-clear]")) watch.observe(el);
-    return () => watch.disconnect();
-  });
 
   // The art leans a little after the pointer.
   $effect(() => {
@@ -58,12 +40,9 @@
 <svelte:window bind:innerWidth={size} />
 
 <div class="backdrop" aria-hidden="true">
-  <canvas class="light" width={AMBIENT.width} height={AMBIENT.height} {@attach light(scene.image, scene.dark)}></canvas>
-  <div class={["sharp", { clear }]}>
     <div class="layer" bind:this={layer}><ArtCanvas image={scene.image} /></div>
     <canvas class="life" {@attach life(clear, size)}></canvas>
     <div class="foot"></div>
-  </div>
 </div>
 
 <style>
@@ -74,23 +53,8 @@
     overflow: hidden;
     background: var(--color-paper);
   }
-  .backdrop > *,
-  .sharp > * {
+  .backdrop > * {
     position: absolute;
-  }
-  .light {
-    width: 100%;
-    height: 100%;
-    opacity: 0.42;
-    transform: scaleX(-1);
-  }
-  .sharp {
-    inset: 0;
-    opacity: 0;
-    transition: opacity 700ms ease;
-  }
-  .clear {
-    opacity: 1;
   }
   .layer {
     inset: -20px;
@@ -107,7 +71,7 @@
   .foot {
     inset: 0;
     background:
-      linear-gradient(to right, color-mix(in oklab, var(--color-paper) 82%, transparent), transparent 70%),
-      linear-gradient(to top, var(--color-paper), transparent 60%);
+      linear-gradient(to right, color-mix(in oklab, var(--color-paper) 74%, transparent), transparent 60%),
+      linear-gradient(to top, color-mix(in oklab, var(--color-paper) 85%, transparent), transparent 55%);
   }
 </style>

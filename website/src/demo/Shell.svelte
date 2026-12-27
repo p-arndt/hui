@@ -37,7 +37,7 @@
   {#each tab.lines as line, i (i)}
     <div>{#if line.prompt}{@render who(line.prompt)}{/if}{line.text}&#8203;</div>
   {/each}
-  <div class="live">{@render who(prompt(tab.host))}{tab.input}<i class={{ focused: focused || demo.touring }}></i></div>
+  <div class="live">{@render who(prompt(tab.host))}{tab.input}<i class={{ focused }}></i></div>
   <input
     bind:this={field}
     bind:value={tab.input}
