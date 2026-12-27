@@ -1,6 +1,6 @@
 <script lang="ts">
   import { ARTS, nameOf, scene } from "../lib/scene.svelte";
-  import { PAGES, TITLES, type Demo } from "./demo.svelte";
+  import type { Demo } from "./demo.svelte";
   import { HOSTS } from "./server";
 
   let { demo, onclose }: { demo: Demo; onclose: () => void } = $props();
@@ -8,7 +8,6 @@
   let at = $state(0);
 
   const ALL = [
-    ...PAGES.map((p) => ({ label: TITLES[p], note: "This site", run: () => demo.show(p) })),
     ...HOSTS.map((h) => ({ label: h.name, note: "Host", run: () => void demo.open(h.name, "shell") })),
     { label: "New shell", note: "Ctrl+Shift+T", run: () => demo.here("shell", true) },
     { label: "Files here", note: "Ctrl+Shift+E", run: () => demo.here("files") },

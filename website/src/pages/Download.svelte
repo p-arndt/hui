@@ -31,15 +31,13 @@
     </section>
   {/each}
 
-  <h2 class="first">The first start</h2>
-  <p>If you use hop, your hosts are already in the list. If not, import <code>~/.ssh/config</code> or add one. <kbd>Enter</kbd> opens a shell, <kbd>Ctrl+Shift+E</kbd> the files of the folder you are in. Click a file, change it, <kbd>Ctrl+S</kbd>. <kbd>Esc</kbd> <kbd>Esc</kbd> takes you back to the hosts.</p>
-  <p class="more"><a href="{REPO}#readme">Full guide</a><a href={RELEASES}>All files and checksums</a><a href="{REPO}#build-from-source">Build from source</a></p>
+  <p class="more"><a href="#guide">What to do first</a><a href={RELEASES}>All files and checksums</a><a href="{REPO}#build-from-source">Build from source</a></p>
 </div>
 
 <style>
   .download {
     max-width: 1000px;
-    padding: 26px clamp(18px, 4cqw, 56px) 56px;
+    padding: 14px clamp(18px, 4cqw, 38px) 36px;
   }
   h1 {
     font-size: 30px;
@@ -84,16 +82,6 @@
     display: grid;
     align-content: start;
     gap: 10px;
-  }
-  .first {
-    margin-top: 44px;
-    padding-top: 24px;
-    border-top: 1px solid var(--color-rule);
-  }
-  .first + p {
-    max-width: 68ch;
-    margin-top: 6px;
-    line-height: 1.75;
   }
   .more {
     display: flex;

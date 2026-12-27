@@ -1,16 +1,11 @@
-// The state of the window: the site's own pages and the invented servers, each in a tab.
+// The state of the hui window: invented servers, each shell, file list and Docker view in a tab.
 import { FILES, HOSTS, answer, webTag, type Host, type Line } from "./server";
 
 export type Kind = "shell" | "files" | "docker";
-export const PAGES = ["hui", "download", "backdrops", "keys"] as const;
-export type Page = (typeof PAGES)[number];
-export const TITLES: Record<Page, string> = { hui: "Start", download: "Download", backdrops: "Backdrops", keys: "Keys" };
 export interface Tab {
   id: number;
-  /** A page of the site has no server behind it. */
   host: Host;
   kind: Kind;
-  page?: Page;
   lines: Line[];
   input: string;
 }
@@ -50,22 +45,26 @@ export class Demo {
   dirty = $derived(!!this.file && this.draft[this.file] !== this.saved[this.file]);
 
   constructor() {
-    for (const page of PAGES) this.show(page);
-    this.show("hui");
+    this.#run(this.open("prod-web-1", "shell"), "uptime");
   }
 
-  /** Goes to a page's tab. They are all open from the start and stay open. */
-  show(page: Page): void {
-    const there = this.tabs.find((t) => t.page === page);
-    if (there) return this.activate(there.id);
-    this.tabs.push({ id: ++this.#ids, host: HOSTS[0], kind: "shell", page, lines: [], input: "" });
-    this.activate(this.#ids);
+  /** Types a first command by itself, unless somebody is quicker. */
+  async greet(): Promise<void> {
+    const tab = this.tabs[0];
+    let typed = "";
+    for (const letter of "docker compose ps") {
+      if (tab?.input !== typed || this.tab !== tab) return;
+      tab.input = typed += letter;
+      await pause(55 + Math.random() * 50);
+    }
+    await pause(300);
+    if (tab.input === typed) this.enter(tab);
   }
 
-  isOpen = (name: string) => this.tabs.some((t) => !t.page && t.host.name === name);
+  isOpen = (name: string) => this.tabs.some((t) => t.host.name === name);
 
   open(name: string, kind: Kind, fresh = false): Tab {
-    const there = !fresh && this.tabs.find((t) => !t.page && t.host.name === name && t.kind === kind);
+    const there = !fresh && this.tabs.find((t) => t.host.name === name && t.kind === kind);
     if (there) {
       this.activate(there.id);
       return there;
@@ -77,7 +76,7 @@ export class Demo {
   }
   /** Another tab on the host in front, as the leader's keys open them. */
   here(kind: Kind, fresh = false): void {
-    this.open(this.tab && !this.tab.page ? this.tab.host.name : "prod-web-1", kind, fresh);
+    this.open(this.tab?.host.name ?? "prod-web-1", kind, fresh);
   }
   activate(id: number): void {
     if (id !== this.active) this.#last = this.active;
@@ -91,7 +90,7 @@ export class Demo {
     if (this.tabs.length) this.activate(this.tabs[(at + by + this.tabs.length) % this.tabs.length].id);
   }
   close(id: number): void {
-    const at = this.tabs.findIndex((t) => t.id === id && !t.page);
+    const at = this.tabs.findIndex((t) => t.id === id);
     if (at < 0) return;
     this.tabs.splice(at, 1);
     if (this.active === id) this.active = this.tabs[Math.max(0, at - 1)]?.id ?? 0;

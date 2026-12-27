@@ -1,12 +1,9 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import type { Demo } from "../demo/demo.svelte";
+  import { desktop } from "../lib/desktop.svelte";
   import { hop } from "../lib/Rabbit.svelte";
   import { PLATFORMS, detectOs, fileOf, sizeOf, type Os } from "../lib/release";
-  import { ARTS } from "../lib/scene.svelte";
   import rabbit from "../rabbit.webp";
-
-  let { demo, open }: { demo: Demo; open: (run: () => void) => void } = $props();
 
   let os = $state<Os | null>(null);
   let turn = $state(0);
@@ -15,20 +12,6 @@
     turn = 1;
   });
   const here = $derived(PLATFORMS.find((p) => p.os === os));
-
-  const TRY: { does: string; where: string; run: () => void }[] = [
-    { does: "Open a shell", where: "prod-web-1", run: () => demo.open("prod-web-1", "shell") },
-    {
-      does: "Edit a file",
-      where: "docker-compose.yml",
-      run: () => {
-        demo.open("prod-web-1", "files");
-        demo.file = "docker-compose.yml";
-      },
-    },
-    { does: "See what Docker is up to", where: "3 containers", run: () => demo.open("prod-web-1", "docker") },
-    { does: "Change the backdrop", where: `${ARTS.length} of them`, run: () => demo.show("backdrops") },
-  ];
 </script>
 
 <div class="home">
@@ -46,36 +29,30 @@
   <p class="get">
     {#if here}
       <a class="go" href={fileOf(here.os)} onclick={hop}>Download for {here.name}</a>
-      <button type="button" onclick={() => open(() => demo.show("download"))}>{[sizeOf(here.os), "other systems"].filter(Boolean).join(", ")}</button>
+      <button type="button" onclick={() => desktop.show("download")}>{[sizeOf(here.os), "other systems"].filter(Boolean).join(", ")}</button>
     {:else}
       <a class="go" href="#download">Download</a><span>Windows, macOS, Linux</span>
     {/if}
   </p>
 
-  <ul>
-    {#each TRY as t (t.does)}
-      <li><button type="button" onclick={() => open(t.run)}>{t.does}<code>{t.where}</code></button></li>
-    {/each}
-  </ul>
-
-  <div class="rest">
-    <p>You are looking at it, more or less. This page is a small copy of hui with invented servers, so open one and type.</p>
-    <p>The real one also reconnects after sleep or a lost network, keeps named tunnels, goes through jump hosts, and asks for 2FA codes without storing them. A changed host key is always an error.</p>
-    <p>hui is new. It is built and used on Windows every day; macOS and Linux get less testing. If something is off, <a href="https://github.com/p-arndt/hui/issues">open an issue</a>. The source is <a href="https://github.com/p-arndt/hui">on GitHub</a>, MIT licensed.</p>
-  </div>
+  <p class="try">hui is open right here. The servers in it are made up, so click around and type something. <button type="button" onclick={() => desktop.show("features")}>Everything it can do</button> is in the bar below.</p>
 </div>
 
 <style>
   .home {
-    max-width: 640px;
-    padding: clamp(12px, 3.5vh, 44px) clamp(18px, 4cqw, 56px) 48px;
+    container-type: inline-size;
+    width: calc(34% - 26px);
+    height: 100%;
+    overflow: auto;
+    scrollbar-width: none;
+    padding: clamp(20px, 5vh, 56px) 28px 0 clamp(22px, 2.6vw, 44px);
   }
   .word {
     position: relative;
     display: flex;
     margin-left: -0.05em;
     padding: 0;
-    font-size: min(clamp(150px, 30vh, 280px), 40cqw);
+    font-size: min(clamp(120px, 24vh, 230px), 43cqw);
     font-weight: 750;
     letter-spacing: -0.035em;
     line-height: 0.95;
@@ -175,7 +152,7 @@
 
   h1 {
     margin-top: 18px;
-    font-size: clamp(26px, 3cqw + 12px, 38px);
+    font-size: clamp(24px, 8cqw, 36px);
     font-weight: 600;
     letter-spacing: -0.025em;
     line-height: 1.15;
@@ -193,44 +170,27 @@
     color: var(--color-ink-2);
   }
   .get button {
-    padding: 8px 0;
+    padding-block: 8px;
+  }
+  .get button,
+  .try button {
+    padding-inline: 0;
     text-decoration: underline;
     text-decoration-color: color-mix(in oklab, currentColor 35%, transparent);
     text-underline-offset: 4px;
   }
-  ul {
-    margin: 34px 0 0;
-    padding: 0;
-    border-top: 1px solid color-mix(in oklab, var(--color-ink) 16%, transparent);
-    list-style: none;
+  .try {
+    margin-top: 30px;
+    color: var(--color-ink-2);
   }
-  li {
-    border-bottom: 1px solid color-mix(in oklab, var(--color-ink) 16%, transparent);
-  }
-  li button {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 16px;
-    width: 100%;
-    padding: 11px 0;
-    font-weight: 500;
-    text-align: left;
-    transition: padding 220ms var(--ease);
-  }
-  li button:hover {
-    padding-left: 10px;
-  }
-  li code {
-    white-space: nowrap;
-    color: var(--color-accent-text);
-    font-size: 14px;
-    font-weight: 400;
-  }
-  .rest {
-    margin-top: 32px;
-  }
-  .rest p + p {
-    margin-top: 12px;
+  @media (max-width: 1000px) {
+    .home {
+      width: auto;
+      height: auto;
+      padding: 26px 20px 24px;
+    }
+    .try {
+      margin-top: 22px;
+    }
   }
 </style>

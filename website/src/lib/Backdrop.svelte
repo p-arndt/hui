@@ -1,16 +1,15 @@
 <script lang="ts">
-  // The scene behind the window. It moves only while the page in front lets it through.
+  // The scene as the computer's wallpaper.
   import ArtCanvas from "./ArtCanvas.svelte";
   import { live } from "./life";
   import { calm, scene } from "./scene.svelte";
 
-  let { clear }: { clear: boolean } = $props();
   let layer = $state<HTMLElement>();
   let size = $state(0);
 
-  /** Only while it can be seen, and only where motion is welcome. */
-  const life = (on: boolean, _size: number) => (canvas: HTMLCanvasElement) => {
-    if (on && scene.image && !calm()) return live(canvas, scene.art, scene.dark);
+  /** Only where motion is welcome. */
+  const life = (_size: number) => (canvas: HTMLCanvasElement) => {
+    if (scene.image && !calm()) return live(canvas, scene.art, scene.dark);
   };
 
   // The art leans a little after the pointer.
@@ -41,15 +40,14 @@
 
 <div class="backdrop" aria-hidden="true">
     <div class="layer" bind:this={layer}><ArtCanvas image={scene.image} /></div>
-    <canvas class="life" {@attach life(clear, size)}></canvas>
+    <canvas class="life" {@attach life(size)}></canvas>
     <div class="foot"></div>
 </div>
 
 <style>
   .backdrop {
-    position: fixed;
+    position: absolute;
     inset: 0;
-    z-index: -1;
     overflow: hidden;
     background: var(--color-paper);
   }

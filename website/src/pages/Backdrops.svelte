@@ -15,7 +15,7 @@
 <style>
   .backdrops {
     max-width: 1180px;
-    padding: 26px clamp(18px, 4cqw, 56px) 56px;
+    padding: 14px clamp(18px, 4cqw, 38px) 36px;
   }
   h1 {
     font-size: 30px;

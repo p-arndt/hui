@@ -40,7 +40,7 @@
   <h1>Keys</h1>
   <p>
     The shell gets every key except these, so vim and tmux on the server keep working. They are hop's keys, and you can rebind them.
-    Most work on this page too: <button type="button" onclick={() => open(() => (demo.leader = true))}>press Ctrl+O</button>.
+    Most work in the hui on this screen too: <button type="button" onclick={() => open(() => (demo.leader = true))}>press Ctrl+O</button>.
   </p>
   <div class="columns">
     <section><h2>After <kbd>Ctrl+O</kbd></h2>{@render rows(LEADER)}</section>
@@ -51,7 +51,7 @@
 <style>
   .keys {
     max-width: 960px;
-    padding: 26px clamp(18px, 4cqw, 56px) 56px;
+    padding: 14px clamp(18px, 4cqw, 38px) 36px;
   }
   h1 {
     font-size: 30px;

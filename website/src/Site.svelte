@@ -1,591 +1,454 @@
 <script lang="ts">
-  // The site is hui: its pages are in the host list, next to a few invented servers to try it on.
-  import { onMount, tick, type Component } from "svelte";
-  import House from "@lucide/svelte/icons/house";
+  // A computer on a desk with hui open on it. The rest of the site are programs in its taskbar.
+  import { onMount, type Component } from "svelte";
+  import DownloadIcon from "@lucide/svelte/icons/download";
+  import BookOpen from "@lucide/svelte/icons/book-open";
+  import Info from "@lucide/svelte/icons/info";
+  import ListChecks from "@lucide/svelte/icons/list-checks";
   import ImageIcon from "@lucide/svelte/icons/image";
   import Keyboard from "@lucide/svelte/icons/keyboard";
-  import DownloadIcon from "@lucide/svelte/icons/download";
-  import Box from "@lucide/svelte/icons/container";
-  import FolderTree from "@lucide/svelte/icons/folder-tree";
   import Moon from "@lucide/svelte/icons/moon";
-  import PanelLeft from "@lucide/svelte/icons/panel-left";
-  import Plus from "@lucide/svelte/icons/plus";
-  import Search from "@lucide/svelte/icons/search";
-  import Terminal from "@lucide/svelte/icons/square-terminal";
   import Sun from "@lucide/svelte/icons/sun";
   import X from "@lucide/svelte/icons/x";
-  import { Demo, PAGES, TITLES, type Page } from "./demo/demo.svelte";
-  import Docker from "./demo/Docker.svelte";
-  import Files from "./demo/Files.svelte";
-  import Palette from "./demo/Palette.svelte";
-  import Shell from "./demo/Shell.svelte";
-  import { HOSTS } from "./demo/server";
+  import { AMBIENT, paintAmbient } from "$lib/components/art/ambient";
+  import { Demo } from "./demo/demo.svelte";
+  import Window from "./demo/Window.svelte";
   import Backdrop from "./lib/Backdrop.svelte";
+  import { PROGRAMS, TITLES, desktop, drag, type Program } from "./lib/desktop.svelte";
   import Rabbit from "./lib/Rabbit.svelte";
-  import { REPO, version } from "./lib/release";
-  import { ARTS, scene } from "./lib/scene.svelte";
+  import { scene } from "./lib/scene.svelte";
   import Backdrops from "./pages/Backdrops.svelte";
   import Download from "./pages/Download.svelte";
   import Home from "./pages/Home.svelte";
   import Keys from "./pages/Keys.svelte";
-  import rabbit from "./rabbit.webp";
+  import About from "./pages/About.svelte";
+  import Features from "./pages/Features.svelte";
+  import Guide from "./pages/Guide.svelte";
 
   const demo = new Demo();
-  const tab = $derived(demo.tab);
-  const ICONS = { shell: Terminal, files: FolderTree, docker: Box };
-  // Some pages need nothing from the window, so their props differ.
-  const VIEWS: Record<Page, Component<any>> = { hui: Home, download: Download, backdrops: Backdrops, keys: Keys };
-  const PAGE_ICONS = { hui: House, download: DownloadIcon, backdrops: ImageIcon, keys: Keyboard };
-  const NOTES: Record<Page, string> = { hui: "", download: version ?? "", backdrops: String(ARTS.length), keys: "" };
-  const MODES = { shell: "Terminal", files: "Files", docker: "Docker" };
+  type Other = Exclude<Program, "hui">;
+  const OTHERS = PROGRAMS.filter((p): p is Other => p !== "hui");
+  // Some need nothing from the outside, so their props differ.
+  const VIEWS: Record<Other, Component<any>> = { features: Features, download: Download, guide: Guide, keys: Keys, backdrops: Backdrops, about: About };
+  const ICONS: Record<Other, typeof Sun> = { features: ListChecks, download: DownloadIcon, guide: BookOpen, keys: Keyboard, backdrops: ImageIcon, about: Info };
 
-  let list = $state<HTMLElement>();
-  let view = $state<HTMLElement>();
+  let clock = $state("");
+  let small = $state(false);
+  /** The address has been read, so it may be written. */
+  let ready = $state(false);
 
-  const LEADER: { key: string; label: string; run: () => void }[] = [
-    { key: "o", label: "Host list", run: () => toList() },
-    { key: "n", label: "New shell", run: () => demo.here("shell", true) },
-    { key: "f", label: "Files here", run: () => demo.here("files") },
-    { key: "c", label: "Docker", run: () => demo.here("docker") },
-    { key: "w", label: "Close tab", run: () => tab && demo.close(tab.id) },
-    { key: "l", label: "Next tab", run: () => demo.step(1) },
-    { key: "h", label: "Previous tab", run: () => demo.step(-1) },
-    { key: "Tab", label: "Last tab", run: () => demo.back() },
-    { key: "b", label: "Sidebar", run: () => (demo.sidebar = !demo.sidebar) },
-    { key: "p", label: "Palette", run: () => (demo.palette = true) },
-    { key: "?", label: "Every key", run: () => demo.show("keys") },
-  ];
-
-  /** The keyboard follows the tab, as in the app. */
-  async function toTab(): Promise<void> {
-    await tick();
-    (view?.querySelector<HTMLElement>("[data-focus]") ?? view)?.focus({ preventScroll: true });
-  }
-  function toList(): void {
-    demo.sidebar = true;
-    void tick().then(() => list?.querySelector<HTMLElement>(".here, button")?.focus());
-  }
-  function act(run: () => void): void {
-    demo.leader = false;
-    run();
-    if (!demo.palette) void toTab();
-  }
-
-  let lastEsc = 0;
-  function onkeydown(e: KeyboardEvent): void {
-    if (demo.leader) {
-      if (["Control", "Shift", "Alt", "Meta"].includes(e.key)) return;
-      e.preventDefault();
-      e.stopPropagation();
-      const chosen = LEADER.find((l) => l.key === e.key);
-      const nth = demo.tabs[Number(e.key) - 1];
-      if (chosen) act(chosen.run);
-      else if (nth) act(() => demo.activate(nth.id));
-      else demo.leader = false;
-    } else if (e.ctrlKey && !e.shiftKey && e.key.toLowerCase() === "o") {
-      e.preventDefault();
-      demo.leader = true;
-    } else if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "p") {
-      e.preventDefault();
-      demo.palette = true;
-    } else if (e.key === "Escape" && !demo.palette) {
-      if (e.timeStamp - lastEsc < 500) toList();
-      lastEsc = e.timeStamp;
-    }
-  }
-  function onlistkey(e: KeyboardEvent): void {
-    const by = { ArrowDown: 1, j: 1, ArrowUp: -1, k: -1 }[e.key];
-    if (!by || !list || e.ctrlKey) return;
-    e.preventDefault();
-    const rows = [...list.querySelectorAll<HTMLElement>("button")];
-    rows[(rows.indexOf(document.activeElement as HTMLElement) + by + rows.length) % rows.length].focus();
-  }
-
-  // Each page has an address, so a link can go straight to the download.
+  // Each program has an address, so a link can go straight to the download.
   function follow(): void {
-    const page = PAGES.find((p) => p === location.hash.slice(1));
-    if (page) demo.show(page);
+    const p = PROGRAMS.find((x) => x === location.hash.slice(1));
+    if (p) desktop.show(p);
   }
   onMount(() => {
     scene.start();
     follow();
+    ready = true;
+    const tick = () => (clock = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
+    tick();
+    const t = setInterval(tick, 5000);
+    const narrow = matchMedia("(max-width: 1000px)");
+    const fit = () => (small = narrow.matches);
+    fit();
+    narrow.addEventListener("change", fit);
+    return () => {
+      clearInterval(t);
+      narrow.removeEventListener("change", fit);
+    };
   });
   $effect(() => {
-    const page = tab?.page;
-    if (page && location.hash.slice(1) !== page && (page !== "hui" || location.hash)) history.replaceState(null, "", `#${page}`);
+    if (!ready) return;
+    const at = desktop.front && desktop.front !== "hui" ? `#${desktop.front}` : "";
+    if (location.hash !== at) history.replaceState(null, "", at || location.pathname + location.search);
   });
+
+  function launch(p: Program): void {
+    // On a phone hui is part of the desktop: its button puts the others away and goes there.
+    if (small && p === "hui") {
+      desktop.open = ["hui"];
+      document.querySelector("[data-window=hui]")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    } else if (small) desktop.open = desktop.front === p ? ["hui"] : ["hui", p];
+    else desktop.toggle(p);
+  }
+  const place = (p: Program) => {
+    const at = desktop.moved[p] ?? { x: 0, y: 0 };
+    return `z-index: ${desktop.open.indexOf(p) + 1}; translate: ${at.x}px ${at.y}px`;
+  };
+  function onkeydown(e: KeyboardEvent): void {
+    if (e.key === "Escape" && desktop.front && desktop.front !== "hui") desktop.close(desktop.front);
+  }
+  const glow = (image: HTMLImageElement | null, dark: boolean) => (canvas: HTMLCanvasElement) => {
+    if (image) paintAmbient(canvas, image, dark ? 1.5 : 1.4);
+  };
 </script>
 
-<svelte:window onkeydowncapture={onkeydown} onhashchange={follow} />
+<svelte:window onhashchange={follow} {onkeydown} />
 
-<Backdrop clear={!tab || tab.page === "hui" || tab.page === "backdrops"} />
+<div class="room">
+  <!-- The screen lights the wall and the desk. -->
+  <canvas class="glow" width={AMBIENT.width} height={AMBIENT.height} aria-hidden="true" {@attach glow(scene.image, scene.dark)}></canvas>
+  <div class="desk" aria-hidden="true"></div>
+  <div class="stand" aria-hidden="true"></div>
 
-<div class="app">
-  <header>
-    <button type="button" class="icon side" aria-label="Toggle the sidebar" onclick={() => (demo.sidebar = !demo.sidebar)}><PanelLeft size={16} /></button>
-    <button type="button" class="name" onclick={() => act(() => demo.show("hui"))}><img src={rabbit} alt="" width="30" height="20" />hui</button>
-    {#if tab}
-      <span class="where">{#if tab.page}{tab.page === "hui" ? "" : TITLES[tab.page]}{:else}<i class="dot on"></i><b>{tab.host.name}</b>{tab.kind}{/if}</span>
-    {/if}
-    <button type="button" class="search" onclick={() => (demo.palette = true)}>
-      <Search size={14} /><span>Search hosts and actions…</span><kbd>Ctrl+Shift+P</kbd>
-    </button>
-    <button type="button" class="icon" aria-label={scene.dark ? "Switch to day" : "Switch to night"} onclick={(e) => scene.toggleDark(e)}>
-      {#if scene.dark}<Sun size={16} />{:else}<Moon size={16} />{/if}
-    </button>
-  </header>
-
-  <div class={["body", { folded: !demo.sidebar }]}>
-    <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-    <aside aria-label="Menu" bind:this={list} onkeydown={onlistkey}>
-      <div>
-        {#each PAGES as page (page)}
-          {const Icon = $derived(PAGE_ICONS[page])}
-          <button type="button" class={["entry", { here: tab?.page === page }]} onclick={() => act(() => demo.show(page))}>
-            <Icon size={18} />{TITLES[page]}<small>{NOTES[page]}</small>
-          </button>
-        {/each}
-        <p>Try hui on a made-up server</p>
-        {#each HOSTS as host (host.name)}
-          <button type="button" class={["host", { here: !tab?.page && tab?.host.name === host.name }]} onclick={() => act(() => demo.open(host.name, "shell"))}>
-            <i class={["dot", { on: demo.isOpen(host.name) }]}></i>{host.name}<small>{host.address}</small>
-          </button>
-        {/each}
-      </div>
-    </aside>
-
-    <main class={{ clear: !tab || tab.page === "hui", half: tab?.page === "backdrops" }}>
-      <nav aria-label="Tabs" class={{ pages: demo.tabs.length === PAGES.length }}>
-        {#each demo.tabs as t (t.id)}
-          {const Icon = $derived(ICONS[t.kind])}
-          {const title = $derived(t.page ? TITLES[t.page] : t.host.name)}
-          <span class={["tab", { here: t.id === demo.active, fixed: t.page }]} {@attach (el) => void (t.id === demo.active && el.parentElement?.scrollTo({ left: el.offsetLeft - 60, behavior: "smooth" }))}>
-            <button type="button" aria-current={t.id === demo.active ? "page" : undefined} onclick={() => act(() => demo.activate(t.id))}>{#if !t.page}<Icon size={14} />{/if}{title}{#if !t.page && t.kind !== "shell"}<em>{t.kind}</em>{/if}</button>
-            {#if !t.page}<button type="button" class="close" aria-label="Close {title}" onclick={() => demo.close(t.id)}><X size={12} /></button>{/if}
-          </span>
-        {/each}
-        <button type="button" class="icon" aria-label="New shell" onclick={() => act(() => demo.here("shell", true))}><Plus size={15} /></button>
-      </nav>
-      <div class="view" bind:this={view} tabindex="-1">
-        {#if tab}
-          {#key tab.id}
-            {#if tab.page}
-              {const View = $derived(VIEWS[tab.page])}
-              <div class="page"><View {demo} open={act} /></div>
-            {:else if tab.kind === "shell"}<Shell {demo} {tab} />{:else if tab.kind === "files"}<Files {demo} />{:else}<Docker {demo} />{/if}
-          {/key}
+  <div class="monitor">
+    <div class="screen" data-screen>
+      <Backdrop />
+      <div class="desktop">
+        <Home />
+        {#if desktop.open.includes("hui") || small}
+          <!-- svelte-ignore a11y_no_static_element_interactions -->
+          <div class={["window", "hui", { wide: desktop.wide }]} data-window="hui" style={place("hui")} onpointerdown={() => desktop.show("hui")}><Window {demo} /></div>
         {/if}
+        {#each OTHERS as p (p)}
+          {#if desktop.open.includes(p)}
+            {const View = $derived(VIEWS[p])}
+            {const Icon = $derived(ICONS[p])}
+            <section class={["window", "other", p]} data-window={p} aria-label={TITLES[p]} style={place(p)} onpointerdown={() => desktop.show(p)}>
+              <header {@attach drag(p)}><Icon size={15} />{TITLES[p]}<button type="button" aria-label="Close {TITLES[p]}" onclick={() => desktop.close(p)}><X size={16} /></button></header>
+              <div class="view"><View {demo} open={(run: () => void) => (small && (desktop.open = ["hui"]), desktop.show("hui"), run())} /></div>
+            </section>
+          {/if}
+        {/each}
       </div>
-    </main>
-  </div>
 
-  <footer>
-    <button type="button" class="mode" onclick={() => (demo.leader = !demo.leader)}>{demo.leader ? "Leader" : !tab || tab.page ? "Page" : MODES[tab.kind]}</button>
-    <span class="far"><kbd>Ctrl+O</kbd> leader</span><span class="far"><kbd>Esc</kbd> <kbd>Esc</kbd> hosts</span>
-    {#if tab && !tab.page}<span class="far address">{tab.host.user}@{tab.host.address}</span><span class="ok">4 ms</span>{/if}
-    <span class="links"><a href={REPO}>GitHub</a><a href="{REPO}/blob/main/CHANGELOG.md">Changelog</a><a class="far" href="{REPO}/issues">Issues</a><a class="far" href="{REPO}/blob/main/LICENSE">MIT</a></span>
-  </footer>
-
-  <nav class="bottom" aria-label="Pages">
-    {#each PAGES as page (page)}
-      {const Icon = $derived(PAGE_ICONS[page])}
-      <button type="button" aria-current={tab?.page === page ? "page" : undefined} onclick={() => act(() => demo.show(page))}><Icon size={21} />{TITLES[page]}</button>
-    {/each}
-  </nav>
-
-  {#if demo.leader}
-    <div class="leader" role="menu" aria-label="Leader">
-      {#each LEADER as l (l.key)}
-        <button type="button" role="menuitem" onclick={() => act(l.run)}><kbd>{l.key}</kbd>{l.label}</button>
-      {/each}
+      <nav class="taskbar" aria-label="Programs">
+        {#each PROGRAMS as p (p)}
+          <button type="button" class={{ open: desktop.open.includes(p), front: desktop.front === p }} aria-pressed={desktop.open.includes(p)} onclick={() => launch(p)}>
+            {#if p === "hui"}<img src="./icon.png" alt="" width="26" height="26" />{:else}{const Icon = $derived(ICONS[p])}<Icon size={20} />{/if}<span>{TITLES[p]}</span>
+          </button>
+        {/each}
+        <span class="tray">
+          <button type="button" aria-label={scene.dark ? "Switch to day" : "Switch to night"} onclick={(e) => scene.toggleDark(e)}>
+            {#if scene.dark}<Sun size={18} />{:else}<Moon size={18} />{/if}
+          </button>
+          <time>{clock}</time>
+        </span>
+      </nav>
     </div>
-  {/if}
-  {#if demo.palette}
-    <Palette {demo} onclose={() => ((demo.palette = false), void toTab())} />
-  {/if}
+    <i class="power" aria-hidden="true"></i>
+  </div>
 </div>
 <Rabbit />
 
 <style>
-  .app {
+  .room {
+    --side: clamp(16px, 3.2vw, 64px);
+    --foot: clamp(64px, 11vh, 112px);
+    position: relative;
+    height: 100dvh;
+    overflow: hidden;
+    background: oklch(13% 0.014 var(--art-h));
+  }
+  :global(html:not(.dark)) .room {
+    background: oklch(91% 0.025 var(--art-h));
+  }
+  .room > * {
+    position: absolute;
+  }
+  .glow {
+    inset: -6%;
+    width: 112%;
+    height: 112%;
+    opacity: 0.5;
+    transform: scaleX(-1);
+  }
+  .desk {
+    inset: auto 0 0;
+    height: calc(var(--foot) * 0.62);
+    background: linear-gradient(oklch(25% 0.03 var(--art-h) / 0.95), oklch(12% 0.015 var(--art-h)));
+    box-shadow:
+      inset 0 1px 0 oklch(80% 0.06 var(--art-h) / 0.35),
+      inset 0 26px 40px -22px oklch(75% 0.13 var(--accent-h) / 0.45);
+  }
+  :global(html:not(.dark)) .desk {
+    background: linear-gradient(oklch(86% 0.03 var(--art-h)), oklch(78% 0.035 var(--art-h)));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.8);
+  }
+  /* The neck, and the foot it stands on. */
+  .stand {
+    left: 50%;
+    bottom: calc(var(--foot) * 0.3);
+    width: clamp(90px, 10vw, 150px);
+    height: var(--foot);
+    transform: translateX(-50%);
+    background: linear-gradient(to right, #15171b, #3a3e46 30%, #24272d 70%, #101215);
+  }
+  .stand::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: -9px;
+    width: 250%;
+    height: 16px;
+    transform: translateX(-50%);
+    border-radius: 9px 9px 5px 5px;
+    background: linear-gradient(#4a4f59, #1b1d22 45%);
+    box-shadow: 0 14px 20px rgb(0 0 0 / 0.5);
+  }
+  .monitor {
+    inset: clamp(12px, 2.4vh, 26px) var(--side) var(--foot);
+    padding: 11px 11px 24px;
+    border-radius: 20px;
+    background: linear-gradient(#26292f, #131519 12%, #0d0e11);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.22),
+      inset 0 0 0 1px rgb(255 255 255 / 0.06),
+      0 30px 60px -20px rgb(0 0 0 / 0.65),
+      0 0 130px -20px oklch(65% 0.13 var(--accent-h) / 0.4);
+  }
+  .power {
+    position: absolute;
+    right: 26px;
+    bottom: 10px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--color-accent);
+    box-shadow: 0 0 8px var(--color-accent);
+  }
+  .screen {
     position: relative;
     display: flex;
     flex-direction: column;
-    height: 100dvh;
-    font-size: 14px;
-    line-height: 1.4;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 10px;
+    background: #000;
   }
-  header {
+  .desktop {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .window {
+    position: absolute;
+  }
+  .window.hui {
+    top: 26px;
+    right: 26px;
+    bottom: 22px;
+    width: min(66%, 1180px);
+  }
+  .window.wide {
+    inset: 0;
+    width: auto;
+    translate: none !important;
+  }
+  .other {
     display: flex;
-    align-items: center;
-    gap: 8px;
-    height: 48px;
-    padding: 0 10px;
-    flex: none;
+    flex-direction: column;
+    top: 5%;
+    left: 20%;
+    width: min(900px, 76%);
+    max-height: 91%;
+    overflow: hidden;
+    border-radius: 13px;
+    background: var(--color-paper-3);
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.09),
+      0 0 0 1px rgb(0 0 0 / 0.3),
+      0 34px 80px -16px rgb(0 0 0 / 0.8);
   }
-  .icon {
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    padding: 0;
-    border-radius: 7px;
-    flex: none;
+  .backdrops {
+    left: 12%;
+    width: min(860px, 76%);
   }
-  .icon:hover,
-  .name:hover {
-    background: var(--color-hover);
+  .keys {
+    left: 24%;
+    width: min(820px, 72%);
   }
-  .name {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    height: 32px;
-    padding: 0 8px;
-    border-radius: 7px;
-    font-size: 16px;
-    font-weight: 700;
-    letter-spacing: -0.03em;
+  .guide {
+    left: 26%;
+    width: min(740px, 70%);
   }
-  .where {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--color-ink-2);
-    white-space: nowrap;
+  .about {
+    left: 30%;
+    width: min(640px, 66%);
   }
-  .where b {
-    color: var(--color-ink);
-    font-weight: 600;
-  }
-  .dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--color-rule-2);
-    flex: none;
-    transition: background 300ms;
-  }
-  .dot.on {
-    background: var(--color-ok);
-  }
-  .search {
+  .other header {
     display: flex;
     align-items: center;
     gap: 9px;
-    width: min(400px, 34vw);
-    height: 33px;
-    margin-left: auto;
-    padding: 0 6px 0 12px;
-    border-radius: 8px;
-    background: color-mix(in oklab, var(--color-paper-2) 60%, transparent);
-    color: var(--color-ink-2);
-    white-space: nowrap;
-  }
-  .search span {
-    flex: 1;
-    overflow: hidden;
-    text-align: left;
-    text-overflow: ellipsis;
-  }
-
-  .body {
-    position: relative;
-    display: grid;
-    grid-template-columns: 250px minmax(0, 1fr);
-    flex: 1;
-    min-height: 0;
-    transition: grid-template-columns 300ms var(--ease);
-  }
-  .body.folded {
-    grid-template-columns: 8px minmax(0, 1fr);
-  }
-  aside {
-    overflow: hidden;
-  }
-  aside > div {
-    display: flex;
-    flex-direction: column;
-    width: 250px;
-    height: 100%;
-    padding: 0 8px 8px;
-    overflow: auto;
-    scrollbar-width: none;
-  }
-  .folded aside {
-    visibility: hidden;
-  }
-  aside p {
-    display: flex;
-    margin: 26px 12px 7px;
-    color: var(--color-ink-2);
-    font-size: 13px;
-    font-weight: 500;
-  }
-  .entry {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    height: 42px;
-    padding: 0 12px;
-    border-radius: 9px;
-    font-size: 16px;
-    font-weight: 600;
-    text-align: left;
-    flex: none;
-  }
-  .entry small {
-    margin-left: auto;
-    color: var(--color-ink-2);
-    font: 13px var(--font-outlier);
-  }
-  .host {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    height: 33px;
-    padding: 0 11px;
-    border-radius: 8px;
-    font-weight: 500;
-    text-align: left;
-    flex: none;
-  }
-  .host small {
-    margin-left: auto;
-    color: var(--color-ink-2);
-    font: 12.5px var(--font-outlier);
-  }
-  .entry:hover,
-  .host:hover {
-    background: var(--color-hover);
-  }
-  .entry.here,
-  .host.here {
-    background: rgb(255 255 255 / 0.15);
-  }
-  :global(html:not(.dark)) :is(.entry, .host).here {
-    background: rgb(255 255 255 / 0.62);
-  }
-
-  main {
-    --fill: 93%;
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    margin-right: 8px;
-    overflow: hidden;
-    border-radius: 10px;
-    background: color-mix(in oklab, var(--color-paper-3) var(--fill), transparent);
-    box-shadow:
-      inset 0 0 0 1px rgb(255 255 255 / 0.07),
-      0 0 0 1px rgb(0 0 0 / 0.14);
-    transition: background 400ms;
-  }
-  main.clear {
-    --fill: 12%;
-  }
-  main.half {
-    --fill: 45%;
-  }
-  main nav {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 4px;
     height: 44px;
-    padding: 0 7px;
-    overflow-x: auto;
-    scrollbar-width: none;
+    padding: 0 6px 0 16px;
+    font-size: 14px;
+    font-weight: 600;
+    touch-action: none;
+    user-select: none;
     flex: none;
   }
-  .tab {
-    display: flex;
-    align-items: center;
-    height: 31px;
-    padding-right: 5px;
-    border-radius: 7px;
-    color: var(--color-ink-2);
-    white-space: nowrap;
-    animation: tab 240ms var(--ease);
+  .other header button {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 34px;
+    margin-left: auto;
+    border-radius: 8px;
   }
-  .tab button {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    height: 100%;
-    padding: 0 6px 0 11px;
-  }
-  .tab.fixed {
-    padding-right: 0;
-  }
-  .tab.fixed button {
-    padding-inline: 13px;
-  }
-  .tab em {
-    font-style: normal;
-    opacity: 0.7;
-  }
-  .tab .close {
-    height: 20px;
-    padding: 0 4px;
-    border-radius: 5px;
-    opacity: 0.6;
-  }
-  .tab .close:hover {
-    background: var(--color-hover);
-    opacity: 1;
-  }
-  .tab.here {
-    background: color-mix(in oklab, var(--color-paper-2) 75%, transparent);
-    color: var(--color-ink);
-    box-shadow: var(--shadow-raise);
-  }
-  @keyframes tab {
-    from {
-      opacity: 0;
-      transform: translateX(-10px);
-    }
+  .other header button:hover {
+    background: var(--color-bad-fill);
+    color: #fff;
   }
   .view {
     container-type: inline-size;
-    position: relative;
-    flex: 1;
-    min-height: 0;
-    outline: none;
-  }
-  .page {
-    height: 100%;
     overflow: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
     scrollbar-color: var(--color-rule-2) transparent;
-    font-size: 16px;
-    line-height: 1.55;
   }
-  footer {
+
+  .taskbar {
+    position: relative;
+    z-index: 20;
     display: flex;
     align-items: center;
-    gap: 14px;
-    height: 36px;
-    padding: 0 14px 0 10px;
-    color: var(--color-ink-2);
-    font-size: 13px;
-    white-space: nowrap;
+    justify-content: center;
+    gap: 5px;
+    height: 58px;
+    padding: 0 14px;
+    background: color-mix(in oklab, var(--color-paper-2) 95%, transparent);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1);
     flex: none;
   }
-  .mode {
-    padding: 3px 9px;
-    border-radius: 5px;
-    background: var(--color-accent-soft);
-    color: var(--color-accent-text);
-    font-weight: 600;
-  }
-  .address,
-  .ok {
-    font-family: var(--font-outlier);
-  }
-  .ok {
-    color: var(--color-ok);
-  }
-  .links {
-    display: flex;
-    gap: 16px;
-    margin-left: auto;
-  }
-  .links a {
-    text-decoration: none;
-  }
-  .links a:hover {
-    color: var(--color-ink);
-    text-decoration: underline;
-  }
-
-  .leader {
-    position: absolute;
-    left: 10px;
-    bottom: 42px;
-    z-index: 3;
-    display: grid;
-    grid-template-columns: repeat(3, auto);
-    gap: 2px 8px;
-    padding: 10px;
-    border-radius: 11px;
-    background: var(--color-paper-2);
-    box-shadow: var(--shadow-float);
-    animation: menu 150ms var(--ease);
-  }
-  @keyframes menu {
-    from {
-      opacity: 0;
-      transform: translateY(6px);
-    }
-  }
-  .leader button {
+  .taskbar button {
+    position: relative;
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 7px 10px;
-    border-radius: 7px;
+    gap: 9px;
+    height: 44px;
+    padding: 0 15px;
+    border-radius: 9px;
+    font-size: 15px;
+    font-weight: 500;
   }
-  .leader button:hover {
+  .taskbar img {
+    border-radius: 6px;
+  }
+  .taskbar button:hover,
+  .taskbar .front {
     background: var(--color-hover);
   }
-
-  .bottom {
-    display: none;
+  .taskbar .open::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 2px;
+    width: 8px;
+    height: 3px;
+    border-radius: 3px;
+    background: var(--color-ink-2);
+    transform: translateX(-50%);
+    transition: width 200ms;
+  }
+  .taskbar .front::after {
+    width: 22px;
+    background: var(--color-accent);
+  }
+  .tray {
+    position: absolute;
+    right: 14px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+  }
+  .tray button {
+    padding: 0 12px;
   }
 
-  @media (max-width: 760px) {
-    .body,
-    .body.folded {
-      grid-template-columns: minmax(0, 1fr);
+  /* The screen comes on, then hui opens. */
+  @media (prefers-reduced-motion: no-preference) {
+    .screen > :global(*) {
+      animation: on 900ms ease-out both;
     }
-    main {
-      margin-inline: 6px;
+    .window {
+      animation: open 380ms var(--ease) both;
     }
-    aside,
-    .side,
-    footer,
-    main nav.pages,
-    main .tab.fixed {
+    .window.hui {
+      animation-delay: 350ms;
+    }
+  }
+  @keyframes on {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes open {
+    from {
+      opacity: 0;
+      transform: translateY(26px) scale(0.95);
+    }
+  }
+
+  /* Too small for a computer in a room: the screen is the device. */
+  @media (max-width: 1000px) {
+    .desk,
+    .stand,
+    .glow,
+    .power {
       display: none;
     }
-    /* The pages are at the thumb; the tabs above are only the servers one has opened. */
-    .bottom {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      padding: 6px 6px max(6px, env(safe-area-inset-bottom));
-      flex: none;
+    .monitor {
+      inset: 0;
+      padding: 0;
+      border-radius: 0;
+      box-shadow: none;
     }
-    .bottom button {
+    .screen {
+      border-radius: 0;
+    }
+    .desktop {
+      overflow: auto;
+    }
+    .window.hui {
+      position: relative;
+      inset: auto;
+      z-index: 0 !important;
+      width: auto;
+      height: min(560px, 76dvh);
+      margin: 0 10px 14px;
+      translate: none !important;
+    }
+    .other {
+      position: fixed;
+      inset: 8px 8px calc(70px + env(safe-area-inset-bottom));
+      width: auto;
+      max-height: none;
+      translate: none !important;
+    }
+    .taskbar {
+      justify-content: flex-start;
+      gap: 0;
+      height: auto;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding: 5px 5px max(5px, env(safe-area-inset-bottom));
+      background: var(--color-paper-2);
+    }
+    .taskbar > button {
       display: grid;
       justify-items: center;
+      align-content: center;
       gap: 3px;
-      padding: 7px 0;
-      border-radius: 10px;
-      color: var(--color-ink-2);
-      font-size: 13px;
-      font-weight: 500;
+      flex: 1 0 54px;
+      height: 54px;
+      padding: 0;
+      font-size: 12px;
+      white-space: nowrap;
     }
-    .bottom [aria-current] {
-      background: var(--color-hover);
-      color: var(--color-ink);
+    .taskbar img {
+      width: 21px;
+      height: 21px;
     }
-    .name {
-      font-size: 19px;
-    }
-    .search {
-      width: 36px;
-      padding: 0 11px;
-    }
-    .search span,
-    .search kbd {
+    .taskbar .open:not(.front)::after,
+    .taskbar .front::after {
       display: none;
     }
-    .leader {
-      right: 10px;
-      bottom: 78px;
-      grid-template-columns: repeat(2, 1fr);
+    .tray {
+      display: none;
     }
   }
 </style>
