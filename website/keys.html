@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title>Keys: hui</title>
+    <meta name="description" content="Every shortcut in hui, and how to change them." />
+    <meta property="og:title" content="Keys: hui" />
+    <meta property="og:description" content="Every shortcut in hui, and how to change them." />
+    {{head}}
+  </head>
+  <body>
+    {{top}}
+    <div class="wrap guide">
+      <nav aria-label="On this page">
+        <a href="#any">At any time</a>
+        <a href="#copy">Copy and paste</a>
+        <a href="#leader">After Ctrl+O</a>
+        <a href="#rebind">Change the keys</a>
+      </nav>
+      <main>
+        <h1>Keys</h1>
+        <p>The shell gets every key except these, so vim and tmux on the server work as usual.</p>
+        <h2 id="any">At any time</h2>
+        <table>
+          <tr><th scope="row"><kbd>Ctrl+Shift+P</kbd></th><td>Find a host or an action by name</td></tr>
+          <tr><th scope="row"><kbd>Ctrl+Shift+T</kbd></th><td>New shell on this host</td></tr>
+          <tr><th scope="row"><kbd>Ctrl+Shift+E</kbd></th><td>Files</td></tr>
+          <tr><th scope="row"><kbd>Ctrl+Shift+D</kbd></th><td>Docker</td></tr>
+          <tr><th scope="row"><kbd>Ctrl+Shift+F</kbd></th><td>Find in the terminal</td></tr>
+          <tr><th scope="row"><kbd>Ctrl+Shift+W</kbd></th><td>Close the tab</td></tr>
+          <tr><th scope="row"><kbd>Ctrl+Shift+R</kbd></th><td>Reconnect</td></tr>
+          <tr><th scope="row"><kbd>Ctrl+Shift+B</kbd></th><td>Show or hide the sidebar</td></tr>
+          <tr><th scope="row"><kbd>Ctrl+Tab</kbd></th><td>Next tab</td></tr>
+          <tr><th scope="row"><kbd>Alt+1…9</kbd></th><td>Tab by number</td></tr>
+          <tr><th scope="row"><kbd>Ctrl+,</kbd></th><td>Settings</td></tr>
+          <tr><th scope="row"><kbd>Esc</kbd> <kbd>Esc</kbd></th><td>Back to the hosts</td></tr>
+        </table>
+        <h2 id="copy">Copy and paste</h2>
+        <table>
+          <tr><th scope="row"><kbd>Ctrl+C</kbd></th><td>Copies the selection. With nothing selected it is ^C</td></tr>
+          <tr><th scope="row"><kbd>Ctrl+V</kbd></th><td>Pastes</td></tr>
+          <tr><th scope="row"><kbd>Right-click</kbd></th><td>Copies the selection, or pastes</td></tr>
+        </table>
+        <h2 id="leader">After Ctrl+O</h2>
+        <p><kbd>Ctrl+O</kbd> is the leader key, as in hop. Press it, then one of these.</p>
+        <table>
+          <tr><th scope="row"><kbd>o</kbd></th><td>Hosts</td></tr>
+          <tr><th scope="row"><kbd>n</kbd></th><td>New shell on this host</td></tr>
+          <tr><th scope="row"><kbd>f</kbd></th><td>Files</td></tr>
+          <tr><th scope="row"><kbd>c</kbd></th><td>Docker</td></tr>
+          <tr><th scope="row"><kbd>t</kbd></th><td>Tunnels</td></tr>
+          <tr><th scope="row"><kbd>w</kbd></th><td>Close the tab</td></tr>
+          <tr><th scope="row"><kbd>h</kbd> <kbd>l</kbd></th><td>Previous and next tab</td></tr>
+          <tr><th scope="row"><kbd>Tab</kbd></th><td>The tab you were on before</td></tr>
+          <tr><th scope="row"><kbd>r</kbd> <kbd>d</kbd></th><td>Reconnect, disconnect</td></tr>
+          <tr><th scope="row"><kbd>/</kbd></th><td>Find in the terminal</td></tr>
+          <tr><th scope="row"><kbd>?</kbd></th><td>Every key</td></tr>
+        </table>
+
+        <h2 id="rebind">Change the keys</h2>
+        <p>Open <b>Settings, Keyboard</b>, choose an action and press the new keys. They are kept in <code>keybindings.json</code>, which you can also edit by hand:</p>
+        <pre tabindex="0">{
+  "leader": "ctrl+b",
+  "tab.new-shell": "ctrl+shift+y",
+  "tab.close": ["ctrl+shift+w", "f4"]
+}</pre>
+      </main>
+    </div>
+    {{foot}}
+  </body>
+</html>

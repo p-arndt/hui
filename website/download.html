@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title>Download hui</title>
+    <meta name="description" content="hui for Windows, macOS and Linux: files, install commands and what each system needs." />
+    <meta property="og:title" content="Download hui" />
+    <meta property="og:description" content="hui for Windows, macOS and Linux: files, install commands and what each system needs." />
+    {{head}}
+  </head>
+  <body>
+    {{top}}
+    <main class="wrap sub">
+      <h1>Download hui {{version}}</h1>
+      <p class="lead">Download the file, or run the command, which also installs it. After that, hui keeps itself up to date. It is new: Windows is used every day, macOS and Linux are tested less.</p>
+      <div class="system" id="windows">
+        <div>
+          <h2>Windows</h2>
+          <p>64-bit</p>
+          <a class="button" href="{{windows.url}}">Download for Windows</a>
+          <p>{{windows.size}}</p>
+        </div>
+        <div class="how">
+          <div class="command"><code tabindex="0">irm https://raw.githubusercontent.com/p-arndt/hui/main/install.ps1 | iex</code><button type="button" data-copy hidden>Copy</button></div>
+          <p>Run it in PowerShell. If you download the file, SmartScreen may ask the first time, because hui is not signed yet: choose More info, then Run anyway.</p>
+        </div>
+      </div>
+      <div class="system" id="macos">
+        <div>
+          <h2>macOS</h2>
+          <p>Apple silicon, macOS 13 or newer</p>
+          <a class="button" href="{{macos.url}}">Download for macOS</a>
+          <p>{{macos.size}}</p>
+        </div>
+        <div class="how">
+          <div class="command"><code tabindex="0">curl -fsSL https://raw.githubusercontent.com/p-arndt/hui/main/install.sh | sh</code><button type="button" data-copy hidden>Copy</button></div>
+          <p>If you download the file, allow it once under System Settings, Privacy &amp; Security, Open Anyway.</p>
+        </div>
+      </div>
+      <div class="system" id="linux">
+        <div>
+          <h2>Linux</h2>
+          <p>x86-64, Ubuntu 24.04, Debian 13 or newer</p>
+          <a class="button" href="{{linux.url}}">Download for Linux</a>
+          <p>{{linux.size}}</p>
+        </div>
+        <div class="how">
+          <div class="command"><code tabindex="0">sudo apt install libgtk-4-1 libwebkitgtk-6.0-4</code><button type="button" data-copy hidden>Copy</button></div>
+          <div class="command"><code tabindex="0">curl -fsSL https://raw.githubusercontent.com/p-arndt/hui/main/install.sh | sh</code><button type="button" data-copy hidden>Copy</button></div>
+          <p>The first line is for Ubuntu and Debian. Fedora needs gtk4 and webkitgtk6.0, Arch gtk4 and webkitgtk-6.0.</p>
+        </div>
+      </div>
+      <p><a href="https://github.com/p-arndt/hui/releases/latest">Checksums and all files</a></p>
+
+      <p class="after">Installed? The <a href="./guide.html">guide</a> shows the first steps.</p>
+    </main>
+    {{foot}}
+  </body>
+</html>

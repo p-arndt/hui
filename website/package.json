@@ -6,19 +6,12 @@
   "packageManager": "pnpm@12.3.4",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && vite build --ssr src/server.ts --outDir .ssr && node prerender.mjs",
-    "preview": "vite preview",
-    "check": "svelte-check --tsconfig ./tsconfig.json"
+    "build": "vite build",
+    "preview": "vite preview"
   },
   "devDependencies": {
     "@fontsource-variable/host-grotesk": "^5.3.1",
     "@fontsource/atkinson-hyperlegible-mono": "^5.3.1",
-    "@lucide/svelte": "^1.93.0",
-    "@sveltejs/vite-plugin-svelte": "^7.0.0",
-    "@types/node": "^26.6.12",
-    "svelte": "^5.61.1",
-    "svelte-check": "^4.8.1",
-    "typescript": "^6.0.3",
     "vite": "^8.4.4"
   },
   "license": "MIT"

@@ -132,9 +132,8 @@ site:
     pnpm -C website dev
 
 # Build the website into website/dist, as the Website workflow does.
-site-build: deps
+site-build:
     pnpm -C website install
-    pnpm -C website check
     pnpm -C website build
 
 # Regenerate the app icons: Windows from build/appicon.png, macOS from

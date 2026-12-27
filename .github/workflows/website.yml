@@ -9,12 +9,8 @@ on:
     paths: &paths
       - website/**
       - .github/workflows/website.yml
-      # What the page takes from the app.
-      - frontend/src/app.css
-      - frontend/src/styles/tokens.css
-      - frontend/src/lib/appearance.ts
-      - frontend/src/lib/backdrop-art.ts
-      - frontend/src/lib/components/art/**
+      - assets/icon.png
+      - assets/social-preview.png
   pull_request:
     paths: *paths
   workflow_run:
@@ -42,15 +38,8 @@ jobs:
         with:
           node-version: '24'
           cache: pnpm
-          cache-dependency-path: |
-            website/pnpm-lock.yaml
-            frontend/pnpm-lock.yaml
+          cache-dependency-path: website/pnpm-lock.yaml
       - run: pnpm -C website install --frozen-lockfile
-      # Only for the check, which reads the app's components with the app's own Svelte config.
-      - run: pnpm -C frontend install --frozen-lockfile
-      - run: pnpm -C website check
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
       - run: pnpm -C website build
         env:
           GITHUB_TOKEN: ${{ github.token }}

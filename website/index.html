@@ -1,23 +1,74 @@
 <!DOCTYPE html>
-<html lang="en" class="dark" data-background="aurora">
+<html lang="en">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>hui: hop with a ui</title>
-    <meta name="description" content="hui is hop with a ui: the same SSH hosts, keys and engine in a desktop window, with tabs, a file tree and an editor. For Windows, macOS and Linux." />
-    <meta property="og:title" content="hui: hop with a ui" />
-    <meta property="og:description" content="The same SSH hosts, keys and engine as hop, in a desktop window. For Windows, macOS and Linux." />
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://p-arndt.github.io/hui/" />
-    <meta property="og:image" content="https://p-arndt.github.io/hui/og.png" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <link rel="icon" type="image/png" href="./icon.png" />
-    <script>
-      try { if (localStorage.getItem("hui-theme") === "light") document.documentElement.classList.remove("dark"); } catch {}
-    </script>
+    <title>hui: SSH client for your desktop</title>
+    <meta name="description" content="Shells, files and Docker of every server you run, in one window. Free and open source, for Windows, macOS and Linux." />
+    <meta property="og:title" content="hui: SSH client for your desktop" />
+    <meta property="og:description" content="Shells, files and Docker of every server you run, in one window. Free and open source, for Windows, macOS and Linux." />
+    {{head}}
   </head>
   <body>
-    <div id="app"><!--app--></div>
-    <script type="module" src="/src/main.ts"></script>
+    {{top}}
+    <main class="wrap">
+      <section class="hero">
+        <h1>All your servers in one window</h1>
+        <p class="lead">hui is an SSH client for Windows, macOS and Linux. Open a shell, edit files on the server and look after your containers, each in a tab.</p>
+        <div class="actions">
+          <a class="button" href="./download.html" data-download data-windows="{{windows.url}}" data-macos="{{macos.url}}" data-linux="{{linux.url}}">Download</a>
+          <a href="./features.html">See all features</a>
+        </div>
+        <picture class="shot">
+          <source srcset="./src/shots/shell-light.webp" media="(prefers-color-scheme: light)" />
+          <img src="./src/shots/shell-dark.webp" alt="hui with a shell open on prod-web-1 and the list of servers beside it" width="2400" height="1480" />
+        </picture>
+      </section>
+
+      <section class="feature">
+        <div>
+          <h2>Edit files on the server</h2>
+          <p>Browse the server in a file tree, click a file, change it and press <kbd>Ctrl+S</kbd>. Highlighting for YAML, JSON, shell, nginx, Go, Python and many more. Files only root may write can be saved with sudo.</p>
+        </div>
+        <picture class="shot">
+          <source srcset="./src/shots/files-light.webp" media="(prefers-color-scheme: light)" />
+          <img src="./src/shots/files-dark.webp" alt="The file tree of a server with docker-compose.yml open in the editor" width="2400" height="1480" loading="lazy" />
+        </picture>
+      </section>
+
+      <section class="feature">
+        <div>
+          <h2>See what Docker is doing</h2>
+          <p>Your Compose projects with memory, CPU and live logs. Restart a container, update a project, open a shell inside, or click a port to see it in your browser. It uses the docker command that is already there.</p>
+        </div>
+        <picture class="shot">
+          <source srcset="./src/shots/docker-light.webp" media="(prefers-color-scheme: light)" />
+          <img src="./src/shots/docker-dark.webp" alt="A Compose project with three containers and the live logs of one" width="2400" height="1480" loading="lazy" />
+        </picture>
+      </section>
+
+      <section class="block">
+        <h2>Make it look like yours</h2>
+        <p>Light or dark, 22 backdrops or a photo of your own, and any monospaced font you have installed.</p>
+        <div class="looks">
+          <img src="./src/shots/sakura.webp" alt="hui in light mode with cherry blossoms" width="1200" height="740" loading="lazy" />
+          <img src="./src/shots/synthwave.webp" alt="hui in dark mode with a neon sunset" width="1200" height="740" loading="lazy" />
+          <img src="./src/shots/lanterns.webp" alt="hui in dark mode with floating lanterns" width="1200" height="740" loading="lazy" />
+        </div>
+      </section>
+
+      <section class="block">
+        <h2>Already using hop?</h2>
+        <p>hui is <a href="https://github.com/p-arndt/hop">hop</a> with a ui. Both share one host list, the same SSH engine and the same keys, so your servers are there the first time you open it. Use hop in the terminal and hui on the desktop.</p>
+      </section>
+
+      <section class="block">
+        <h2>Get hui</h2>
+        <p>Free and open source, for Windows, macOS and Linux.</p>
+        <div class="actions">
+          <a class="button" href="./download.html">Download</a>
+          <a href="./guide.html">Read the guide</a>
+        </div>
+      </section>
+    </main>
+    {{foot}}
   </body>
 </html>
