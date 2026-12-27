@@ -23,7 +23,7 @@ the same SSH engine and the same keyboard grammar, with a graphical interface on
 [![Platforms](https://img.shields.io/badge/platforms-windows%20%7C%20macOS%20%7C%20linux-informational)](#-install)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-[What it looks like](#-what-it-looks-like) · [hui and hop](#-hui-and-hop) · [Features](#-features) · [Install](#-install) · [Quick start](#-quick-start) · [Keys](#%EF%B8%8F-keys) · [Settings](#%EF%B8%8F-settings) · [Development](#%EF%B8%8F-development)
+[**Website**](https://p-arndt.github.io/hui/) · [What it looks like](#-what-it-looks-like) · [hui and hop](#-hui-and-hop) · [Features](#-features) · [Install](#-install) · [Quick start](#-quick-start) · [Keys](#%EF%B8%8F-keys) · [Settings](#%EF%B8%8F-settings) · [Development](#%EF%B8%8F-development)
 
 </div>
 
@@ -296,6 +296,7 @@ just          # every recipe
 | `services/` | what the frontend calls: `HostService`, `SessionService` (connections, shells, tunnels, files), `DesktopService` (picker, tray, command line), `UpdateService`. Wails generates TypeScript bindings from these (`just bindings`) |
 | `frontend/` | Svelte 5 + Tailwind v4 + shadcn-svelte. `src/lib/state/` holds the workspace store, `src/lib/keys.svelte.ts` the keyboard grammar |
 | `internal/`, `tools/` | build info and release config; the release helpers `checksums`, `sign`, `wininfo` |
+| `website/` | the product page (`just site`), built from the app's own backdrops and colours. `.github/workflows/website.yml` publishes it to GitHub Pages from `main` and after every release, so its downloads are always the newest |
 | `build/` | Wails packaging: icons, manifests, `config.yml` (whose dev commands call back into `just`) |
 
 ### Build from source

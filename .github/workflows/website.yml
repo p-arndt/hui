@@ -1,0 +1,74 @@
+name: Website
+
+# Builds website/ and publishes it to GitHub Pages (Settings > Pages > Source: GitHub Actions).
+# The download links are written into the page when it is built, so a release publishes it again.
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - website/**
+      - .github/workflows/website.yml
+      # What the page takes from the app.
+      - frontend/src/app.css
+      - frontend/src/styles/tokens.css
+      - frontend/src/lib/appearance.ts
+      - frontend/src/lib/backdrop-art.ts
+      - frontend/src/lib/components/art/**
+  pull_request:
+    paths: *paths
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: website-${{ github.event_name == 'pull_request' && github.ref || 'publish' }}
+
+jobs:
+  build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        with:
+          package_json_file: website/package.json
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24'
+          cache: pnpm
+          cache-dependency-path: |
+            website/pnpm-lock.yaml
+            frontend/pnpm-lock.yaml
+      - run: pnpm -C website install --frozen-lockfile
+      # Only for the check, which reads the app's components with the app's own Svelte config.
+      - run: pnpm -C frontend install --frozen-lockfile
+      - run: pnpm -C website check
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - run: pnpm -C website build
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - uses: actions/upload-pages-artifact@v4
+        if: github.event_name != 'pull_request'
+        with:
+          path: website/dist
+
+  publish:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
