@@ -1,1 +1,0 @@
-Every host now has a server icon instead of a dot, green while it is connected. In the sidebar a line runs from the host to its open tabs; it lights up when the connection stands and turns red when it is lost. Title bar and tabs only mention the connection when something is wrong with it.

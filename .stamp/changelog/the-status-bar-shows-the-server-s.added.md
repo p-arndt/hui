@@ -1,1 +1,0 @@
-The status bar shows the CPU and memory of the Linux server you are looking at, with load, disk and uptime on hover, and nothing to install on the server. Settings → Server → Server load turns it off.

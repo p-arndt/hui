@@ -4,6 +4,36 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.13.0 - 2026-12-27
+
+### Added
+
+- Docker on every host: Ctrl+Shift+D, or c after the leader, shows its Compose projects, the ones in trouble first, each with its containers, ports, CPU, memory and live logs in colour, of one container or all of them, with long lines wrapped or not. Open a shell inside, start, stop and restart, edit the compose file, pull and update a project, or click a port to open it in your browser through a tunnel.
+- A lost connection comes back by itself, with its shells and tunnels, after sleep, a Wi-Fi change or a server reboot. If the server wants a password or its host key changed, hui stops and tells you. Settings → General → Reconnect automatically turns it off.
+- Search a terminal and its scrollback with Ctrl+Shift+F, or / after the leader: every match is highlighted and counted, with case-sensitive and regex search.
+- Images open right in the file explorer: PNG, JPEG, GIF, WebP, AVIF, SVG, BMP and ICO, fitted or at 100 %, and an SVG can still be edited as text.
+- A file your account may not write can be saved with sudo; hui asks for the password only if the server wants one and never stores it.
+- Settings → Terminal → Font lists the monospaced fonts installed on your computer, and says so when a font cannot be used instead of quietly showing the standard one.
+- The status bar shows the CPU and memory of the Linux server you are looking at, with load, disk and uptime on hover, and nothing to install on the server. Settings → Server → Server load turns it off.
+
+### Changed
+
+- Every host now has a server icon instead of a dot, green while it is connected. In the sidebar a line runs from the host to its open tabs; it lights up when the connection stands and turns red when it is lost. Title bar and tabs only mention the connection when something is wrong with it.
+- Files and folders open much faster in the explorer, above all on servers far away: a small file takes three round trips to the server instead of ten or more, what the pointer rests on is fetched before the click, and a folder seen before shows at once while it is read again.
+- The files of a host open with Ctrl+Shift+E, as in VS Code, because Ctrl+Shift+F now searches the terminal. Settings → Keyboard changes either one.
+- hui in the title bar is now a button with the hare and a menu: What's new, Check for updates and Settings. The current host and folder stand next to it as plain text.
+- Menus are glass like the rest of the window: the background's colours shine through, they open more softly and the highlight glides from entry to entry.
+- The terminal follows the light or dark theme by default, and in the light theme the terminal, files, settings and search take on the colour of the background. Settings → Terminal still has the always dark one.
+- The title bar lines up: on macOS everything sits level with the window buttons, the search is in the middle of the window, and the host is only named while one of its tabs is open.
+
+### Fixed
+
+- The light theme stays light with a see-through window, also over a dark desktop, and a dark terminal in it stays readable.
+- On macOS, a font you installed yourself gets the character width and line height that belong to it in the terminal.
+- Two tabs of one host no longer get the same number after one in the middle was closed.
+- Tabs open and close smoothly: the terminal no longer flashes while a new one opens, the other tabs and the host list glide aside, and a closed tab fades where it was instead of jumping to the left.
+- What's new stays open after an update. On macOS the window loaded a second time right after the restart, which closed it again.
+
 ## 0.12.2 - 2026-12-26
 
 ### Added
