@@ -19,7 +19,7 @@
   const TRY: { does: string; where: string; run: () => void }[] = [
     { does: "Open a shell", where: "prod-web-1", run: () => demo.open("prod-web-1", "shell") },
     {
-      does: "Edit a file on the server",
+      does: "Edit a file",
       where: "docker-compose.yml",
       run: () => {
         demo.open("prod-web-1", "files");
@@ -59,9 +59,9 @@
   </ul>
 
   <div class="rest">
-    <p>You are looking at it, more or less. This page is a small copy of hui, and the servers on the left are invented, so open one and type.</p>
+    <p>You are looking at it, more or less. This page is a small copy of hui with invented servers, so open one and type.</p>
     <p>The real one also reconnects after sleep or a lost network, keeps named tunnels, goes through jump hosts, and asks for 2FA codes without storing them. A changed host key is always an error.</p>
-    <p>hui is new. It is built and used on Windows every day; macOS and Linux get less testing. If something is off, <a href="https://github.com/p-arndt/hui/issues">open an issue</a>.</p>
+    <p>hui is new. It is built and used on Windows every day; macOS and Linux get less testing. If something is off, <a href="https://github.com/p-arndt/hui/issues">open an issue</a>. The source is <a href="https://github.com/p-arndt/hui">on GitHub</a>, MIT licensed.</p>
   </div>
 </div>
 

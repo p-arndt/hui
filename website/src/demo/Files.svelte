@@ -232,6 +232,28 @@
     padding: 16px;
     text-align: center;
   }
+  /* No room for a tree beside the text: the files become a row above it. */
+  @container (max-width: 560px) {
+    .files {
+      grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+    }
+    .tree {
+      display: flex;
+      gap: 4px;
+      border-right: 0;
+      border-bottom: 1px solid var(--color-rule);
+    }
+    .folder {
+      display: none;
+    }
+    .tree button,
+    .tree .deep {
+      width: auto;
+      height: 36px;
+      padding: 0 11px;
+      flex: none;
+    }
+  }
   @container (max-width: 760px) {
     .save kbd {
       display: none;

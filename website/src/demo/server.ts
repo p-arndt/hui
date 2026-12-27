@@ -3,18 +3,12 @@ export interface Host {
   name: string;
   user: string;
   address: string;
-  folder: string;
 }
 export const HOSTS: Host[] = [
-  { name: "nas", user: "admin", address: "10.0.4.20", folder: "Home" },
-  { name: "pi-hole", user: "pi", address: "10.0.4.21", folder: "Home" },
-  { name: "prod-db", user: "postgres", address: "10.0.8.5", folder: "Prod" },
-  { name: "prod-web-1", user: "deploy", address: "10.0.8.7", folder: "Prod" },
-  { name: "prod-web-2", user: "deploy", address: "10.0.8.8", folder: "Prod" },
-  { name: "staging", user: "deploy", address: "10.0.9.2", folder: "Staging" },
-  { name: "build-box", user: "ci", address: "10.0.9.14", folder: "Staging" },
+  { name: "prod-web-1", user: "deploy", address: "10.0.8.7" },
+  { name: "prod-db", user: "postgres", address: "10.0.8.5" },
+  { name: "nas", user: "admin", address: "10.0.4.20" },
 ];
-export const FOLDERS = [...new Set(HOSTS.map((h) => h.folder))];
 
 export const FILES: Record<string, string> = {
   "docker-compose.yml": `services:

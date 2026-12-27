@@ -4,6 +4,7 @@ import { FILES, HOSTS, answer, webTag, type Host, type Line } from "./server";
 export type Kind = "shell" | "files" | "docker";
 export const PAGES = ["hui", "download", "backdrops", "keys"] as const;
 export type Page = (typeof PAGES)[number];
+export const TITLES: Record<Page, string> = { hui: "Start", download: "Download", backdrops: "Backdrops", keys: "Keys" };
 export interface Tab {
   id: number;
   /** A page of the site has no server behind it. */
@@ -49,11 +50,11 @@ export class Demo {
   dirty = $derived(!!this.file && this.draft[this.file] !== this.saved[this.file]);
 
   constructor() {
-    for (const page of ["hui", "download", "backdrops"] as const) this.show(page);
+    for (const page of PAGES) this.show(page);
     this.show("hui");
   }
 
-  /** Opens a page of the site, or goes to its tab. */
+  /** Goes to a page's tab. They are all open from the start and stay open. */
   show(page: Page): void {
     const there = this.tabs.find((t) => t.page === page);
     if (there) return this.activate(there.id);
@@ -90,7 +91,8 @@ export class Demo {
     if (this.tabs.length) this.activate(this.tabs[(at + by + this.tabs.length) % this.tabs.length].id);
   }
   close(id: number): void {
-    const at = this.tabs.findIndex((t) => t.id === id);
+    const at = this.tabs.findIndex((t) => t.id === id && !t.page);
+    if (at < 0) return;
     this.tabs.splice(at, 1);
     if (this.active === id) this.active = this.tabs[Math.max(0, at - 1)]?.id ?? 0;
   }

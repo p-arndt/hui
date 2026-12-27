@@ -1,6 +1,10 @@
 <script lang="ts">
   // The site is hui: its pages are in the host list, next to a few invented servers to try it on.
   import { onMount, tick, type Component } from "svelte";
+  import House from "@lucide/svelte/icons/house";
+  import ImageIcon from "@lucide/svelte/icons/image";
+  import Keyboard from "@lucide/svelte/icons/keyboard";
+  import DownloadIcon from "@lucide/svelte/icons/download";
   import Box from "@lucide/svelte/icons/container";
   import FolderTree from "@lucide/svelte/icons/folder-tree";
   import Moon from "@lucide/svelte/icons/moon";
@@ -10,12 +14,12 @@
   import Terminal from "@lucide/svelte/icons/square-terminal";
   import Sun from "@lucide/svelte/icons/sun";
   import X from "@lucide/svelte/icons/x";
-  import { Demo, PAGES, type Page } from "./demo/demo.svelte";
+  import { Demo, PAGES, TITLES, type Page } from "./demo/demo.svelte";
   import Docker from "./demo/Docker.svelte";
   import Files from "./demo/Files.svelte";
   import Palette from "./demo/Palette.svelte";
   import Shell from "./demo/Shell.svelte";
-  import { FOLDERS, HOSTS } from "./demo/server";
+  import { HOSTS } from "./demo/server";
   import Backdrop from "./lib/Backdrop.svelte";
   import Rabbit from "./lib/Rabbit.svelte";
   import { REPO, version } from "./lib/release";
@@ -31,13 +35,12 @@
   const ICONS = { shell: Terminal, files: FolderTree, docker: Box };
   // Some pages need nothing from the window, so their props differ.
   const VIEWS: Record<Page, Component<any>> = { hui: Home, download: Download, backdrops: Backdrops, keys: Keys };
+  const PAGE_ICONS = { hui: House, download: DownloadIcon, backdrops: ImageIcon, keys: Keyboard };
   const NOTES: Record<Page, string> = { hui: "", download: version ?? "", backdrops: String(ARTS.length), keys: "" };
   const MODES = { shell: "Terminal", files: "Files", docker: "Docker" };
 
   let list = $state<HTMLElement>();
   let view = $state<HTMLElement>();
-  /** The host list on a phone, where it lies over the tab. */
-  let drawer = $state(false);
 
   const LEADER: { key: string; label: string; run: () => void }[] = [
     { key: "o", label: "Host list", run: () => toList() },
@@ -60,14 +63,12 @@
   }
   function toList(): void {
     demo.sidebar = true;
-    drawer = true;
     void tick().then(() => list?.querySelector<HTMLElement>(".here, button")?.focus());
   }
   function act(run: () => void): void {
     demo.leader = false;
-    drawer = false;
     run();
-    if (!demo.palette && !drawer) void toTab();
+    if (!demo.palette) void toTab();
   }
 
   let lastEsc = 0;
@@ -121,10 +122,10 @@
 
 <div class="app">
   <header>
-    <button type="button" class="icon" aria-label="Host list" onclick={() => (matchMedia("(max-width: 760px)").matches ? (drawer = !drawer) : (demo.sidebar = !demo.sidebar))}><PanelLeft size={16} /></button>
+    <button type="button" class="icon side" aria-label="Toggle the sidebar" onclick={() => (demo.sidebar = !demo.sidebar)}><PanelLeft size={16} /></button>
     <button type="button" class="name" onclick={() => act(() => demo.show("hui"))}><img src={rabbit} alt="" width="30" height="20" />hui</button>
     {#if tab}
-      <span class="where">{#if tab.page}{tab.page === "hui" ? "" : tab.page}{:else}<i class="dot on"></i><b>{tab.host.name}</b>{tab.kind}{/if}</span>
+      <span class="where">{#if tab.page}{tab.page === "hui" ? "" : TITLES[tab.page]}{:else}<i class="dot on"></i><b>{tab.host.name}</b>{tab.kind}{/if}</span>
     {/if}
     <button type="button" class="search" onclick={() => (demo.palette = true)}>
       <Search size={14} /><span>Search hosts and actions…</span><kbd>Ctrl+Shift+P</kbd>
@@ -134,36 +135,33 @@
     </button>
   </header>
 
-  <div class={["body", { folded: !demo.sidebar, drawer }]}>
+  <div class={["body", { folded: !demo.sidebar }]}>
     <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-    <aside aria-label="Hosts" bind:this={list} onkeydown={onlistkey}>
+    <aside aria-label="Menu" bind:this={list} onkeydown={onlistkey}>
       <div>
-        <p>This site<span>{PAGES.length}</span></p>
         {#each PAGES as page (page)}
-          <button type="button" class={["host", { here: tab?.page === page }]} onclick={() => act(() => demo.show(page))}>
-            <i class={["dot", { on: demo.tabs.some((t) => t.page === page) }]}></i>{page}<small>{NOTES[page]}</small>
+          {const Icon = $derived(PAGE_ICONS[page])}
+          <button type="button" class={["entry", { here: tab?.page === page }]} onclick={() => act(() => demo.show(page))}>
+            <Icon size={18} />{TITLES[page]}<small>{NOTES[page]}</small>
           </button>
         {/each}
-        {#each FOLDERS as folder (folder)}
-          <p>{folder}<span>{HOSTS.filter((h) => h.folder === folder).length}</span></p>
-          {#each HOSTS.filter((h) => h.folder === folder) as host (host.name)}
-            <button type="button" class={["host", { here: !tab?.page && tab?.host.name === host.name }]} onclick={() => act(() => demo.open(host.name, "shell"))}>
-              <i class={["dot", { on: demo.isOpen(host.name) }]}></i>{host.name}<small>{host.address}</small>
-            </button>
-          {/each}
+        <p>Try hui on a made-up server</p>
+        {#each HOSTS as host (host.name)}
+          <button type="button" class={["host", { here: !tab?.page && tab?.host.name === host.name }]} onclick={() => act(() => demo.open(host.name, "shell"))}>
+            <i class={["dot", { on: demo.isOpen(host.name) }]}></i>{host.name}<small>{host.address}</small>
+          </button>
         {/each}
-        <p class="note">The servers are made up. Log in and break things.</p>
       </div>
     </aside>
 
     <main class={{ clear: !tab || tab.page === "hui", half: tab?.page === "backdrops" }}>
-      <nav aria-label="Tabs">
+      <nav aria-label="Tabs" class={{ pages: demo.tabs.length === PAGES.length }}>
         {#each demo.tabs as t (t.id)}
           {const Icon = $derived(ICONS[t.kind])}
-          {const title = $derived(t.page ?? t.host.name)}
-          <span class={["tab", { here: t.id === demo.active }]} {@attach (el) => void (t.id === demo.active && el.parentElement?.scrollTo({ left: el.offsetLeft - 60, behavior: "smooth" }))}>
+          {const title = $derived(t.page ? TITLES[t.page] : t.host.name)}
+          <span class={["tab", { here: t.id === demo.active, fixed: t.page }]} {@attach (el) => void (t.id === demo.active && el.parentElement?.scrollTo({ left: el.offsetLeft - 60, behavior: "smooth" }))}>
             <button type="button" aria-current={t.id === demo.active ? "page" : undefined} onclick={() => act(() => demo.activate(t.id))}>{#if !t.page}<Icon size={14} />{/if}{title}{#if !t.page && t.kind !== "shell"}<em>{t.kind}</em>{/if}</button>
-            <button type="button" class="close" aria-label="Close {title}" onclick={() => demo.close(t.id)}><X size={12} /></button>
+            {#if !t.page}<button type="button" class="close" aria-label="Close {title}" onclick={() => demo.close(t.id)}><X size={12} /></button>{/if}
           </span>
         {/each}
         <button type="button" class="icon" aria-label="New shell" onclick={() => act(() => demo.here("shell", true))}><Plus size={15} /></button>
@@ -176,8 +174,6 @@
               <div class="page"><View {demo} open={act} /></div>
             {:else if tab.kind === "shell"}<Shell {demo} {tab} />{:else if tab.kind === "files"}<Files {demo} />{:else}<Docker {demo} />{/if}
           {/key}
-        {:else}
-          <p class="none">That was the last tab. <kbd>Ctrl+O</kbd> <kbd>n</kbd> opens a shell.</p>
         {/if}
       </div>
     </main>
@@ -189,6 +185,13 @@
     {#if tab && !tab.page}<span class="far address">{tab.host.user}@{tab.host.address}</span><span class="ok">4 ms</span>{/if}
     <span class="links"><a href={REPO}>GitHub</a><a href="{REPO}/blob/main/CHANGELOG.md">Changelog</a><a class="far" href="{REPO}/issues">Issues</a><a class="far" href="{REPO}/blob/main/LICENSE">MIT</a></span>
   </footer>
+
+  <nav class="bottom" aria-label="Pages">
+    {#each PAGES as page (page)}
+      {const Icon = $derived(PAGE_ICONS[page])}
+      <button type="button" aria-current={tab?.page === page ? "page" : undefined} onclick={() => act(() => demo.show(page))}><Icon size={21} />{TITLES[page]}</button>
+    {/each}
+  </nav>
 
   {#if demo.leader}
     <div class="leader" role="menu" aria-label="Leader">
@@ -314,16 +317,27 @@
   }
   aside p {
     display: flex;
-    justify-content: space-between;
-    margin: 14px 11px 5px;
+    margin: 26px 12px 7px;
     color: var(--color-ink-2);
     font-size: 13px;
     font-weight: 500;
   }
-  aside .note {
-    margin-top: auto;
-    padding-top: 20px;
-    font-weight: 400;
+  .entry {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 42px;
+    padding: 0 12px;
+    border-radius: 9px;
+    font-size: 16px;
+    font-weight: 600;
+    text-align: left;
+    flex: none;
+  }
+  .entry small {
+    margin-left: auto;
+    color: var(--color-ink-2);
+    font: 13px var(--font-outlier);
   }
   .host {
     display: flex;
@@ -341,13 +355,15 @@
     color: var(--color-ink-2);
     font: 12.5px var(--font-outlier);
   }
+  .entry:hover,
   .host:hover {
     background: var(--color-hover);
   }
+  .entry.here,
   .host.here {
-    background: rgb(255 255 255 / 0.13);
+    background: rgb(255 255 255 / 0.15);
   }
-  :global(html:not(.dark)) .host.here {
+  :global(html:not(.dark)) :is(.entry, .host).here {
     background: rgb(255 255 255 / 0.62);
   }
 
@@ -371,7 +387,7 @@
   main.half {
     --fill: 45%;
   }
-  nav {
+  main nav {
     position: relative;
     display: flex;
     align-items: center;
@@ -398,6 +414,12 @@
     gap: 7px;
     height: 100%;
     padding: 0 6px 0 11px;
+  }
+  .tab.fixed {
+    padding-right: 0;
+  }
+  .tab.fixed button {
+    padding-inline: 13px;
   }
   .tab em {
     font-style: normal;
@@ -440,14 +462,6 @@
     font-size: 16px;
     line-height: 1.55;
   }
-  .none {
-    display: grid;
-    grid-auto-flow: column;
-    place-content: center;
-    gap: 6px;
-    height: 100%;
-  }
-
   footer {
     display: flex;
     align-items: center;
@@ -517,6 +531,10 @@
     background: var(--color-hover);
   }
 
+  .bottom {
+    display: none;
+  }
+
   @media (max-width: 760px) {
     .body,
     .body.folded {
@@ -525,37 +543,48 @@
     main {
       margin-inline: 6px;
     }
-    aside {
-      position: absolute;
-      inset: 0 auto 0 0;
-      z-index: 2;
-      visibility: hidden;
-      transform: translateX(-100%);
-      background: var(--color-paper-2);
-      border-radius: 0 12px 12px 0;
-      box-shadow: var(--shadow-float);
-      transition:
-        transform 260ms var(--ease),
-        visibility 260ms;
+    aside,
+    .side,
+    footer,
+    main nav.pages,
+    main .tab.fixed {
+      display: none;
     }
-    .drawer aside {
-      visibility: visible;
-      transform: none;
+    /* The pages are at the thumb; the tabs above are only the servers one has opened. */
+    .bottom {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      padding: 6px 6px max(6px, env(safe-area-inset-bottom));
+      flex: none;
     }
-    .host {
-      height: 42px;
+    .bottom button {
+      display: grid;
+      justify-items: center;
+      gap: 3px;
+      padding: 7px 0;
+      border-radius: 10px;
+      color: var(--color-ink-2);
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .bottom [aria-current] {
+      background: var(--color-hover);
+      color: var(--color-ink);
+    }
+    .name {
+      font-size: 19px;
     }
     .search {
       width: 36px;
       padding: 0 11px;
     }
     .search span,
-    .search kbd,
-    .far {
+    .search kbd {
       display: none;
     }
     .leader {
       right: 10px;
+      bottom: 78px;
       grid-template-columns: repeat(2, 1fr);
     }
   }
