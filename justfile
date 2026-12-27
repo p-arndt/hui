@@ -126,6 +126,20 @@ ci: vet lint test check build
 screens: frontend
     node scripts/screens.mjs
 
+# Run the website (website/) with hot reload.
+site:
+    pnpm -C website install
+    pnpm -C website dev
+
+# Build the website into website/dist, as the Website workflow does.
+site-build:
+    pnpm -C website install
+    pnpm -C website build
+
+# Retake the website's pictures of hui and copy its backdrops: `just site-screens [backdrop…]`.
+site-screens *backdrops: frontend
+    node scripts/site-screens.mjs {{backdrops}}
+
 # Regenerate the app icons: Windows from build/appicon.png, macOS from
 # build/darwin/appicon.png, the same art inset to Apple's 824 px grid on a 1024 canvas
 # (edge to edge it looks oversized in the Dock). Each call writes both formats by

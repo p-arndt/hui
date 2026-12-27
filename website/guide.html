@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title>Guide: hui</title>
+    <meta name="description" content="First steps with hui, Docker, tunnels, opening servers from other apps, and where hui keeps its files." />
+    <meta property="og:title" content="Guide: hui" />
+    <meta property="og:description" content="First steps with hui, Docker, tunnels, opening servers from other apps, and where hui keeps its files." />
+    {{head}}
+  </head>
+  <body>
+    {{top}}
+    <main id="main">
+      <div class="banner">
+        {{scene}}
+        <div class="wrap">
+          <h1>Guide</h1>
+          <p class="lead">hui isn't installed yet? <a href="./download.html">Download it</a> first.</p>
+        </div>
+      </div>
+      <div class="wrap page">
+        <nav class="toc" aria-label="On this page">
+          <a href="#start">First steps</a>
+          <a href="#docker">Docker</a>
+          <a href="#tunnels">Tunnels</a>
+          <a href="#outside">From other apps</a>
+          <a href="#files">Where things are</a>
+        </nav>
+        <div class="content">
+          <h2 id="start">First steps</h2>
+          <ol>
+            <li>Start hui. If you use hop, your servers are already in the list. If not, choose <b>Import ~/.ssh/config</b> or <b>New host</b>.</li>
+            <li>Double-click a server, or pick it with the arrow keys and press <kbd>Enter</kbd>. A shell opens in a tab.</li>
+            <li>Press <kbd>Ctrl+Shift+E</kbd> for its files. They open in the folder your shell is in.</li>
+            <li>Click a file to edit it, and press <kbd>Ctrl+S</kbd> to save it on the server.</li>
+            <li>Press <kbd>Esc</kbd> twice to go back to the list and open the next server. Your tabs stay connected.</li>
+          </ol>
+          <p>All shortcuts are on the <a href="./keys.html">Keys</a> page.</p>
+
+          <h2 id="docker">Docker</h2>
+          <p>Press <kbd>Ctrl+Shift+D</kbd> on a connected server. If docker needs sudo there, hui uses it, as long as sudo asks for no password.</p>
+
+          <h2 id="tunnels">Tunnels</h2>
+          <p>Choose <b>Tunnels</b> in the status bar, or the arrows beside a server in the list. Enter the port to open on this machine and the port it leads to on the server. Turn on <b>Start on connect</b> to have it every time.</p>
+
+          <h2 id="outside">From other apps</h2>
+          <p>Set a shortcut under <b>Settings › General › Overlay shortcut</b> to pick a server from any app. Turn on <b>Keep running in the background</b> to use it with the window closed.</p>
+          <p>The command line works too. To open a shell on a server:</p>
+          <div class="command"><code>hui prod-web-1</code><button type="button" data-copy hidden>Copy</button></div>
+          <p>To open its files:</p>
+          <div class="command"><code>hui --files prod-web-1</code><button type="button" data-copy hidden>Copy</button></div>
+          <p>On macOS, where hui is not on the PATH:</p>
+          <div class="command"><code>open -na hui --args prod-web-1</code><button type="button" data-copy hidden>Copy</button></div>
+
+          <h2 id="files">Where things are</h2>
+          <table class="places">
+            <tr><th scope="row">Hosts and tunnels</th><td><code>~/.ssh/hop.config</code>, shared with hop</td></tr>
+            <tr><th scope="row">Host keys</th><td><code>~/.ssh/known_hosts</code></td></tr>
+            <tr><th scope="row">Settings on Windows</th><td><code>%APPDATA%\hui</code></td></tr>
+            <tr><th scope="row">Settings on macOS</th><td><code>~/Library/Application Support/hui</code></td></tr>
+            <tr><th scope="row">Settings on Linux</th><td><code>~/.config/hui</code></td></tr>
+          </table>
+          <p>Everything else is in the <a href="https://github.com/p-arndt/hui#readme">README</a>.</p>
+        </div>
+      </div>
+    </main>
+    {{foot}}
+  </body>
+</html>

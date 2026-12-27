@@ -1,0 +1,807 @@
+/* The whole site wears one of hui's backdrops: --hue is its accent, --ground the colour of its sky,
+   which the pages take on (look.js). */
+@property --hue {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 80;
+}
+@property --ground {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 262;
+}
+:root {
+  color-scheme: light dark;
+  --hue: 80;
+  --ground: 262;
+  --paper: light-dark(oklch(97% 0.016 var(--ground)), oklch(17.5% 0.04 var(--ground)));
+  --raised: light-dark(oklch(99.4% 0.005 var(--ground)), oklch(24% 0.05 var(--ground)));
+  --rule: light-dark(oklch(88% 0.025 var(--ground)), oklch(32% 0.05 var(--ground)));
+  --edge: light-dark(oklch(64% 0.04 var(--ground)), oklch(56% 0.05 var(--ground)));
+  --ink: light-dark(#131820, #edf1f6);
+  --ink-2: light-dark(oklch(42% 0.035 var(--ground)), oklch(79% 0.03 var(--ground)));
+  --accent: light-dark(oklch(48% 0.15 var(--hue)), oklch(82% 0.12 var(--hue)));
+  --glass: color-mix(in oklab, var(--paper) 62%, transparent);
+  --mono: "Atkinson Hyperlegible Mono", ui-monospace, monospace;
+  /* Between the parts of a page. */
+  --gap: clamp(72px, 9vw, 120px);
+  transition: --hue 1.4s, --ground 1.4s;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 96px;
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 17px/1.6 "Host Grotesk Variable", system-ui, sans-serif;
+}
+.wrap {
+  width: min(1160px, 100% - 48px);
+  margin-inline: auto;
+}
+h1,
+h2,
+h3,
+p,
+dl,
+dd {
+  margin: 0;
+}
+h1,
+h2 {
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+h1 {
+  font-size: clamp(46px, 6.5vw, 92px);
+  letter-spacing: -0.038em;
+}
+h2 {
+  font-size: clamp(28px, 3vw, 40px);
+}
+h3 {
+  font-size: 17px;
+  font-weight: 600;
+}
+p {
+  max-width: 64ch;
+  text-wrap: pretty;
+}
+b {
+  font-weight: 600;
+}
+a {
+  color: var(--accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+a:hover {
+  text-decoration-thickness: 2px;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+code,
+kbd,
+pre {
+  font-family: var(--mono);
+  font-size: 0.9em;
+}
+kbd {
+  padding: 2px 7px;
+  border: 1px solid var(--rule);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  background: var(--raised);
+  white-space: nowrap;
+}
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.lead {
+  max-width: 56ch;
+  margin-top: 16px;
+  color: var(--ink-2);
+  font-size: clamp(18px, 1.6vw, 20px);
+}
+.note {
+  max-width: none;
+  margin-top: 16px;
+  color: var(--ink-2);
+  font-size: 15px;
+}
+
+/* The rabbit hops when you point at it. */
+.brand:is(:hover, :focus-visible) svg {
+  animation: hop 0.45s ease-out;
+}
+@keyframes hop {
+  40% {
+    transform: translate(3px, -9px) rotate(-12deg);
+  }
+  75% {
+    transform: translate(4px, 0) rotate(7deg);
+  }
+}
+
+/* Header and footer */
+.skip {
+  position: absolute;
+  z-index: 2;
+  top: 8px;
+  left: 8px;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--paper);
+}
+.skip:not(:focus) {
+  clip-path: inset(50%);
+}
+/* It lies on the scene until the page is scrolled. */
+.top {
+  position: fixed;
+  z-index: 2;
+  inset: 0 0 auto;
+  border-bottom: 1px solid transparent;
+  transition: background-color 0.25s, border-color 0.25s;
+}
+.top.scrolled {
+  border-color: var(--rule);
+  background: var(--glass);
+  backdrop-filter: blur(18px) saturate(1.5);
+}
+.top .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+.top nav {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+.top a {
+  color: var(--ink);
+  text-decoration: none;
+}
+.top nav a {
+  padding-block: 18px;
+}
+.top nav a:hover {
+  box-shadow: inset 0 -2px color-mix(in oklab, var(--ink) 40%, transparent);
+}
+.top nav a[aria-current] {
+  box-shadow: inset 0 -2px var(--accent);
+}
+.top .brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-block: 10px;
+  color: var(--ink);
+  font-size: 21px;
+  font-weight: 650;
+}
+footer {
+  margin-top: var(--gap);
+  border-top: 1px solid var(--rule);
+  color: var(--ink-2);
+  font-size: 16px;
+}
+footer .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 28px;
+  padding-block: 28px 44px;
+}
+footer p {
+  margin-right: auto;
+  padding-block: 6px;
+}
+footer a {
+  color: inherit;
+}
+footer .wrap > a {
+  padding-block: 6px;
+  text-decoration: none;
+}
+footer a:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
+/* The header's Download is the quiet one, the page's own is the loud one. */
+.button,
+.top nav a:last-child {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+.top .github svg {
+  display: block;
+}
+.top nav a:last-child {
+  min-height: 40px;
+  padding: 0 16px;
+}
+.top nav a:last-child[aria-current] {
+  box-shadow: none;
+  border-color: var(--accent);
+}
+.button {
+  min-height: 50px;
+  padding: 0 24px;
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+.button:hover {
+  border-color: transparent;
+  background: color-mix(in oklab, var(--ink) 86%, var(--paper));
+}
+.top nav a:last-child:hover {
+  box-shadow: none;
+}
+.top nav a:last-child:hover,
+.sorted .system:not(:first-child) .button:hover {
+  border-color: var(--ink);
+  background: var(--raised);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  margin-top: 28px;
+}
+.actions a:not(.button) {
+  padding-block: 10px;
+}
+.shot {
+  display: block;
+}
+/* Cut above the status bar, which shows the demo server's address. */
+.shot img {
+  aspect-ratio: 2400 / 1384;
+  width: 100%;
+  border-radius: 14px;
+  object-fit: cover;
+  object-position: 0 0;
+  box-shadow:
+    0 0 0 1px var(--rule),
+    0 40px 70px -34px light-dark(oklch(35% 0.08 var(--ground) / 0.4), oklch(6% 0.03 var(--ground) / 0.9));
+}
+
+/* The scene */
+.world {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+}
+.sky {
+  position: absolute;
+  inset: 0;
+}
+.sky img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: max(91.7vw, 100%);
+  object-fit: cover;
+  object-position: 14% 0;
+}
+/* On top of the other pages it is turned round: the words on the left, over what they are about. */
+.banner {
+  position: relative;
+  display: grid;
+  align-items: end;
+  min-height: clamp(360px, 36vw, 540px);
+  overflow-x: clip;
+  isolation: isolate;
+}
+.banner .world {
+  mask-image: linear-gradient(#000 55%, transparent);
+}
+.banner .sky {
+  transform: scaleX(-1);
+}
+.banner .wrap {
+  padding-block: 120px clamp(48px, 6vw, 88px);
+}
+.banner .wrap::before {
+  position: absolute;
+  z-index: -1;
+  inset: 10% 40% -10% -15%;
+  background: radial-gradient(closest-side, light-dark(rgb(255 255 255 / 0.5), rgb(0 0 0 / 0.5)), transparent);
+  content: "";
+}
+.banner :is(.lead, .note) {
+  max-width: 30em;
+  color: var(--ink);
+  text-shadow: 0 0 14px light-dark(rgb(255 255 255 / 0.7), rgb(0 0 0 / 0.65));
+}
+.banner .lead a {
+  color: inherit;
+}
+
+/* The backdrops to choose from */
+.looks {
+  display: grid;
+  grid-template-columns: repeat(11, minmax(0, 1fr));
+  gap: 10px;
+  min-width: 0;
+  margin: 32px 0 0;
+  padding: 0;
+  border: 0;
+}
+.looks legend {
+  margin-bottom: 14px;
+  padding: 0;
+  font-weight: 650;
+}
+/* The button keeps its place under the pointer; only its picture grows. */
+.looks input {
+  position: relative;
+  flex: 1 1 0;
+  aspect-ratio: 16 / 10;
+  min-width: 0;
+  margin: 0;
+  border-radius: 6px;
+  outline: none;
+  appearance: none;
+  cursor: pointer;
+}
+.looks input::before {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: url("./thumbs-dark.webp") calc(var(--i) / 21 * 100%) 0 / 2200% 100%;
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--ink) 12%, transparent);
+  transform-origin: 50% 100%;
+  pointer-events: none;
+  transition: scale 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.15), box-shadow 0.25s;
+  content: "";
+}
+[data-theme="light"] .looks input::before {
+  background-image: url("./thumbs-light.webp");
+}
+/* The gaps can be hit too. */
+.looks input::after {
+  position: absolute;
+  inset: -16px -3px;
+  content: "";
+}
+.looks input:checked::before {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.looks input:focus-visible::before {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (hover: hover) and (min-width: 901px) {
+  .looks input:hover {
+    z-index: 1;
+  }
+  .looks input:hover::before {
+    scale: 2.1;
+    outline-width: 1px;
+    outline-offset: 1px;
+    box-shadow: 0 6px 14px rgb(0 0 0 / 0.35);
+  }
+}
+
+/* Features, Guide and Keys: the parts of the page beside the text */
+.page {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  align-items: start;
+  gap: 64px;
+  padding-top: 24px;
+}
+.toc {
+  position: sticky;
+  top: 112px;
+  display: grid;
+  border-left: 1px solid var(--rule);
+}
+.toc a {
+  margin-left: -1px;
+  padding: 6px 0 6px 18px;
+  border-left: 2px solid transparent;
+  color: var(--ink-2);
+  font-size: 16px;
+  text-decoration: none;
+  transition: color 0.15s;
+}
+.toc a:hover,
+.toc a[aria-current] {
+  color: var(--ink);
+}
+.toc a[aria-current] {
+  border-color: var(--accent);
+}
+.page .content > h2 {
+  margin-top: 88px;
+}
+.page .content > h2:first-child {
+  margin-top: 0;
+}
+.page .content > :is(p:not(.lead), ol, pre, .command) {
+  margin-block: 14px 0;
+}
+.page :is(ol, pre, .command, .places) {
+  max-width: 720px;
+}
+.page ol {
+  padding-left: 26px;
+}
+.page li {
+  max-width: 64ch;
+  padding-left: 6px;
+}
+.page li::marker {
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.page li + li {
+  margin-top: 12px;
+}
+.page pre {
+  padding: 16px 18px;
+  overflow-x: auto;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--raised);
+}
+
+.topic {
+  margin-top: 110px;
+}
+.content > :first-child {
+  margin-top: 0;
+}
+.topic h2 {
+  font-size: clamp(32px, 4vw, 52px);
+}
+.topic .shot {
+  margin-top: 24px;
+}
+.release h3 {
+  margin-top: 24px;
+}
+.release time {
+  display: block;
+  margin-top: 6px;
+  color: var(--ink-2);
+  font-size: 16px;
+}
+.release ul {
+  margin: 10px 0 0;
+  padding-left: 20px;
+}
+.release li {
+  overflow-wrap: anywhere;
+}
+.specs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px 48px;
+  margin-top: 36px;
+}
+.specs dt {
+  font-weight: 650;
+}
+.specs dd {
+  margin-top: 4px;
+  color: var(--ink-2);
+}
+
+table {
+  width: 100%;
+  margin-top: 16px;
+  border-collapse: collapse;
+}
+th,
+td {
+  padding: 10px 16px 10px 0;
+  border-bottom: 1px solid var(--rule);
+  overflow-wrap: anywhere;
+  font-weight: 400;
+  text-align: left;
+  vertical-align: baseline;
+}
+.places th {
+  width: 34%;
+}
+.keys {
+  max-width: 720px;
+  table-layout: fixed;
+}
+.keys th:first-child {
+  width: 50%;
+}
+.keys thead th {
+  color: var(--ink-2);
+  font-size: 15px;
+}
+.keys .group {
+  padding-top: 32px;
+  font-weight: 600;
+}
+.keys thead + tbody .group {
+  padding-top: 20px;
+}
+.keys tbody tr:not(:has(.group)):hover {
+  background: linear-gradient(var(--raised) 0 0) no-repeat;
+}
+
+/* Download */
+
+.system {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 20px 48px;
+  padding-block: 36px;
+  border-top: 1px solid var(--rule);
+}
+.system p {
+  color: var(--ink-2);
+  font-size: 16px;
+}
+.system h2 + p {
+  margin-top: 6px;
+}
+.system h3 {
+  margin-top: 24px;
+}
+.system .command {
+  margin-top: 10px;
+}
+.file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-bottom: 14px;
+  color: var(--ink-2);
+  font-size: 16px;
+}
+/* The visitor's own system */
+.sorted .system:first-child {
+  padding: 32px;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  background: var(--raised);
+}
+.sorted .system:first-child .command {
+  background: var(--paper);
+}
+.sorted .system:nth-child(2) {
+  margin-top: 12px;
+  border-top: 0;
+}
+.sorted .system:not(:first-child) .button {
+  border-color: var(--edge);
+  background: none;
+  color: var(--ink);
+}
+.next {
+  margin-block: 24px 10px;
+}
+
+/* A command to copy */
+.command {
+  display: flex;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--raised);
+}
+.command code {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 16px;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.command button {
+  flex: none;
+  min-width: 88px;
+  min-height: 46px;
+  border: 0;
+  border-left: 1px solid var(--rule);
+  border-radius: 0 9px 9px 0;
+  background: none;
+  color: var(--ink);
+  font: 500 15px "Host Grotesk Variable", system-ui, sans-serif;
+  cursor: pointer;
+}
+.command button:hover {
+  color: var(--accent);
+}
+
+/* In line with the systems below, in spite of its padding. */
+@media (min-width: 901px) {
+  .sorted .system:first-child {
+    grid-template-columns: 207px minmax(0, 1fr);
+  }
+}
+@media (max-width: 900px) {
+  html {
+    scroll-padding-top: 72px;
+  }
+  /* The list of the page's parts stays there instead. */
+  :root:not(.home) .top {
+    position: absolute;
+    border: 0;
+    background: none;
+    backdrop-filter: none;
+  }
+  .banner {
+    min-height: 420px;
+  }
+  .banner .wrap::before {
+    inset: 20% 0 -10% -20%;
+  }
+  .sky img {
+    height: max(91.7vw, 760px);
+  }
+  .page,
+  .system {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .page {
+    gap: 40px;
+    padding-top: 0;
+  }
+  .toc {
+    z-index: 1;
+    top: 0;
+    display: flex;
+    gap: 24px;
+    margin-inline: calc(50% - 50vw);
+    padding-inline: calc(50vw - 50%);
+    overflow-x: auto;
+    border-bottom: 1px solid var(--rule);
+    border-left: 0;
+    background: var(--paper);
+    scrollbar-width: none;
+  }
+  .toc a {
+    flex: none;
+    margin: 0;
+    padding: 11px 0 9px;
+    border-bottom: 2px solid transparent;
+    border-left: 0;
+  }
+  .toc a:focus-visible {
+    outline-offset: -2px;
+  }
+  .topic {
+    margin-top: 80px;
+  }
+}
+@media (max-width: 600px) {
+  .wrap {
+    width: calc(100% - 36px);
+  }
+  .top .wrap {
+    column-gap: 16px;
+  }
+  .top nav {
+    gap: 14px;
+    font-size: 15px;
+  }
+  .top nav a {
+    padding-block: 16px;
+  }
+  .top nav a:last-child {
+    min-height: 36px;
+    padding: 0 10px;
+  }
+  .top .brand {
+    gap: 6px;
+  }
+  /* They are in the footer too. */
+  .top .github,
+  .top nav a[href="./changelog.html"] {
+    display: none;
+  }
+  footer p {
+    width: 100%;
+  }
+  /* A whole window would be too small to read. */
+  .shot img {
+    aspect-ratio: 1;
+    object-fit: cover;
+    object-position: 0 0;
+  }
+  .specs {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+  }
+  .looks {
+    gap: 7px;
+  }
+  th,
+  td {
+    padding-right: 10px;
+  }
+  .keys th:first-child {
+    width: 42%;
+  }
+  .keys tr > :last-child:not(:nth-child(2), .group) {
+    width: 20%;
+    padding-right: 0;
+  }
+  .keys kbd {
+    padding-inline: 5px;
+    font-size: 13px;
+  }
+  .command code {
+    padding-inline: 14px;
+    font-size: 13px;
+  }
+  .command button {
+    min-width: 72px;
+  }
+  .sorted .system:first-child {
+    padding: 22px 18px;
+  }
+}
+@media (max-width: 380px) {
+  .top .wrap {
+    column-gap: 8px;
+  }
+  .top nav {
+    gap: 10px;
+    font-size: 14px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  ::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

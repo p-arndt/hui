@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title>Features: hui</title>
+    <meta name="description" content="What hui does: shells, files, Docker, tunnels, keys and looks." />
+    <meta property="og:title" content="Features: hui" />
+    <meta property="og:description" content="What hui does: shells, files, Docker, tunnels, keys and looks." />
+    {{head}}
+  </head>
+  <body>
+    {{top}}
+    <main id="main">
+      <div class="banner">
+        {{scene}}
+        <div class="wrap">
+          <h1>Features</h1>
+          <p class="lead">Everything hui does, by topic. The <a href="./guide.html">guide</a> shows how to use it.</p>
+        </div>
+      </div>
+      <div class="wrap page">
+        <nav class="toc" aria-label="On this page">
+          <a href="#shells">Shells</a>
+          <a href="#files">Files</a>
+          <a href="#docker">Docker</a>
+          <a href="#connections">Connections</a>
+          <a href="#around">Getting around</a>
+          <a href="#looks">Looks</a>
+        </nav>
+        <div class="content">
+          <section class="topic" id="shells">
+            <h2>Shells</h2>
+            <picture class="shot">
+              <source srcset="./src/shots/shell-light.webp" media="(prefers-color-scheme: light)" />
+              <img src="./src/shots/shell-dark.webp" alt="hui with a shell open on prod-web-1 and the list of servers beside it" width="2400" height="1480" />
+            </picture>
+            <dl class="specs">
+              <div><dt>Tabs and splits</dt><dd>Several shells on one server share a connection: no second login, no second 2FA prompt.</dd></div>
+              <div><dt>Find</dt><dd>Search everything the terminal has printed.</dd></div>
+              <div><dt>Copy and paste</dt><dd><kbd>Ctrl+C</kbd> copies a selection and is ^C otherwise. <kbd>Ctrl+V</kbd> pastes.</dd></div>
+              <div><dt>Your terminal</dt><dd>Any installed font, its size, the cursor, the colours and the scrollback.</dd></div>
+            </dl>
+          </section>
+
+          <section class="topic" id="files">
+            <h2>Files</h2>
+            <picture class="shot">
+              <source srcset="./src/shots/files-light.webp" media="(prefers-color-scheme: light)" />
+              <img src="./src/shots/files-dark.webp" alt="The file tree of a server with docker-compose.yml open in the editor" width="2400" height="1480" loading="lazy" />
+            </picture>
+            <dl class="specs">
+              <div><dt>File tree</dt><dd>Rename in place, make folders, delete, upload and download, by mouse or keyboard.</dd></div>
+              <div><dt>Editor</dt><dd>Highlights YAML, JSON, shell, Dockerfile, nginx, .env, Go, Python, SQL and many more.</dd></div>
+              <div><dt>Safe saving</dt><dd>A file is replaced in one step and keeps its permissions. Unsaved changes are never dropped without asking.</dd></div>
+              <div><dt>Save with sudo</dt><dd>For files only root may write.</dd></div>
+              <div><dt>Your own editor</dt><dd>Runs vim, nano or hx on the server, in a tab. Good for very large files.</dd></div>
+              <div><dt>Pictures</dt><dd>PNG, JPEG, WebP, SVG and others open right there.</dd></div>
+            </dl>
+          </section>
+
+          <section class="topic" id="docker">
+            <h2>Docker</h2>
+            <picture class="shot">
+              <source srcset="./src/shots/docker-light.webp" media="(prefers-color-scheme: light)" />
+              <img src="./src/shots/docker-dark.webp" alt="A Compose project with three containers and the live logs of one" width="2400" height="1480" loading="lazy" />
+            </picture>
+            <dl class="specs">
+              <div><dt>Projects</dt><dd>Compose projects with containers, ports, CPU and memory. The ones in trouble come first.</dd></div>
+              <div><dt>Live logs</dt><dd>In colour and searchable, for one container or the whole project.</dd></div>
+              <div><dt>Actions</dt><dd>Start, stop and restart, edit the compose file, pull and update, or open a shell inside.</dd></div>
+              <div><dt>Ports</dt><dd>Click one to open it in your browser, through a tunnel.</dd></div>
+              <div><dt>Nothing to install</dt><dd>hui uses the docker command the server already has.</dd></div>
+            </dl>
+          </section>
+
+          <section class="topic" id="connections">
+            <h2>Connections</h2>
+            <dl class="specs">
+              <div><dt>Reconnects by itself</dt><dd>After sleep, another Wi-Fi or a reboot, with its shells and tunnels.</dd></div>
+              <div><dt>Tunnels</dt><dd>Local and remote, named, saved with the host and started when it connects.</dd></div>
+              <div><dt>Jump hosts</dt><dd>ProxyJump and ProxyCommand work as in your SSH config.</dd></div>
+              <div><dt>2FA and passwords</dt><dd>hui asks when the server asks, and stores nothing.</dd></div>
+              <div><dt>Host keys</dt><dd>An unknown key shows its fingerprint first. A changed one is always an error.</dd></div>
+              <div><dt>SSH config import</dt><dd>Takes your hosts from <code>~/.ssh/config</code> and leaves the ones you added alone.</dd></div>
+            </dl>
+          </section>
+
+          <section class="topic" id="around">
+            <h2>Getting around</h2>
+            <dl class="specs">
+              <div><dt>Command palette</dt><dd><kbd>Ctrl+Shift+P</kbd> finds every host and action by name.</dd></div>
+              <div><dt>Leader key</dt><dd><kbd>Ctrl+O</kbd>, then one letter. The same keys as hop, and <a href="./keys.html">you can change them</a>.</dd></div>
+              <div><dt>From any app</dt><dd>A shortcut you choose picks a host, wherever you are.</dd></div>
+              <div><dt>Command line</dt><dd><code>hui prod-web-1</code> opens a server from a script or launcher.</dd></div>
+              <div><dt>Status bar</dt><dd>Host, folder, tunnels and latency, and the server's CPU and memory.</dd></div>
+              <div><dt>Where you left off</dt><dd>Tabs and splits can come back the next time you start hui.</dd></div>
+              <div><dt>Vim mode</dt><dd>In the editor and in lists. Off until you want it.</dd></div>
+            </dl>
+          </section>
+
+          <section class="topic" id="looks">
+            <h2>Looks</h2>
+            <dl class="specs">
+              <div><dt>Light and dark</dt><dd>The accent colour follows the backdrop.</dd></div>
+              <div><dt>Backdrops</dt><dd>22 of them, drawn for day and night. Or a photo of your own, or none.</dd></div>
+              <div><dt>Glass</dt><dd>On Windows and macOS your desktop can show through the window.</dd></div>
+            </dl>
+            <fieldset class="looks" data-looks hidden>
+              <legend>Try one on this site</legend>
+            </fieldset>
+          </section>
+        </div>
+      </div>
+    </main>
+    {{foot}}
+  </body>
+</html>

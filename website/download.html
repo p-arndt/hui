@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title>Download hui</title>
+    <meta name="description" content="hui for Windows, macOS and Linux: files, install commands and what each system needs." />
+    <meta property="og:title" content="Download hui" />
+    <meta property="og:description" content="hui for Windows, macOS and Linux: files, install commands and what each system needs." />
+    {{head}}
+  </head>
+  <body>
+    {{top}}
+    <main id="main">
+      <div class="banner">
+        {{scene}}
+        <div class="wrap">
+          <h1>Download hui {{version}}</h1>
+          <p class="lead">Take the file or the install command, whichever you prefer. After that, hui keeps itself up to date.</p>
+          <p class="note">hui is new. It is used every day on Windows; macOS and Linux are tested less.</p>
+        </div>
+      </div>
+      <div class="wrap download">
+        <div class="systems">
+          <section class="system" id="windows">
+            <div>
+              <h2>Windows</h2>
+              <p>64-bit</p>
+            </div>
+            <div>
+              <div class="file"><a class="button" href="{{windows.url}}">Download for Windows</a><span>{{windows.size}}</span></div>
+              <p>Unpack it in a folder you can write to without admin rights. SmartScreen may ask the first time, because hui is not signed yet: choose <b>More info</b>, then <b>Run anyway</b>.</p>
+              <h3>Or install it from PowerShell</h3>
+              <div class="command"><code>irm https://raw.githubusercontent.com/p-arndt/hui/main/install.ps1 | iex</code><button type="button" data-copy hidden>Copy</button></div>
+            </div>
+          </section>
+          <section class="system" id="macos">
+            <div>
+              <h2>macOS</h2>
+              <p>Apple silicon, macOS 13 or newer</p>
+            </div>
+            <div>
+              <div class="file"><a class="button" href="{{macos.url}}">Download for macOS</a><span>{{macos.size}}</span></div>
+              <p>macOS blocks the first start, because hui is not notarized. Allow it once under <b>System Settings › Privacy &amp; Security › Open Anyway</b>.</p>
+              <h3>Or install it from the terminal</h3>
+              <div class="command"><code>curl -fsSL https://raw.githubusercontent.com/p-arndt/hui/main/install.sh | sh</code><button type="button" data-copy hidden>Copy</button></div>
+            </div>
+          </section>
+          <section class="system" id="linux">
+            <div>
+              <h2>Linux</h2>
+              <p>x86-64, Ubuntu 24.04, Debian 13 or newer</p>
+            </div>
+            <div>
+              <div class="file"><a class="button" href="{{linux.url}}">Download for Linux</a><span>{{linux.size}}</span></div>
+              <p>Either way hui needs GTK 4 and WebKitGTK 6. On Fedora install gtk4 and webkitgtk6.0, on Arch gtk4 and webkitgtk-6.0, on Ubuntu and Debian:</p>
+              <div class="command"><code>sudo apt install libgtk-4-1 libwebkitgtk-6.0-4</code><button type="button" data-copy hidden>Copy</button></div>
+              <h3>Or install it from the terminal</h3>
+              <div class="command"><code>curl -fsSL https://raw.githubusercontent.com/p-arndt/hui/main/install.sh | sh</code><button type="button" data-copy hidden>Copy</button></div>
+            </div>
+          </section>
+        </div>
+        <script>
+          // The visitor's own system comes first. Here, so the page does not jump.
+          const own = os && document.getElementById(os);
+          if (own) {
+            own.parentElement.prepend(own);
+            own.parentElement.classList.add("sorted");
+          }
+        </script>
+        <h2 class="next">Installed?</h2>
+        <p>The <a href="./guide.html">guide</a> shows the first steps. The <a href="./changelog.html">changelog</a> says what is new. Older versions and checksums are on the <a href="https://github.com/p-arndt/hui/releases">releases page</a>.</p>
+      </div>
+    </main>
+    {{foot}}
+  </body>
+</html>
