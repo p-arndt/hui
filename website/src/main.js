@@ -112,7 +112,7 @@ if (toc) {
   let marked;
   const mark = () => {
     const end = scrollY > 0 && innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
-    const last = parts.findLastIndex((e) => e.getBoundingClientRect().top < innerHeight * 0.35);
+    const last = parts.findLastIndex((e) => e.getBoundingClientRect().top < innerHeight * 0.2);
     const at = end ? links.length - 1 : Math.max(last, 0);
     if (links[at] === marked) return;
     marked?.removeAttribute("aria-current");
