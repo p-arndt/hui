@@ -5,7 +5,8 @@
   --ink: light-dark(#131820, #edf1f6);
   --ink-2: light-dark(#4d5866, #a3adba);
   --rule: light-dark(#dbe1e9, #222a35);
-  --accent: light-dark(#0b66c2, #7db8f5);
+  --hue: 250;
+  --accent: light-dark(oklch(50% 0.16 var(--hue)), oklch(80% 0.11 var(--hue)));
   --button: light-dark(#131820, #edf1f6);
   --on-button: light-dark(#ffffff, #0a0e14);
   --mono: "Atkinson Hyperlegible Mono", ui-monospace, monospace;
@@ -80,6 +81,19 @@ img {
   display: block;
   max-width: 100%;
   height: auto;
+}
+
+/* The rabbit hops when you point at it. */
+.brand:hover img {
+  animation: hop 0.45s ease-out;
+}
+@keyframes hop {
+  40% {
+    transform: translate(3px, -9px) rotate(-12deg);
+  }
+  75% {
+    transform: translate(4px, 0) rotate(7deg);
+  }
 }
 
 /* Header and footer */
@@ -179,7 +193,7 @@ footer a {
   display: block;
 }
 .shot img,
-.looks img {
+.stage img {
   width: 100%;
   border: 1px solid var(--rule);
   border-radius: 12px;
@@ -217,11 +231,39 @@ footer a {
   color: var(--ink-2);
   font-size: 16px;
 }
+.stage {
+  display: grid;
+  margin-top: 32px;
+}
+.stage > * {
+  grid-area: 1 / 1;
+}
 .looks {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px;
-  margin-top: 32px;
+  grid-template-columns: repeat(11, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+.looks button {
+  aspect-ratio: 16 / 10;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: url("./thumbs-dark.webp") calc(var(--i) / 21 * 100%) 0 / 2200% 100%;
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+.looks button:hover {
+  transform: translateY(-3px);
+}
+.looks button[aria-pressed="true"] {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (prefers-color-scheme: light) {
+  .looks button {
+    background-image: url("./thumbs-light.webp");
+  }
 }
 .system {
   display: grid;
@@ -419,9 +461,11 @@ th {
     gap: 12px;
     font-size: 16px;
   }
-  .list,
-  .looks {
+  .list {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .looks {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
   /* A whole window would be too small to read. */
   .shot img {
@@ -436,5 +480,11 @@ th {
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  .brand:hover img {
+    animation: none;
+  }
+  .looks button {
+    transition: none;
   }
 }

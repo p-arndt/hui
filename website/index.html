@@ -47,12 +47,14 @@
 
       <section class="block">
         <h2>Make it look like yours</h2>
-        <p>Light or dark, 22 backdrops or a photo of your own, and any monospaced font you have installed.</p>
-        <div class="looks">
-          <img src="./src/shots/sakura.webp" alt="hui in light mode with cherry blossoms" width="1200" height="740" loading="lazy" />
-          <img src="./src/shots/synthwave.webp" alt="hui in dark mode with a neon sunset" width="1200" height="740" loading="lazy" />
-          <img src="./src/shots/lanterns.webp" alt="hui in dark mode with floating lanterns" width="1200" height="740" loading="lazy" />
+        <p>Light or dark, 22 backdrops or a photo of your own, and any monospaced font you have installed. Try a backdrop:</p>
+        <div class="stage" data-look>
+          <picture>
+            <source srcset="./src/looks/aurora-light.webp" media="(prefers-color-scheme: light)" />
+            <img src="./src/looks/aurora-dark.webp" alt="hui with the backdrop aurora" width="1440" height="888" loading="lazy" />
+          </picture>
         </div>
+        <div class="looks" role="group" aria-label="Backdrops" data-looks></div>
       </section>
 
       <section class="block">
