@@ -14,7 +14,7 @@
   import { terminalImage } from "$lib/state/terminal-image.svelte";
   import { Button } from "$lib/components/ui/button";
   import ConfirmDialog from "$lib/components/common/ConfirmDialog.svelte";
-  import { terminalTheme, terminalFrame, terminalThemeFor } from "./theme";
+  import { inactiveCursor, terminalTheme, terminalFrame, terminalThemeFor } from "./theme";
   import { offerSearch } from "$lib/state/terminal-search.svelte";
   import { openTerminal } from "./open-terminal";
   import { PaneSearch } from "./pane-search.svelte";
@@ -75,6 +75,7 @@
       letterSpacing: settings.letterSpacing,
       scrollSensitivity: settings.scrollSpeed,
       cursorStyle: settings.cursorStyle,
+      cursorInactiveStyle: inactiveCursor(settings.cursorStyle),
       cursorBlink: settings.cursorBlink,
       scrollback: settings.scrollback,
       allowProposedApi: true,
@@ -270,6 +271,7 @@
     t.options.lineHeight = settings.lineHeight;
     t.options.letterSpacing = settings.letterSpacing;
     t.options.cursorStyle = settings.cursorStyle;
+    t.options.cursorInactiveStyle = inactiveCursor(settings.cursorStyle);
     t.options.cursorBlink = settings.cursorBlink;
     t.options.scrollback = settings.scrollback;
     t.options.scrollSensitivity = settings.scrollSpeed;

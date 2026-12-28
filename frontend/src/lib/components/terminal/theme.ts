@@ -1,6 +1,9 @@
-import type { ITheme } from "@xterm/xterm";
+import type { ITerminalOptions, ITheme } from "@xterm/xterm";
+import type { CursorStyle } from "$lib/settings-file";
 import type { TerminalStyle, Theme } from "$lib/state/settings.svelte";
 import { findScheme } from "./schemes";
+
+type CursorInactiveStyle = NonNullable<ITerminalOptions["cursorInactiveStyle"]>;
 
 /** Graphite ANSI palette: muted, so output stays readable next to the chrome rather than neon. */
 const darkAnsi: ITheme = {
@@ -77,6 +80,14 @@ export function cssColor(el: Element, name: string, fallback: string): string {
   const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
   const hex = (n: number) => n.toString(16).padStart(2, "0");
   return `#${hex(r)}${hex(g)}${hex(b)}${a < 255 ? hex(a) : ""}`;
+}
+
+/**
+ * The cursor of a terminal without the keyboard. xterm would outline a block whatever shape is set;
+ * bar and underline keep theirs, and only the block turns hollow, which tells the focused split apart.
+ */
+export function inactiveCursor(style: CursorStyle): CursorInactiveStyle {
+  return style === "block" ? "outline" : style;
 }
 
 /** The colour a terminal sits on, as CSS: for its frame before the terminal itself is there. */

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cssColor, terminalTheme, terminalThemeFor } from "./theme";
+import { cssColor, inactiveCursor, terminalTheme, terminalThemeFor } from "./theme";
 
 // The browser pieces cssColor and terminalThemeFor use: computed CSS custom properties and a 2D
 // canvas that parses colours. The fake canvas accepts only the forms the tests use (hex, rgba).
@@ -81,6 +81,14 @@ describe("cssColor", () => {
   it("reads the colour #010203 rather than treating it as unparsable", () => {
     cssVars["--c"] = "#010203";
     expect(cssColor(el, "--c", "#000000")).toBe("#010203");
+  });
+});
+
+describe("inactiveCursor", () => {
+  it("keeps bar and underline, and turns only the block hollow", () => {
+    expect(inactiveCursor("bar")).toBe("bar");
+    expect(inactiveCursor("underline")).toBe("underline");
+    expect(inactiveCursor("block")).toBe("outline");
   });
 });
 
