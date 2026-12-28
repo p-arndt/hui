@@ -106,6 +106,11 @@ export const SCHEMES: Scheme[] = [
     "#484f58", "#ff7b72", "#3fb950", "#d29922", "#58a6ff", "#bc8cff", "#39c5cf", "#b1bac4",
     "#6e7681", "#ffa198", "#56d364", "#e3b341", "#79c0ff", "#d2a8ff", "#56d4dd", "#ffffff",
   ]),
+  // The 16 VGA text mode colours, as in an OS/2 or DOS window and on the Linux console.
+  scheme("os2", "OS/2", ["#000000", "#aaaaaa", "#aaaaaa", "#0000aa"], [
+    "#000000", "#aa0000", "#00aa00", "#aa5500", "#0000aa", "#aa00aa", "#00aaaa", "#aaaaaa",
+    "#555555", "#ff5555", "#55ff55", "#ffff55", "#5555ff", "#ff55ff", "#55ffff", "#ffffff",
+  ]),
   scheme("solarized-dark", "Solarized Dark", ["#002b36", "#839496", "#93a1a1", "#073642"], solarizedAnsi),
   scheme("solarized-light", "Solarized Light", ["#fdf6e3", "#657b83", "#586e75", "#eee8d5"], solarizedAnsi, true),
 ];
