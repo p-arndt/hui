@@ -30,6 +30,7 @@ import {
   SETTINGS,
   SIDEBARS,
   TERMINAL_LOOKS,
+  TERMINAL_TABS,
   THEMES,
   isVisible,
   matches,
@@ -116,6 +117,15 @@ describe("rows", () => {
       const positions = ids.map((id) => order.indexOf(id));
       expect(positions).toEqual([...positions].sort((a, b) => a - b));
     }
+  });
+
+  it("every terminal row sits in a tab that exists, and no other row has one", () => {
+    const tabs = values(TERMINAL_TABS);
+    for (const r of SETTINGS) {
+      if (r.section === "terminal") expect(tabs, r.id).toContain(r.tab);
+      else expect(r.tab, r.id).toBeUndefined();
+    }
+    for (const t of tabs) expect(rowsIn("terminal").some((r) => r.tab === t), t).toBe(true);
   });
 
   it("rowsIn returns only the rows of that section", () => {

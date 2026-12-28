@@ -20,6 +20,7 @@
 	import VersionBadge from "./VersionBadge.svelte";
 	import Glide from "$lib/components/common/Glide.svelte";
 	import FontInput from "./FontInput.svelte";
+	import SchemePicker from "./SchemePicker.svelte";
 	import SettingRow from "./SettingRow.svelte";
 	import SettingsJsonEditor from "./SettingsJsonEditor.svelte";
 	import Segmented from "$lib/components/common/Segmented.svelte";
@@ -34,7 +35,6 @@
 	import { readImage } from "$lib/image-file";
 	import { PICKER_ID } from "$lib/keybindings-file";
 	import { loginStart } from "$lib/state/login-start.svelte";
-	import { SCHEMES, findScheme } from "$lib/components/terminal/schemes";
 	import ShortcutsEditor from "./ShortcutsEditor.svelte";
 	import ComboInput from "$lib/components/common/ComboInput.svelte";
 	import { appearance } from "$lib/state/appearance.svelte";
@@ -57,6 +57,7 @@
 		SECTIONS,
 		SIDEBARS,
 		TERMINAL_LOOKS,
+		TERMINAL_TABS,
 		THEMES,
 		isVisible,
 		matches,
@@ -64,6 +65,7 @@
 		shownFor,
 		type SectionId,
 		type SettingDef,
+		type TerminalTab,
 	} from "./catalog";
 
 	const ICONS = {
@@ -80,6 +82,10 @@
 	const PHOTO_MAX_SIDE = 3840;
 
 	let section = $state<SectionId>("general");
+	let terminalTab = $state<TerminalTab>("colours");
+	/** Three rows at the usual sizes, so the settings get the room; more only when large text or padding would leave less than two. */
+	const previewHeight = $derived(Math.min(140, Math.max(72, Math.ceil(2 * settings.paddingY + 2 * 1.35 * settings.fontSize * settings.lineHeight))));
+	let scroller = $state<HTMLElement | null>(null);
 	/** The search field's text. While it holds any, the content lists matches from every page. */
 	let query = $state("");
 	const needle = $derived(query.trim().toLowerCase());
@@ -110,11 +116,11 @@
 	});
 	const resultCount = $derived(results.reduce((n, g) => n + g.rows.length, 0));
 
-	/** The visible rows of a page, under their group headings; a group with no visible row is left out. */
-	function groupsOf(s: SectionId): { title: string; rows: SettingDef[] }[] {
+	/** The visible rows of a page or one of its tabs, under their group headings; a group with no visible row is left out. */
+	function groupsOf(s: SectionId, tab?: TerminalTab): { title: string; rows: SettingDef[] }[] {
 		const out: { title: string; rows: SettingDef[] }[] = [];
 		for (const r of rowsIn(s)) {
-			if (!isVisible(r)) continue;
+			if (r.tab !== tab || !isVisible(r)) continue;
 			let g = out.find((x) => x.title === r.group);
 			if (!g) {
 				g = { title: r.group, rows: [] };
@@ -166,6 +172,12 @@
 		} catch (e) {
 			fileError = (e as Error).message;
 		}
+	}
+
+	/** The preview does not scroll with the rows, but the wheel over it still moves them. */
+	function scrollRows(e: WheelEvent) {
+		if (e.ctrlKey) return;
+		scroller?.scrollBy({ top: e.deltaMode === WheelEvent.DOM_DELTA_LINE ? e.deltaY * 16 : e.deltaY });
 	}
 
 	function setScrollback(e: Event) {
@@ -282,7 +294,7 @@
 		<Slider type="single" aria-label="Letter spacing" class="w-40" min={0} max={4} step={0.5} value={settings.letterSpacing} onValueChange={(letterSpacing) => settings.set({ letterSpacing })} />
 		<span class="measured w-9 text-right text-xs text-muted-foreground">{settings.letterSpacing}px</span>
 	{:else if id === "cursorStyle"}
-		<Segmented class="w-60" label="Cursor style" options={CURSORS} value={settings.cursorStyle} onchange={(cursorStyle: CursorStyle) => settings.set({ cursorStyle })} />
+		<Segmented class="w-60" label="Cursor shape" options={CURSORS} value={settings.cursorStyle} onchange={(cursorStyle: CursorStyle) => settings.set({ cursorStyle })} />
 	{:else if id === "cursorBlink"}
 		<Switch id="setting-cursorBlink" checked={settings.cursorBlink} onCheckedChange={(cursorBlink) => settings.set({ cursorBlink })} />
 	{:else if id === "terminalStyle"}
@@ -299,25 +311,17 @@
 			onValueChange={(glassTransparency) => settings.set({ glassTransparency })}
 		/>
 		<span class="measured w-9 text-right text-xs text-muted-foreground">{settings.glassTransparency}%</span>
+	{:else if id === "colorScheme" && searching}
+		<Button
+			variant="secondary"
+			size="sm"
+			onclick={() => {
+				pick("terminal");
+				terminalTab = "colours";
+			}}>Choose…</Button
+		>
 	{:else if id === "colorScheme"}
-		<Select.Root type="single" value={settings.colorScheme} onValueChange={(colorScheme) => settings.set({ colorScheme })}>
-			<Select.Trigger id="terminal-scheme" size="sm" class="w-48">{findScheme(settings.colorScheme)?.label ?? "hui"}</Select.Trigger>
-			<Select.Content>
-				<Select.Item value="hui" label="hui">hui</Select.Item>
-				{#each SCHEMES as sc (sc.id)}
-					<Select.Item value={sc.id} label={sc.label}>
-						<span class="flex items-center gap-2">
-							<span class="flex overflow-hidden rounded-sm ring-1 ring-foreground/10" aria-hidden="true">
-								{#each [sc.colors.background, sc.colors.red, sc.colors.green, sc.colors.blue, sc.colors.foreground] as c (c)}
-									<span class="size-2.5" style:background={c}></span>
-								{/each}
-							</span>
-							{sc.label}
-						</span>
-					</Select.Item>
-				{/each}
-			</Select.Content>
-		</Select.Root>
+		<SchemePicker />
 	{:else if id === "paddingX"}
 		<Slider type="single" aria-label="Side padding" class="w-40" min={0} max={48} step={2} value={settings.paddingX} onValueChange={(paddingX) => settings.set({ paddingX })} />
 		<span class="measured w-9 text-right text-xs text-muted-foreground">{settings.paddingX}px</span>
@@ -412,8 +416,8 @@
 	</SettingRow>
 {/snippet}
 
-{#snippet pageRows(s: SectionId)}
-	{#each groupsOf(s) as g (g.title)}
+{#snippet pageRows(s: SectionId, tab?: TerminalTab)}
+	{#each groupsOf(s, tab) as g (g.title)}
 		<section class="flex flex-col gap-2">
 			<h3 class="text-[15px] leading-none font-semibold tracking-[-0.01em] text-foreground">{g.title}</h3>
 			<div>
@@ -517,7 +521,30 @@
 					</button>
 				</header>
 
-				<div class="min-h-0 flex-1 overflow-y-auto px-8 pb-8">
+				{#if section === "terminal" && !searching && !json}
+					<!-- Above the scrolling rows, so the preview stays in sight while its settings change. -->
+					<div class="shrink-0 px-8 pb-6" onwheel={scrollRows}>
+						<div class="flex max-w-2xl flex-col gap-3">
+							<Segmented
+								label="Terminal settings"
+								options={TERMINAL_TABS}
+								value={terminalTab}
+								onchange={(tab: TerminalTab) => {
+									terminalTab = tab;
+									scroller?.scrollTo({ top: 0 });
+								}}
+							/>
+							{#if terminalTab !== "behaviour"}
+								<!-- Its height is held while xterm loads, so the rows below do not move. -->
+								<div style:height="{previewHeight}px">
+									{#await import("./TerminalPreview.svelte") then { default: TerminalPreview }}<TerminalPreview />{/await}
+								</div>
+							{/if}
+						</div>
+					</div>
+				{/if}
+
+				<div bind:this={scroller} class="min-h-0 flex-1 overflow-y-auto px-8 pb-8">
 					{#if searching}
 						<div class="flex max-w-2xl flex-col gap-9">
 							{#each results as hit (hit.section.value)}
@@ -561,16 +588,7 @@
 
 						<Tabs.Content value="terminal" class="outline-none">
 							{#if section === "terminal"}
-								<div class="flex max-w-2xl flex-col gap-9">
-									<section class="flex flex-col gap-4">
-										<h3 class="text-[15px] leading-none font-semibold tracking-[-0.01em] text-foreground">Preview</h3>
-										<!-- Its height is held while xterm loads, so the rows below do not move. -->
-										<div class="h-[140px]">
-											{#await import("./TerminalPreview.svelte") then { default: TerminalPreview }}<TerminalPreview />{/await}
-										</div>
-									</section>
-									{@render pageRows("terminal")}
-								</div>
+								<div class="flex max-w-2xl flex-col gap-9">{@render pageRows("terminal", terminalTab)}</div>
 							{/if}
 						</Tabs.Content>
 

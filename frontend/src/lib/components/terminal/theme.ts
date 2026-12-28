@@ -47,6 +47,11 @@ const lightAnsi: ITheme = {
   brightWhite: "#7c858f",
 };
 
+/** The palette of the hui scheme: dark on the dark style, else after the app theme. */
+export function huiPalette(style: TerminalStyle, appTheme: Theme): ITheme {
+  return style === "dark" || appTheme === "dark" ? darkAnsi : lightAnsi;
+}
+
 /**
  * Graphite terminal theme (the `dark` terminal style). Background is the dark `--color-paper-3`
  * (oklch 19% 0.009 260), the signal blue is the cursor.
@@ -120,11 +125,10 @@ export function terminalThemeFor(
   } else if (style === "dark") {
     theme = { ...terminalTheme };
   } else {
-    const ansi = appTheme === "dark" ? darkAnsi : lightAnsi;
     const surface = cssColor(el, "--color-paper-3", appTheme === "dark" ? "#111418" : "#ffffff");
     const accent = cssColor(el, "--color-accent", "#7aa2ff");
     theme = {
-      ...ansi,
+      ...huiPalette(style, appTheme),
       background: surface,
       cursor: accent,
       cursorAccent: surface,

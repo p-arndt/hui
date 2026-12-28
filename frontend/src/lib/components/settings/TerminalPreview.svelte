@@ -17,14 +17,15 @@
   const imageSize = $derived(
     ({ cover: "cover", contain: "contain", stretch: "100% 100%", tile: "auto" } as const)[settings.imageFit],
   );
-  /** Plain output: an ls-style listing with colour, and a second prompt with the cursor. */
+  /**
+   * Plain output: a short listing with colour, and a second prompt with the cursor. xterm draws
+   * none before the first focus, which never comes here, unless the output switches screens: ?47l
+   * goes to the normal one, where it already is.
+   */
   const SAMPLE = [
-    "\x1b[1;32myou@server\x1b[0m:\x1b[1;34m~\x1b[0m$ ls -la",
-    "drwxr-xr-x  4 you you 4096 Dec 16 10:12 \x1b[1;34msrc\x1b[0m",
-    "-rwxr-xr-x  1 you you  812 Dec 16 09:40 \x1b[1;32mdeploy.sh\x1b[0m",
-    "-rw-r--r--  1 you you  220 Dec 15 18:03 \x1b[33mnotes.md\x1b[0m",
-    "-rw-r--r--  1 you you 1046 Dec 14 22:51 \x1b[31merror.log\x1b[0m",
-    "\x1b[1;32myou@server\x1b[0m:\x1b[1;34m~\x1b[0m$ ",
+    "\x1b[1;32myou@server\x1b[0m:\x1b[1;34m~\x1b[0m$ ls",
+    "\x1b[1;34msrc\x1b[0m  \x1b[1;32mdeploy.sh\x1b[0m  \x1b[33mnotes.md\x1b[0m  \x1b[31merror.log\x1b[0m  \x1b[36mlink\x1b[0m",
+    "\x1b[1;32myou@server\x1b[0m:\x1b[1;34m~\x1b[0m$ \x1b[?47l",
   ].join("\r\n");
 
   let container: HTMLDivElement | undefined = $state();
@@ -127,7 +128,7 @@
 
 <!-- The wrapper carries the same data attributes as Terminal.svelte, so app.css styles it alike. -->
 <div
-  class="relative h-[140px] w-full overflow-hidden rounded-xl bg-(--term-bg) ring-1 ring-foreground/6"
+  class="relative h-full w-full overflow-hidden rounded-xl bg-(--term-bg) ring-1 ring-foreground/6"
   style:--term-bg={termBg}
   style:padding="{settings.paddingY}px {settings.paddingX}px"
   data-terminal=""
@@ -150,8 +151,13 @@
 </div>
 
 <style>
-  /* Nothing behind the cells when an image or the desktop should show (as in Terminal.svelte). */
-  [data-terminal-clear] :global(.xterm .xterm-viewport) {
+  /* xterm's black viewport would cover the image and the desktop, and its edge shows as a line on a
+     light terminal. The wrapper paints the background. */
+  [data-terminal] :global(.xterm .xterm-viewport) {
     background-color: transparent;
+  }
+  /* Large text pushes the first row out of sight; there is nothing to scroll here. */
+  [data-terminal] :global(.xterm .scrollbar) {
+    display: none;
   }
 </style>

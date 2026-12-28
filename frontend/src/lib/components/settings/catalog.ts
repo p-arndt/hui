@@ -20,6 +20,15 @@ export const SECTIONS: { value: SectionId; label: string; hint: string; }[] = [
 	{ value: "about", label: "About", hint: "Version, updates and the files behind these settings." },
 ];
 
+/** The Terminal page is split: its settings do not fit one screen, and the first two parts share the preview. */
+export type TerminalTab = "colours" | "text" | "behaviour";
+
+export const TERMINAL_TABS: { value: TerminalTab; label: string }[] = [
+	{ value: "colours", label: "Colours and background" },
+	{ value: "text", label: "Text and layout" },
+	{ value: "behaviour", label: "Behaviour" },
+];
+
 export const ARTS: { value: Art; label: string }[] = [
 	{ value: "aurora", label: "Aurora" },
 	{ value: "dusk", label: "Dusk" },
@@ -147,6 +156,8 @@ export interface SettingDef {
 	/** Names the control in SettingsDialog.svelte, and the row in search. */
 	id: string;
 	section: SectionId;
+	/** The part of the Terminal page the row sits in. */
+	tab?: TerminalTab;
 	/** The heading of the card the row sits in on its page. */
 	group: string;
 	title: string;
@@ -357,27 +368,31 @@ export const SETTINGS: SettingDef[] = [
 		...fromSettings("hostRowSecond"),
 	},
 
-	// Terminal: text and cursor
-	{ id: "fontFamily", section: "terminal", group: "Text and cursor", title: "Font", hint: "Any monospaced font installed on this computer.", forId: "terminal-font", ...fromSettings("fontFamily") },
-	{ id: "fontSize", section: "terminal", group: "Text and cursor", title: "Font size", ...fromSettings("fontSize") },
-	{ id: "lineHeight", section: "terminal", group: "Text and cursor", title: "Line height", hint: "Space between rows, as a multiple of the font size.", ...fromSettings("lineHeight") },
-	{ id: "letterSpacing", section: "terminal", group: "Text and cursor", title: "Letter spacing", ...fromSettings("letterSpacing") },
-	{ id: "cursorStyle", section: "terminal", group: "Text and cursor", title: "Cursor", ...fromSettings("cursorStyle") },
-	{ id: "cursorBlink", section: "terminal", group: "Text and cursor", title: "Blink cursor", forId: "setting-cursorBlink", ...fromSettings("cursorBlink") },
-
-	// Terminal: colours and padding
+	// Terminal: colours and background
+	{
+		id: "colorScheme",
+		section: "terminal",
+		tab: "colours",
+		group: "Colours",
+		title: "Colour scheme",
+		hint: "hui is the app's own look. The others bring their own colours and, unless the style is Glass, their own background.",
+		stacked: true,
+		...fromSettings("colorScheme"),
+	},
 	{
 		id: "terminalStyle",
 		section: "terminal",
-		group: "Colours and padding",
+		tab: "colours",
+		group: "Background",
 		title: "Style",
-		hint: "Dark always, follow the app, or Glass: the window's background shows through.",
+		hint: "Glass lets the window's background show through. Dark and Match app differ only with the hui scheme.",
 		...fromSettings("terminalStyle"),
 	},
 	{
 		id: "glassTransparency",
 		section: "terminal",
-		group: "Colours and padding",
+		tab: "colours",
+		group: "Background",
 		title: "Glass transparency",
 		hint: "How much of the background shows through the terminal.",
 		visible: () => settings.terminalStyle === "glass",
@@ -385,33 +400,22 @@ export const SETTINGS: SettingDef[] = [
 		...fromSettings("glassTransparency"),
 	},
 	{
-		id: "colorScheme",
-		section: "terminal",
-		group: "Colours and padding",
-		title: "Colour scheme",
-		hint: "hui follows the style above. A scheme brings its own colours and background, unless the style is Glass.",
-		forId: "terminal-scheme",
-		...fromSettings("colorScheme"),
-	},
-	{ id: "paddingX", section: "terminal", group: "Colours and padding", title: "Padding left and right", ...fromSettings("paddingX") },
-	{ id: "paddingY", section: "terminal", group: "Colours and padding", title: "Padding top and bottom", ...fromSettings("paddingY") },
-
-	// Terminal: background image
-	{
 		id: "terminalImage",
 		section: "terminal",
-		group: "Background image",
+		tab: "colours",
+		group: "Background",
 		title: "Background image",
 		hint: "Shown behind the text, over the terminal's background.",
 		isModified: hasTerminalImage,
 		reset: () => terminalImage.clear(),
 	},
-	{ id: "imageOpacity", section: "terminal", group: "Background image", title: "Image opacity", visible: hasTerminalImage, dependsOn: "terminalImage", ...fromSettings("imageOpacity") },
-	{ id: "imageFit", section: "terminal", group: "Background image", title: "Image fit", visible: hasTerminalImage, dependsOn: "terminalImage", ...fromSettings("imageFit") },
+	{ id: "imageOpacity", section: "terminal", tab: "colours", group: "Background", title: "Image opacity", visible: hasTerminalImage, dependsOn: "terminalImage", ...fromSettings("imageOpacity") },
+	{ id: "imageFit", section: "terminal", tab: "colours", group: "Background", title: "Image fit", visible: hasTerminalImage, dependsOn: "terminalImage", ...fromSettings("imageFit") },
 	{
 		id: "imagePosition",
 		section: "terminal",
-		group: "Background image",
+		tab: "colours",
+		group: "Background",
 		title: "Image position",
 		hint: "Where the image sits when it does not fill the terminal.",
 		forId: "terminal-image-position",
@@ -420,28 +424,40 @@ export const SETTINGS: SettingDef[] = [
 		...fromSettings("imagePosition"),
 	},
 
+	// Terminal: text and layout
+	{ id: "fontFamily", section: "terminal", tab: "text", group: "Text", title: "Font", hint: "Any monospaced font installed on this computer.", forId: "terminal-font", ...fromSettings("fontFamily") },
+	{ id: "fontSize", section: "terminal", tab: "text", group: "Text", title: "Font size", ...fromSettings("fontSize") },
+	{ id: "lineHeight", section: "terminal", tab: "text", group: "Text", title: "Line height", hint: "Space between rows, as a multiple of the font size.", ...fromSettings("lineHeight") },
+	{ id: "letterSpacing", section: "terminal", tab: "text", group: "Text", title: "Letter spacing", ...fromSettings("letterSpacing") },
+	{ id: "cursorStyle", section: "terminal", tab: "text", group: "Cursor", title: "Cursor shape", ...fromSettings("cursorStyle") },
+	{ id: "cursorBlink", section: "terminal", tab: "text", group: "Cursor", title: "Blink cursor", forId: "setting-cursorBlink", ...fromSettings("cursorBlink") },
+	{ id: "paddingX", section: "terminal", tab: "text", group: "Padding", title: "Padding left and right", ...fromSettings("paddingX") },
+	{ id: "paddingY", section: "terminal", tab: "text", group: "Padding", title: "Padding top and bottom", ...fromSettings("paddingY") },
+
 	// Terminal: behaviour
-	{ id: "copyOnSelect", section: "terminal", group: "Behaviour", title: "Copy on select", hint: "Selecting text copies it, no Ctrl+C needed.", forId: "setting-copyOnSelect", ...fromSettings("copyOnSelect") },
-	{
-		id: "hideMouseWhileTyping",
-		section: "terminal",
-		group: "Behaviour",
-		title: "Hide mouse while typing",
-		hint: "The pointer comes back when you move the mouse.",
-		forId: "setting-hideMouse",
-		...fromSettings("hideMouseWhileTyping"),
-	},
+	{ id: "copyOnSelect", section: "terminal", tab: "behaviour", group: "Copy and paste", title: "Copy on select", hint: "Selecting text copies it, no Ctrl+C needed.", forId: "setting-copyOnSelect", ...fromSettings("copyOnSelect") },
 	{
 		id: "pasteProtection",
 		section: "terminal",
-		group: "Behaviour",
+		tab: "behaviour",
+		group: "Copy and paste",
 		title: "Ask before pasting several lines",
 		hint: "Only when the shell would run each line on its own (no bracketed paste).",
 		forId: "setting-pasteProtection",
 		...fromSettings("pasteProtection"),
 	},
-	{ id: "scrollSpeed", section: "terminal", group: "Behaviour", title: "Scroll speed", ...fromSettings("scrollSpeed") },
-	{ id: "scrollback", section: "terminal", group: "Behaviour", title: "Scrollback", hint: "Lines kept per terminal, 500 to 100 000.", forId: "terminal-scrollback", ...fromSettings("scrollback") },
+	{ id: "scrollSpeed", section: "terminal", tab: "behaviour", group: "Scrolling and mouse", title: "Scroll speed", ...fromSettings("scrollSpeed") },
+	{ id: "scrollback", section: "terminal", tab: "behaviour", group: "Scrolling and mouse", title: "Scrollback", hint: "Lines kept per terminal, 500 to 100 000.", forId: "terminal-scrollback", ...fromSettings("scrollback") },
+	{
+		id: "hideMouseWhileTyping",
+		section: "terminal",
+		tab: "behaviour",
+		group: "Scrolling and mouse",
+		title: "Hide mouse while typing",
+		hint: "The pointer comes back when you move the mouse.",
+		forId: "setting-hideMouse",
+		...fromSettings("hideMouseWhileTyping"),
+	},
 
 	// Server
 	{
