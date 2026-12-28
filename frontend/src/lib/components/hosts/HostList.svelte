@@ -55,7 +55,19 @@
 		}
 	}
 
+	let {
+		rail = false,
+		busy = $bindable(false),
+	}: {
+		/** The sidebar is a rail of icons that opens over the window; what has no room in it is styled
+		 *  with the `rail:` variant (app.css), so every row keeps its place while it opens. */
+		rail?: boolean;
+		/** Something is going on in here that a closing rail would interrupt. */
+		busy?: boolean;
+	} = $props();
+
 	let query = $state("");
+	let filterFocused = $state(false);
 	let collapsed = $state<string[]>(loadCollapsed());
 	let inputEl = $state<HTMLInputElement | null>(null);
 	let scrollEl = $state<HTMLDivElement | null>(null);
@@ -166,6 +178,10 @@
 	let folderMenuOpen = $state(false);
 	/** The folder whose jump host dialog is open. */
 	let jumpFolder = $state<string | null>(null);
+
+	$effect(() => {
+		busy = filterFocused || query !== "" || creating !== null || renaming !== null || menuOpen || folderMenuOpen || drag.current !== null;
+	});
 
 	async function submitNewFolder(name: string) {
 		const c = creating;
@@ -415,27 +431,32 @@
 
 <!-- Keys for the whole sidebar (filter and list) are handled here. -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="flex h-full min-h-0 flex-col text-sm" {onkeydown}>
-	<!-- Header -->
-	<div class="flex h-9 shrink-0 items-center gap-2 px-3">
-		<span class="section-label">Hosts</span>
-		<span class="measured text-[10px] text-muted-foreground/60">{ws.hosts.length}</span>
-		<div class="ml-auto flex items-center gap-0.5">
-			<IconButton label="Import ~/.ssh/config" size="icon-xs" class="text-muted-foreground hover:bg-hover hover:text-foreground" onclick={() => void ws.importConfig()}>
-				<DownloadIcon />
-			</IconButton>
-			<IconButton label="New folder" size="icon-xs" class="text-muted-foreground hover:bg-hover hover:text-foreground" onclick={() => (creating = { forAlias: null })}>
-				<FolderPlusIcon />
-			</IconButton>
-			<IconButton label="New host" size="icon-xs" class="text-muted-foreground hover:bg-hover hover:text-foreground" onclick={() => ws.editHost(null)}>
-				<PlusIcon />
-			</IconButton>
+<div class="@container flex h-full min-h-0 flex-col text-sm" {onkeydown}>
+	{#snippet buttons()}
+		<IconButton label="Import ~/.ssh/config" size="icon-xs" class="text-muted-foreground hover:bg-hover hover:text-foreground" onclick={() => void ws.importConfig()}>
+			<DownloadIcon />
+		</IconButton>
+		<IconButton label="New folder" size="icon-xs" class="text-muted-foreground hover:bg-hover hover:text-foreground" onclick={() => (creating = { forAlias: null })}>
+			<FolderPlusIcon />
+		</IconButton>
+		<IconButton label="New host" size="icon-xs" class="text-muted-foreground hover:bg-hover hover:text-foreground" onclick={() => ws.editHost(null)}>
+			<PlusIcon />
+		</IconButton>
+	{/snippet}
+
+	<!-- The rail has no header: over its icons it would be a gap. The buttons sit beside the filter. -->
+	{#if !rail}
+		<div class="flex h-9 shrink-0 items-center gap-2 px-3">
+			<!-- In a narrow sidebar the count goes first, then the word; the buttons stay. -->
+			<span class="section-label hidden @min-[148px]:inline">Hosts</span>
+			<span class="measured hidden text-[10px] text-muted-foreground/60 @min-[172px]:inline">{ws.hosts.length}</span>
+			<div class="ml-auto flex items-center gap-0.5">{@render buttons()}</div>
 		</div>
-	</div>
+	{/if}
 
 	<!-- Filter: filters the host list only; the open tabs always stay visible. -->
-	<div class="shrink-0 px-2 pb-2">
-		<div class="relative">
+	<div class={["flex shrink-0 items-center gap-1 px-2 pb-2 rail:pr-0.5", rail && "pt-1"]}>
+		<div class="relative min-w-0 flex-1 rounded-md rail:hover:bg-hover">
 			<SearchIcon
 				class="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
 			/>
@@ -447,7 +468,9 @@
 				autocomplete="off"
 				spellcheck={false}
 				aria-label="Filter hosts"
-				class="pr-7 pl-8 placeholder:text-muted-foreground/70"
+				onfocus={() => (filterFocused = true)}
+				onblur={() => (filterFocused = false)}
+				class="pr-7 pl-8 placeholder:text-muted-foreground/70 rail:cursor-pointer rail:border-transparent! rail:bg-transparent! rail:px-0 rail:shadow-none! rail:placeholder:text-transparent"
 			/>
 			{#if query}
 				<Button
@@ -465,10 +488,11 @@
 				</Button>
 			{/if}
 		</div>
+		{#if rail}<div class="flex shrink-0 items-center gap-0.5 rail:hidden">{@render buttons()}</div>{/if}
 	</div>
 
 	<!-- One scroll area: open tabs on top, the host list below. -->
-	<div bind:this={scrollEl} class="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
+	<div bind:this={scrollEl} class="min-h-0 flex-1 overflow-y-auto px-2 pb-2 rail:pr-0.5 rail:[scrollbar-width:none] rail:[&::-webkit-scrollbar]:hidden">
 		{#if settings.sidebarStyle === "activity"}<OpenTabs
 				cursor={tabCursor}
 				{listFocused}
@@ -520,10 +544,11 @@
 					{/each}
 				</div>
 			{:else if ws.hosts.length === 0}
-				<div class="flex flex-col items-center gap-1.5 px-4 py-10 text-center">
+				<div class="flex flex-col items-center gap-1.5 px-4 py-10 text-center @max-[200px]:px-1 rail:hidden">
 					<p class="text-[13px] font-medium text-foreground">No hosts yet</p>
-					<p class="text-xs text-muted-foreground">hop reads ~/.ssh/hop.config</p>
-					<div class="mt-3 flex flex-wrap justify-center gap-2">
+					<p class="text-xs wrap-anywhere text-muted-foreground">hop reads ~/.ssh/hop.config</p>
+					<!-- Too wide for a narrow sidebar; the buttons above and the start screen offer both as well. -->
+					<div class="mt-3 flex flex-wrap justify-center gap-2 @max-[200px]:hidden">
 						<Button size="sm" variant="secondary" onclick={() => void ws.importConfig()}>
 							<DownloadIcon />
 							Import ~/.ssh/config
@@ -564,7 +589,11 @@
 						class="mb-2"
 						tabindex={s.folder ? 0 : -1}
 						triggerClass={cn(
-							"h-6 gap-1 rounded-md px-2",
+							"relative h-6 gap-1 rounded-md px-2",
+							// In the rail a line stands for the heading, and the chevron for one that is folded.
+							isCollapsed(s.key)
+								? "rail:[&>:not(svg:first-child)]:invisible"
+								: "rail:*:invisible rail:before:absolute rail:before:left-2.5 rail:before:h-px rail:before:w-3.5 rail:before:bg-foreground/15",
 							// A collapsed folder that would take the dragged host lights up.
 							drag.host && drag.current?.target?.key === s.key && isCollapsed(s.key) && "bg-signal/10 text-foreground",
 						)}
@@ -597,7 +626,7 @@
 							<!-- Hidden while a host is dragged: it would come and go as the gap moves and
 							     shift the list under the pointer. An empty folder's heading still takes the host. -->
 							{#if !s.items.length && !drag.host}
-								<div class="rounded-md px-2.5 py-1 text-[11.5px] text-muted-foreground/50">
+								<div class="rounded-md px-2.5 py-1 text-[11.5px] text-muted-foreground/50 rail:invisible rail:whitespace-nowrap">
 									{#if !s.folder}Drop here to take a host out of its folder{:else if ws.hosts.some((x) => x.pinned && (x.group ?? "").trim() === s.folder)}Only pinned hosts{:else}Empty – drag hosts here{/if}
 								</div>
 							{/if}
@@ -614,7 +643,7 @@
 									aria-selected={selected}
 									tabindex="-1"
 									data-alias={h.alias}
-									title={h.description ? `${targetOf(h)}\n${h.description}` : targetOf(h)}
+									title={[h.alias, targetOf(h), h.description].filter(Boolean).join("\n")}
 									class={cn(
 										// py-1 around an h-6 first line keeps a one-line row at 32px (ROW_PX); a second line
 										// only adds its own height.
@@ -629,7 +658,9 @@
 									onclick={() => {
 										tabCursorId = null;
 										ws.select(h.alias);
-										listEl?.focus();
+										// The list is taller than its scroll area: focusing it may scroll, and then a
+										// double click's second click lands on another host.
+										listEl?.focus({ preventScroll: true });
 									}}
 									ondblclick={() => void ws.open(h.alias)}
 									oncontextmenu={(e) => {

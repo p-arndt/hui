@@ -12,6 +12,13 @@
 @import './styles/os2.css';
 
 @custom-variant dark (&:is(.dark *));
+/* The sidebar as a rail of icons (lib/sidebar-width.ts), while it is not open: somewhere between
+ * the rail's width and the narrowest list. */
+@custom-variant rail {
+	@container (width < 84px) {
+		@slot;
+	}
+}
 
 /* shadcn's names, resolved from the Console tokens */
 :root {

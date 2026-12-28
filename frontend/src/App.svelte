@@ -1,19 +1,18 @@
 <script lang="ts">
 	import { onMount, untrack } from "svelte";
-	import * as Resizable from "$lib/components/ui/resizable";
 	import * as Tooltip from "$lib/components/ui/tooltip";
 	import { Toaster } from "$lib/components/ui/sonner";
 	import { fade } from "svelte/transition";
 	import BackdropArt from "$lib/components/BackdropArt.svelte";
 	import AmbientArt from "$lib/components/art/AmbientArt.svelte";
 	import ConfirmDialog from "$lib/components/common/ConfirmDialog.svelte";
-	import HostList from "$lib/components/hosts/HostList.svelte";
 	import HostDialog from "$lib/components/hosts/HostDialog.svelte";
 	import CommandPalette from "$lib/components/palette/CommandPalette.svelte";
 	import Lazy from "$lib/components/common/Lazy.svelte";
 	import AuthPromptDialog from "$lib/components/auth/AuthPromptDialog.svelte";
 	import HostKeyDialog from "$lib/components/auth/HostKeyDialog.svelte";
 	import TopBar from "$lib/components/workspace/TopBar.svelte";
+	import Sidebar from "$lib/components/workspace/Sidebar.svelte";
 	import GroupArea from "$lib/components/workspace/GroupArea.svelte";
 	import StatusBar from "$lib/components/workspace/StatusBar.svelte";
 	import EmptyState from "$lib/components/workspace/EmptyState.svelte";
@@ -28,7 +27,6 @@
 	import { whatsNew } from "$lib/state/whats-new.svelte";
 	import LeaderMenu from "$lib/components/workspace/LeaderMenu.svelte";
 	import { bunny } from "$lib/state/bunny.svelte";
-	import Drift from "$lib/components/season/Drift.svelte";
 	import Playground from "$lib/components/season/Playground.svelte";
 	import Flyby from "$lib/components/season/Flyby.svelte";
 	import { season } from "$lib/state/season.svelte";
@@ -57,17 +55,6 @@
 		if (greeted || !settingsFile.ready || !updater.version) return;
 		greeted = true;
 		untrack(() => whatsNew.greet(updater.version, settingsFile.content !== "", settings.showWhatsNew));
-	});
-
-	// The sidebar pane follows ws.sidebarOpen; dragging it closed writes back through onCollapse.
-	let sidebarPane = $state<ReturnType<typeof Resizable.Pane> | null>(null);
-
-	$effect(() => {
-		const open = ws.sidebarOpen;
-		const pane = sidebarPane;
-		if (!pane) return;
-		if (open && pane.isCollapsed()) pane.expand();
-		else if (!open && !pane.isCollapsed()) pane.collapse();
 	});
 
 	/** Alt+digit: the focused group's tabs, 9 is the last one. */
@@ -130,44 +117,15 @@
 		<TopBar />
 
 		<div class="flex min-h-0 flex-1 pr-2 pb-2">
-			<Resizable.PaneGroup direction="horizontal" class="min-h-0 flex-1">
-				<Resizable.Pane
-					bind:this={sidebarPane}
-					id="sidebar"
-					order={1}
-					defaultSize={22}
-					minSize={16}
-					maxSize={36}
-					collapsible
-					collapsedSize={0}
-					onCollapse={() => (ws.sidebarOpen = false)}
-					onExpand={() => (ws.sidebarOpen = true)}
-					inert={!ws.sidebarOpen}
-					class="relative isolate flex flex-col overflow-hidden"
-				>
-					<Drift />
-					<HostList />
-				</Resizable.Pane>
-				<!-- Always mounted and enabled: hiding or disabling it while a drag collapses the
-				     sidebar leaves paneforge mid-drag (stuck resize cursor, expand ignored). Collapsed,
-				     it sits at the window edge and drags the sidebar back out, as in VS Code. -->
-				<Resizable.Handle variant="gap" />
-
-				<Resizable.Pane
-					id="main"
-					order={2}
-					defaultSize={78}
-					minSize={30}
-					class="glass-card flex min-w-0 flex-col rounded-xl border bg-background shadow-panel"
-				>
-					{#if ws.tabs.length}
-						<!-- Each group has its own bar; bodies stay mounted in one layer, so moving a tab keeps its scrollback. -->
-						<GroupArea />
-					{:else}
-						<EmptyState />
-					{/if}
-				</Resizable.Pane>
-			</Resizable.PaneGroup>
+			<Sidebar />
+			<div id="main" class="glass-card flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border bg-background shadow-panel">
+				{#if ws.tabs.length}
+					<!-- Each group has its own bar; bodies stay mounted in one layer, so moving a tab keeps its scrollback. -->
+					<GroupArea />
+				{:else}
+					<EmptyState />
+				{/if}
+			</div>
 		</div>
 
 		<StatusBar />

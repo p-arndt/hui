@@ -79,20 +79,23 @@
 
 {#if ws.tabs.length}
 	<section class="mb-2" aria-label="Open tabs">
-		<div class="section-label flex h-6 items-center gap-1.5 px-2.5">
+		<div class="section-label relative flex h-6 items-center gap-1.5 px-2.5 rail:*:invisible rail:before:absolute rail:before:left-2.5 rail:before:h-px rail:before:w-3.5 rail:before:bg-foreground/15">
 			<span>Open</span>
 			<span class="measured ml-auto text-[10px] font-normal tabular-nums normal-case text-muted-foreground/60">{ws.tabs.length}</span>
 		</div>
 		{#each openGroups as g (g.alias)}
 			{@const status = asStatus(ws.statuses[g.alias])}
-			<!-- The whole row opens the host's menu, and the dots say so without having to point at it. -->
+			<!-- The whole row opens the host's menu, and the dots say so without having to point at it.
+			     A narrow sidebar leaves their room to the name. The button's border makes up the pixel
+			     that its padding is short of the host rows'. -->
 			<Button
 				variant="ghost"
 				size="sm"
 				tabindex={-1}
 				aria-haspopup="menu"
 				aria-label="Actions for {g.alias}"
-				class="group mb-0.5 h-8 w-full justify-start gap-2.5 rounded-md px-2.5 text-[13px] text-ink-2 transition-colors duration-(--dur-micro) hover:bg-hover hover:text-foreground"
+				title={g.alias}
+				class="group mb-0.5 h-8 w-full justify-start gap-2.5 rounded-md pr-2.5 pl-[9px] text-[13px] text-ink-2 transition-colors duration-(--dur-micro) hover:bg-hover hover:text-foreground"
 				onclick={(e) => {
 					const r = e.currentTarget.getBoundingClientRect();
 					onmenu?.(g.alias, r.left, r.bottom);
@@ -100,12 +103,12 @@
 				oncontextmenu={menuFor(g.alias)}
 			>
 				<HostIcon {status} />
-				<span class={["truncate", LINE[status].says ? "max-w-3/4 shrink-0" : "min-w-0"]}>{g.alias}</span>
-				{#if LINE[status].says}<span class={["min-w-0 truncate text-xs font-normal", status === "lost" ? "text-bad" : "text-muted-foreground"]}>{LINE[status].says}</span>{/if}
+				<span class={["truncate rail:hidden", LINE[status].says ? "max-w-3/4 shrink-0" : "min-w-0"]}>{g.alias}</span>
+				{#if LINE[status].says}<span class={["min-w-0 truncate rail:hidden text-xs font-normal", status === "lost" ? "text-bad" : "text-muted-foreground"]}>{LINE[status].says}</span>{/if}
 				{#if ws.colorOf(g.alias)}
-					<span class="size-2 shrink-0 rounded-full" style:background={tabColorValue(ws.colorOf(g.alias)!)} aria-hidden="true"></span>
+					<span class="size-2 shrink-0 rounded-full rail:hidden" style:background={tabColorValue(ws.colorOf(g.alias)!)} aria-hidden="true"></span>
 				{/if}
-				<EllipsisIcon class="ml-auto size-3.5 shrink-0 text-muted-foreground transition-colors duration-(--dur-micro) group-hover:text-foreground" />
+				<EllipsisIcon class="ml-auto hidden size-3.5 @min-[200px]:block shrink-0 text-muted-foreground transition-colors duration-(--dur-micro) group-hover:text-foreground" />
 			</Button>
 			<div class="flex flex-col gap-0.5">
 				{#each g.tabs as t, i (t.key ?? t.id)}
@@ -113,10 +116,10 @@
 					{@const visible = shown.has(t.id)}
 					{@const Icon = TAB_ICON[t.kind]}
 					{@const atCursor = cursor === t.id}
-					<div class="group relative pl-7" data-open-tab={t.id} transition:slide={rowSlide}>
+					<div class="group relative pl-7 motion-safe:transition-[padding] rail:pl-0" data-open-tab={t.id} transition:slide={rowSlide}>
 						<!-- The line from the host to its tabs. It lights up tab by tab when the connection comes up. -->
 						<span
-							class={["pointer-events-none absolute inset-y-0 left-4 w-2.5 opacity-60 transition-colors duration-300 *:absolute *:left-0 *:border-current", LINE[status].line]}
+							class={["pointer-events-none absolute rail:hidden inset-y-0 left-4 w-2.5 opacity-60 transition-colors duration-300 *:absolute *:left-0 *:border-current", LINE[status].line]}
 							style:transition-delay="{i * 90}ms"
 							aria-hidden="true"
 						>
@@ -129,7 +132,7 @@
 							tabindex={-1}
 							title={t.title}
 							class={cn(
-								"h-8 w-full justify-start gap-2 rounded-md pr-7 pl-2 text-[13px] font-normal text-ink-2 transition-colors duration-(--dur-micro) hover:bg-hover hover:text-foreground",
+								"h-8 w-full justify-start gap-2 rounded-md pr-2 pl-2 group-hover:pr-7 @min-[200px]:pr-7 rail:pr-0! rail:pl-[9px] text-[13px] font-normal text-ink-2 transition-colors duration-(--dur-micro) hover:bg-hover hover:text-foreground",
 								// No side bar: the tab with the keyboard is raised like the active tab in the tab
 								// bar; one on screen in another split gets the fill without the lift.
 								focused && "bg-foreground/10 font-medium text-foreground shadow-(--shadow-raise) hover:bg-foreground/12",
@@ -152,9 +155,9 @@
 							}}
 						>
 							<Icon class="size-3.5 shrink-0" />
-							<span class="min-w-0 flex-1 truncate text-left">{t.title}</span>
+							<span class="min-w-0 flex-1 truncate rail:hidden text-left">{t.title}</span>
 							{#if t.exited && !ws.returning(t)}
-								<span class="shrink-0 text-[10px] not-italic group-hover:hidden">exited</span>
+								<span class="shrink-0 text-[10px] not-italic group-hover:hidden rail:hidden">exited</span>
 							{/if}
 						</Button>
 						<!-- A plain button like the tab bar's X: inside a tooltip trigger it took several
@@ -164,7 +167,7 @@
 							tabindex={-1}
 							aria-label="Close {t.title}"
 							title="Close tab"
-							class="absolute top-1/2 right-1 flex size-5 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground opacity-0 transition-[opacity,background-color,color] duration-(--dur-micro) group-hover:opacity-100 hover:bg-hover hover:text-foreground focus-visible:opacity-100"
+							class="absolute top-1/2 right-1 flex rail:hidden size-5 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground opacity-0 transition-[opacity,background-color,color] duration-(--dur-micro) group-hover:opacity-100 hover:bg-hover hover:text-foreground focus-visible:opacity-100"
 							onclick={(e) => {
 								e.stopPropagation();
 								ws.closeTab(t.id);

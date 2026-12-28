@@ -55,13 +55,15 @@
 <span class="flex h-6 shrink-0 items-center">
 	<HostIcon status={ws.statuses[h.alias]} />
 </span>
-<!-- The second line runs under the whole first line, so it gets the row's full width. -->
+<!-- The second line runs under the whole first line, so it gets the row's full width. In a narrow
+     sidebar the name has the row to itself, but for the icon of saved tunnels: the row's menu on
+     right-click has the rest. -->
 <div class="flex min-w-0 flex-1 flex-col">
 	<div class="flex h-6 min-w-0 items-center gap-2.5">
 		<!-- Connected hosts read brighter, so the list shows where you are logged in. -->
 		<span
 			class={cn(
-				"min-w-0 truncate text-[13px] [font-variant-numeric:tabular-nums]",
+				"min-w-0 truncate text-[13px] [font-variant-numeric:tabular-nums] rail:invisible",
 				connected || selected ? "font-medium text-foreground" : "text-ink-2 group-hover:text-foreground",
 			)}
 		>
@@ -69,7 +71,7 @@
 		</span>
 		{#if color}
 			<span
-				class="-ml-1 size-2 shrink-0 rounded-full"
+				class="-ml-1 size-2 shrink-0 rounded-full rail:hidden"
 				style:background={tabColorValue(color)}
 				role="img"
 				aria-label="Tab colour {tabColorLabel(color)}"
@@ -85,7 +87,7 @@
 			data-tunnels-entry
 			class={cn(
 				"measured -mx-1 h-5 shrink-0 items-center gap-1 rounded-(--radius-chip) px-1 text-[10.5px] transition-colors duration-(--dur-micro) hover:bg-foreground/8 focus-visible:inline-flex",
-				saved.length || connected || selected ? "inline-flex" : "hidden group-hover:inline-flex",
+				saved.length ? "inline-flex rail:hidden" : connected || selected ? "hidden @min-[200px]:inline-flex" : "hidden @min-[200px]:group-hover:inline-flex",
 				up.length ? "text-cool" : "text-muted-foreground/60 hover:text-foreground",
 			)}
 			title={saved.length ? tunnelTip(saved) : "Add a tunnel (port forward)"}
@@ -100,20 +102,20 @@
 		>
 			<ArrowLeftRightIcon class="size-3" aria-hidden="true" />
 			{#if up.length}
-				<span>{up.slice(0, MARKER_PORTS).map(tunnelPort).join(" ")}{#if up.length > MARKER_PORTS}<span class="ml-1 opacity-70">+{up.length - MARKER_PORTS}</span>{/if}</span>
+				<span class="@max-[200px]:hidden">{up.slice(0, MARKER_PORTS).map(tunnelPort).join(" ")}{#if up.length > MARKER_PORTS}<span class="ml-1 opacity-70">+{up.length - MARKER_PORTS}</span>{/if}</span>
 			{/if}
 			{#if failed.length}<TriangleAlertIcon class="size-3 text-bad" aria-hidden="true" />{/if}
 		</button>
 		<span class={["min-w-0 flex-1", side && (quiet ? "group-hover:hidden" : "hidden")]} aria-hidden="true"></span>
 		{#if side}
-			<span class={["min-w-0 flex-1 truncate text-right text-[11.5px] text-muted-foreground/80", quiet && "hidden group-hover:inline"]}>{side}</span>
+			<span class={["min-w-0 flex-1 truncate @max-[200px]:hidden text-right text-[11.5px] text-muted-foreground/80", quiet && "hidden @min-[200px]:group-hover:inline"]}>{side}</span>
 		{/if}
 		<Button
 			variant="ghost"
 			size="icon-xs"
 			tabindex={-1}
 			aria-label="Actions for {h.alias}"
-			class="hidden group-hover:inline-flex focus-visible:inline-flex [&_svg]:size-3.5"
+			class="hidden @min-[200px]:group-hover:inline-flex focus-visible:inline-flex [&_svg]:size-3.5"
 			onclick={(e) => {
 				e.stopPropagation();
 				onmenu(e.currentTarget);
@@ -124,6 +126,6 @@
 		</Button>
 	</div>
 	{#if second}
-		<span class="-mt-0.5 truncate pb-0.5 text-[11.5px] leading-tight text-muted-foreground/70">{second}</span>
+		<span class="-mt-0.5 truncate rail:invisible pb-0.5 text-[11.5px] leading-tight text-muted-foreground/70">{second}</span>
 	{/if}
 </div>
