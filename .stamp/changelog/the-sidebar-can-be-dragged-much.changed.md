@@ -1,1 +1,0 @@
-The sidebar can be dragged much narrower, down to a rail of icons that opens to the whole list when you point at it. It keeps its width after a restart, no longer disappears while you drag it, and a grip shows where to pull.

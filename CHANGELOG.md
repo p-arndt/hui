@@ -4,6 +4,21 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.14.0 - 2026-12-28
+
+### Added
+
+- A terminal colour scheme named OS/2: the 16 colours of the old text mode, light grey on black.
+
+### Changed
+
+- The sidebar can be dragged much narrower, down to a rail of icons that opens to the whole list when you point at it. It keeps its width after a restart, no longer disappears while you drag it, and a grip shows where to pull.
+- The terminal settings are split into colours, text and behaviour. The preview stays in sight while you change them, and colour schemes are picked from tiles that show their colours.
+
+### Fixed
+
+- The cursor keeps its shape when the terminal loses the keyboard: a bar or underline stays as it is, and a block turns hollow.
+
 ## 0.13.0 - 2026-12-27
 
 ### Added
